@@ -17,6 +17,7 @@ and is the only row that carries the blue marker.
 | Task | What | Status |
 |:---|:---|:---|
 | T2 | Round 001 — the conversation screen plus one background job that reports (the first slice of `gosharplite/tellme` issue #216); scope, acceptance criteria and open questions in [issue #1](https://github.com/gosharplite/trellis/issues/1). Done when its pull request to `main` is open with `make check` green: [pull request #2](https://github.com/gosharplite/trellis/pull/2) | DONE |
+| T3 | A later round — what the [review of round 001](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6491594608) left (its item numbers): give the prompt to `tellme` on standard input, suggested first (4) · a job can wipe its own log (3) · a terminal that stops reading loses text and blocks trellis (6) · end what a killed trellis left running (5) · `ESC b` and `ESC f` type a letter, an unreadable log is reported as `output: none`, an ignored `SIGHUP` hides the end of the terminal (8) | OPEN |
 
 ## Decisions Locked
 
@@ -74,7 +75,7 @@ One line per decision; the reasoning is in the plan or issue named.
 **From S5 (2026-12-24).** Round 001 is delivered on the branch `001-conversation-screen-and-reporting-job` as
 [pull request #2](https://github.com/gosharplite/trellis/pull/2); its review is worked in. Two things are the
 operator's: merging it, and accepting [ADR 0001](docs/decisions/0001-first-slice-choices.md). No task is active until
-the operator names the next one; what the review left for a later round is in [issue #3](https://github.com/gosharplite/trellis/issues/3). The check that no
+the operator names the next one; what the review left for a later round is **T3**. The check that no
 task is active:
 
 ```bash
