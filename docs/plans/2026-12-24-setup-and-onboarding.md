@@ -238,3 +238,7 @@ Appended after execution; the sections above are as approved.
   shell, so the block now sources the toolchain's environment file itself. The closeout's "locate a hit" block
   printed nothing, as it should with every count at 0.
 
+
+- **§6, done afterwards [COMPLETED] — 2026-12-24 10:19 CST**, at the operator's word ("Yes, add the comment to #216"): a comment
+  on `gosharplite/tellme` issue #216 says that this repository exists, how it will be built, and that the design
+  record continues here. Nothing in the `tellme` repository's files changed.
