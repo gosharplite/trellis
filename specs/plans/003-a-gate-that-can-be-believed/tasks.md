@@ -93,7 +93,7 @@ There is no Phase 1 (Setup) and no Phase 2 (Foundational): the round adds no tec
 - [ ] T010 `make check` is green on Linux on the same commit
   - Read: `spec.md` -> SC-002; `STATUS.md` -> T5
   - **Not done in this session**: the round was done on the Mac. It is done on the Linux workstation, on this branch, before the pull request is merged — with the closeout's scan for private names, which the Mac cannot run. A failure there reopens the round.
-- [ ] T011 The round's pull request is open
+- [X] T011 The round's pull request is open — pull request #7
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
 
