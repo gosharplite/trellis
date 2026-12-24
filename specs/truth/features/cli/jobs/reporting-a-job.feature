@@ -139,6 +139,13 @@ Feature: Reporting a job
       When the operator sends the prompt "hello again"
       Then the report says that output is missing, because "File too large"
 
+    Example: the last words of a job that was cut off
+      Given job 1 is running where no file can grow beyond 8192 bytes
+      And no new file can be made beside the output file of job 1
+      And job 1 has printed 1000 lines while trellis was ending it, and trellis is open again
+      When the operator sends the prompt "hello again"
+      Then the report says that output is missing, because "File too large"
+
     Example: a process left behind still holds the output open
       Given job 1 is running where no file can grow beyond 8192 bytes
       When job 1 prints 600 lines, leaves a process behind and ends, while the copying of its output stands still
@@ -170,3 +177,19 @@ Feature: Reporting a job
       Given job 1 is running
       When the copying of job 1's output is killed, and after that the job prints 5000 lines and ends
       Then the screen shows "job 1 ended (exit code 0)"
+
+  Rule: the report of a job waits for its last output while nobody can add to it
+
+    Example: the copying is slow
+      Given job 1 is running
+      When job 1 prints "the filter is blocked" and ends, and only a second later the copying of its output goes on
+      Then the report holds the output "the filter is blocked"
+
+  Rule: the output of a job reaches its file also when its copying is asked to end
+
+    Example: everything is asked to end
+      Given job 1 is running
+      When the copying of job 1's output is asked to end, and after that the job prints "told to end" and ends
+      Then the report holds exactly these lines of output, and so does its file:
+        | line        |
+        | told to end |

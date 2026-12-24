@@ -79,6 +79,10 @@ As the operator, I want the Report of a Job to come soon after its end, also whe
 - **EC-001**: When somebody empties or removes the log of a running Job, the end of the Job MUST still be told, after the waiting of FR-008 at the latest. [Verification Intent: unobservable at a reasonable cost → the unit pin of FR-008: the log never reaches its size]
 - **EC-002**: When a Job has ended and left a process behind that goes on writing, and everything can be written, the Report MUST come as before and MUST NOT say that output is missing. [Verification Intent: observable → the scenario of round 001 with a process left behind by a job, unchanged; and a unit pin: the log has its size, the copying goes on]
 - **EC-003**: When another version of trellis is installed over the one that is running, a Job that is started afterwards MUST still have its output in its log. [Verification Intent: the start: observable → the scenario *a new version is installed while the conversation is open* of round 006, unchanged; between two different versions: unobservable for one program → by hand on the Mac, where the running trellis then starts the new program]
+- **EC-004**: When whatever trellis has started is asked to end together with it, as at a logout, what a Job still writes MUST reach its log. [Verification Intent: observable → the scenario *everything is asked to end*]
+- **EC-005**: When a Job writes its last output while trellis is ending it and that output cannot be written, the Report after the next start MUST say that output is missing, also when no mark could be made. [Verification Intent: observable → the scenario *the last words of a job that was cut off*]
+- **EC-006**: When the last output of a Job is slow to reach its log and no other process can add to it, the Report MUST wait for it, within the limit of FR-008. [Verification Intent: observable → the scenario *the copying is slow*]
+- **EC-007**: Words that something other than the copying itself writes among its messages, such as a warning of the system at the start of every program, MUST NOT make a Report say that output is missing. [Verification Intent: unobservable at a reasonable cost → unit pin]
 
 ## Requirements *(required)*
 
@@ -113,7 +117,7 @@ As the operator, I want the Report of a Job to come soon after its end, also whe
 ## Assumptions
 
 - The 10 seconds of FR-008 are a choice of this round, not of the operator. What is still on its way when a Job ends is at most what a pipe holds, 64 KiB as a rule, and a disk that works takes that in milliseconds.
-- When trellis has ended or was killed before it was told that output is missing, the next trellis knows it from the mark. When no mark could be made either, nobody knows it. That stays as round 006 left it.
+- When trellis has ended or was killed before it was told that output is missing, the next trellis knows it from the mark. When no mark could be made either, or when the kept state cannot be written, nobody knows it. An ending trellis waits half a second to be told.
 - When a log stops being writable only after the Report was made, because a process the Job left behind goes on writing, nobody is told. That stays as round 006 left it.
 - Nothing changes on the ConversationScreen: the line that tells the operator the end of a Job does not speak of its output, as before.
 - A limit on the size of files stands in for a full disk in the checks: a write fails in the same place, with another reason.
