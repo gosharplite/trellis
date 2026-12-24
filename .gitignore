@@ -1,0 +1,36 @@
+# Secrets & Credentials
+*.key
+*.pem
+*.token
+*.env
+*.env.*
+creds/
+keys/
+credentials/
+*secret*.yaml
+kubeconfig*
+*.kubeconfig
+.kube/
+
+# Shell history & session capture (may contain live tokens in arguments)
+.bash_history
+.zsh_history
+*.history
+
+# Local tool state & caches
+*.tmp
+*.log
+*.bak
+*.orig
+*.rej
+scratch/
+.cache/
+
+# OS & Editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Rust build output (Cargo.lock IS committed: trellis is a binary)
+/target/
