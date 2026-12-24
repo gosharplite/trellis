@@ -1,6 +1,6 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S10) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S11) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
@@ -11,7 +11,7 @@ choices are [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Accepted*).
 macOS and is merged ([pull request #5](https://github.com/gosharplite/trellis/pull/5)); it changed no behaviour of trellis. No round is running.
 
 Since S7 the Rust toolchain is on the Mac too, since S8 `uv`. Since round 002 every scenario passes on both
-machines; on the Mac one unit test fails in bursts (finding F2).
+machines; on the Mac one unit test fails in bursts (finding F2) and one scenario failed once (finding F3).
 
 ## Queue
 
@@ -20,7 +20,7 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T3 | A later round — what the [first](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6491594608) and the [second review](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6492288418) of round 001 left. First review, by its item numbers: give the prompt to `tellme` on standard input, suggested first (4) · a job can wipe its own log (3) · a terminal that stops reading loses text and blocks trellis (6) · end what a killed trellis left running (5) · `ESC b` and `ESC f` type a letter, an unreadable log is reported as `output: none`, an ignored `SIGHUP` hides the end of the terminal (8). Second review: a limit for a report whose turn always fails (3); from [its addition](https://github.com/gosharplite/trellis/pull/2#issuecomment-8023962376), a prompt answered just before the closing can look cut off (2), and saving before showing needs a reliable test (4). Seen at the closeout of S5: a trellis ended by `SIGKILL` leaves its socket folder `trellis-*` in the temporary directory, and nothing removes it later (after `SIGHUP` it is gone). The four scenarios that failed on macOS were task T4, round 002, closed in S10. Seen in S10: a unit test of round 001 fails in bursts on the Mac, 7 of 13 runs of the gate (finding F2 in [MESSAGES.md](MESSAGES.md), in detail in [issue #6](https://github.com/gosharplite/trellis/issues/6)) | OPEN |
+| T3 | A later round — what the [first](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6491594608) and the [second review](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6492288418) of round 001 left. First review, by its item numbers: give the prompt to `tellme` on standard input, suggested first (4) · a job can wipe its own log (3) · a terminal that stops reading loses text and blocks trellis (6) · end what a killed trellis left running (5) · `ESC b` and `ESC f` type a letter, an unreadable log is reported as `output: none`, an ignored `SIGHUP` hides the end of the terminal (8). Second review: a limit for a report whose turn always fails (3); from [its addition](https://github.com/gosharplite/trellis/pull/2#issuecomment-8023962376), a prompt answered just before the closing can look cut off (2), and saving before showing needs a reliable test (4). Seen at the closeout of S5: a trellis ended by `SIGKILL` leaves its socket folder `trellis-*` in the temporary directory, and nothing removes it later (after `SIGHUP` it is gone). The four scenarios that failed on macOS were task T4, round 002, closed in S10. Seen in S10: a unit test of round 001 fails in bursts on the Mac, 7 of 13 runs of the gate (finding F2 in [MESSAGES.md](MESSAGES.md), in detail in [issue #6](https://github.com/gosharplite/trellis/issues/6)). Seen in S11: the scenario *a tool that prints without end* failed once on the Mac, in a count of its own step (finding F3) | OPEN |
 
 ## Decisions Locked
 
@@ -78,12 +78,13 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S10 (2026-12-24).** Round 002 is merged ([pull request #5](https://github.com/gosharplite/trellis/pull/5)) and
+**From S11 (2026-12-24).** Round 002 is merged ([pull request #5](https://github.com/gosharplite/trellis/pull/5)) and
 issue #4 is closed: `make check` passes on the Mac and on the Linux workstation, 72 of 72 scenarios. Both machines have
 the Rust toolchain and `uv`. A session on the Mac still lacks the private-names pattern file, so the closeout's scan
 for private names cannot run there; a round done on the Mac is scanned on the Linux workstation before its pull request
-is merged, as round 002 was. One unit test of round 001 fails in bursts on the Mac and is parked as finding F2: a red gate there that shows only
-that test is run again before it is believed. No task is active until
+is merged, as round 002 was. Two checks fail now and then on the Mac and are parked: a unit test of round 001, in bursts (finding F2,
+[issue #6](https://github.com/gosharplite/trellis/issues/6)), and a scenario, seen once (finding F3). A red gate there
+that shows only one of these is run again before it is believed. No task is active until
 the operator names the next one; the one that waits is **T3**. The check that no task is active:
 
 ```bash

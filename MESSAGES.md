@@ -16,6 +16,7 @@ found by following it). Append-only; the public-records rule of [README.md](READ
 |:---|:---|:---|:---|
 | F1 | SOP feedback — host profile files keyed by host name cannot be kept in a public repository | open | S1, below |
 | F2 | A unit test of round 001 fails in bursts on the Mac — 7 of 13 runs of the gate on `main`: `a_turn_that_writes_without_end_waits_for_the_screen` | open | S10, below; [issue #6](https://github.com/gosharplite/trellis/issues/6) |
+| F3 | The scenario *a tool that prints without end* failed once on the Mac: its last step found 2 recorded processes where it asks for 3 | open | S11, below |
 
 ## S1 · 2026-12-24
 
@@ -59,3 +60,27 @@ since the merge of round 002: it counts 0 lines of a started turn where it expec
 - Status: `open`.
 - Added after S10's closeout: [issue #6](https://github.com/gosharplite/trellis/issues/6) holds the finding in detail, with 12 more runs that did not bring the
   failure back.
+
+## S11 · 2026-12-24
+
+### F3 · A scenario that failed once on the Mac, in a count of its own step
+
+In the second of three runs of `make check` at the closeout of S11, on `main` at `d3d29d2`, one scenario failed:
+*a tool that prints without end* (`specs/truth/features/cli/lifecycle/ending-trellis.feature`, the step at line 27,
+`Then within 5 seconds nothing that trellis started is still running`). Its message: `too few processes were recorded`,
+with 2 process numbers.
+
+- **How often:** once. Not seen in about 35 earlier runs of the features on the Mac that day, nor in the run before and
+  the run after it. The unit test of finding F2 passed in all three runs.
+- **What the step does:** before it waits for the processes to be gone, it reads the process numbers the scenario
+  wrote down (the terminal's, each run's, and what a run left behind) and asks for at least 3. It reads them once.
+- **Reading, not proven:** the Given of the scenario lets the stand-in start `yes … &` and then write that process's
+  number into a file. The Given ends as soon as the screen shows the output. `yes` can be on the screen before the
+  shell has written the number, and the terminal may be closed in between. Then the file is missing when the Then
+  reads it: 2 numbers, not 3. That would be a fault of the step, which does not wait for what it counts, and not of
+  trellis.
+- **Reproduction:** none; `make check` three times gave it once.
+- **Not examined:** whether Linux can show it too. Nothing in the reading is special to macOS.
+- **Suggested:** the Given waits until the number is written. In a round: the steps belong to the tests of the
+  product. Named in the row of T3.
+- Status: `open`.
