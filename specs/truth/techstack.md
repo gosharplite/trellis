@@ -28,8 +28,12 @@
 | `cli` BDD techstack | `cucumber` (Rust), test target `bdd`, on `tokio` | End to end: runs the `cli` Gherkin against the built program |
 | Terminal in tests | `portable-pty`, `vt100` | Types into the program and reads what a terminal shows |
 | Agent program in tests | A stand-in `tellme` script | Records each run and answers as the scenario says |
+| Jobs in tests | A stand-in job script | A job the scenario controls |
+| Shell of the stand-ins | `bash`, the one the system brings: 3.2 on macOS, 5 on Linux | The stand-ins run on both without another tool |
+| Helper of the stand-ins | The test program `bdd` itself, called as `$STANDIN_HELPER standin …` | A process in a session of its own; the time in microseconds where the shell has none |
 | Unit tests | `cargo test` | Claims that cannot be observed from outside |
 | Gate | `make check`: `rustfmt`, `clippy`, `cargo test` | Format, lint and tests in one command |
+| Systems of the gate | macOS and Linux | The gate passes on both for the same commit |
 
 ## Excluded Technologies
 
