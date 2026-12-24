@@ -72,11 +72,11 @@ As the operator, I want the Report of a Job to come soon after its end, also whe
 **Functional Requirements (FR)**:
 
 - **FR-007**: The end of a Job MUST be told as soon as it is known that not all of its output can be written, also while a process the Job left behind keeps its output open. [Verification Intent: observable → acceptance scenario 1]
-- **FR-008**: When nothing can be learned about a Job's last output, the end of the Job MUST be told no later than 10 seconds after it, and the Report MUST say that output is missing. [Verification Intent: unobservable at a reasonable cost → unit pin: neither the log, nor the copying, nor its end gives an answer]
+- **FR-008**: When nothing can be learned about a Job's last output, trellis MUST NOT wait for it longer than 10 seconds after the end of the Job: it MUST tell the end then, and the Report MUST say that output is missing. [Verification Intent: unobservable at a reasonable cost → unit pin: neither the log, nor the copying, nor its end gives an answer]
 
 ### Edge Cases
 
-- **EC-001**: When somebody empties or removes the log of a running Job, the end of the Job MUST still be told, no later than FR-008 says. [Verification Intent: unobservable at a reasonable cost → the unit pin of FR-008: the log never reaches its size]
+- **EC-001**: When somebody empties or removes the log of a running Job, the end of the Job MUST still be told, after the waiting of FR-008 at the latest. [Verification Intent: unobservable at a reasonable cost → the unit pin of FR-008: the log never reaches its size]
 - **EC-002**: When a Job has ended and left a process behind that goes on writing, and everything can be written, the Report MUST come as before and MUST NOT say that output is missing. [Verification Intent: observable → the scenario of round 001 with a process left behind by a job, unchanged; and a unit pin: the log has its size, the copying goes on]
 - **EC-003**: When another version of trellis is installed over the one that is running, a Job that is started afterwards MUST still have its output in its log. [Verification Intent: the start: observable → the scenario *a new version is installed while the conversation is open* of round 006, unchanged; between two different versions: unobservable for one program → by hand on the Mac, where the running trellis then starts the new program]
 
