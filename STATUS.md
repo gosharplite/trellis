@@ -55,7 +55,7 @@ One line per decision; the reasoning is in the plan or issue named.
 |:---|:---|:---|
 | Language toolchain | Rust stable — `rustc` 1.100.1, `cargo` 1.100.1, with `clippy` and `rustfmt` | measured — the Linux workstation (Ubuntu 24.04, x86_64), 2026-12-24 |
 | Toolchain on the Mac | Rust stable — `rustc` 1.100.1, `cargo` 1.100.1, with `clippy` and `rustfmt`; no shell profile edited, a session sources `~/.cargo/env` | measured — the Mac (macOS 27.2.1, arm64), 2026-12-24 |
-| Code gate on the Mac | `make check` passes since round 002, when finding F2 does not strike: 25 unit tests, 72 scenarios, 247 steps; before it, 4 of the 72 scenarios failed there ([the plan's record](docs/plans/2026-12-24-rust-toolchain-on-the-mac.md)) | measured — the Mac, 2026-12-24, after the merge of round 002 |
+| Code gate on the Mac | `make check` passes since round 002, and 20 times in a row since round 003 repaired the two checks of findings F2 and F3: 25 unit tests, 72 scenarios, 247 steps; before it, 4 of the 72 scenarios failed there ([the plan's record](docs/plans/2026-12-24-rust-toolchain-on-the-mac.md)) | measured — the Mac, 2026-12-24, after the merge of round 002 |
 | `tellme` | runs a turn without its interactive interface and continues the workspace's history; the reply alone is on standard output | measured — two real runs, 2026-12-24; recorded in issue #216 |
 | Code gate | `make check`: format, `clippy`, unit tests, the features against the built program; about 30 s after the first build | measured — the Linux workstation, 2026-12-24 |
 | `modelith` | v0.4.1 | measured — the Linux workstation, 2026-12-24 |
