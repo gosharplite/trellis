@@ -163,8 +163,8 @@
 
 - `specs/truth/features/cli/conversation/opening-the-conversation.feature`
 
-- [ ] T076 [BDD-GREEN] Make the Test Scope all green
-- [ ] T077 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T076 [BDD-GREEN] Make the Test Scope all green
+- [X] T077 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4B: ADD Feature File - cli/conversation/sending-a-prompt.feature
 
@@ -184,8 +184,8 @@
 
 - `specs/truth/features/cli/conversation/sending-a-prompt.feature`
 
-- [ ] T078 [BDD-GREEN] Make the Test Scope all green
-- [ ] T079 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T078 [BDD-GREEN] Make the Test Scope all green
+- [X] T079 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4C: ADD Feature File - cli/conversation/showing-a-turn.feature
 
@@ -205,8 +205,8 @@
 
 - `specs/truth/features/cli/conversation/showing-a-turn.feature`
 
-- [ ] T080 [BDD-GREEN] Make the Test Scope all green
-- [ ] T081 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T080 [BDD-GREEN] Make the Test Scope all green
+- [X] T081 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4D: ADD Feature File - cli/jobs/starting-a-job.feature
 
