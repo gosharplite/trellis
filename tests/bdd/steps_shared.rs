@@ -47,6 +47,23 @@ async fn report_turn_running(b: &mut Bench, number: u32) {
     b.arranged();
 }
 
+#[given("a turn is running whose progress the terminal does not read")]
+async fn turn_floods_deaf_terminal(b: &mut Bench) {
+    b.ensure_conversation().await;
+    b.hold_turn("print a lot").await;
+    b.term().reads(false);
+    // Written in the background of the agent's command: the command returns, the lines go on coming.
+    b.agent_runs(
+        "(i=1; while [ $i -le 3000 ]; do \
+         printf 'progress line %05d - more than a terminal keeps when nobody reads it at all -\\n' $i >&3; \
+         i=$((i + 1)); done) & echo $! >\"$run/left\"",
+    )
+    .await;
+    // By now trellis has written what the terminal takes unread, and its writing stands still.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    b.arranged();
+}
+
 #[given(expr = "job {int} is running")]
 async fn job_running(b: &mut Bench, number: u32) {
     b.job_is_running(number).await;

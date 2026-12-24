@@ -125,6 +125,8 @@ pub struct Term {
     keys: Option<File>,
     child: Box<dyn Child + Send + Sync>,
     stop: Arc<AtomicBool>,
+    /// While this is set nobody reads what trellis writes, as when a terminal is busy with something else.
+    deaf: Arc<AtomicBool>,
     reader: Option<JoinHandle<()>>,
     pub pid: i32,
 }
@@ -152,20 +154,26 @@ impl Term {
         let emulator = Arc::new(Mutex::new(vt100::Parser::new_with_callbacks(
             NonZero::new(ROWS).unwrap(),
             NonZero::new(COLS).unwrap(),
-            2000,
+            // Room for a long reply: every line of it is looked for.
+            12000,
             Effects::default(),
         )));
         let stop = Arc::new(AtomicBool::new(false));
+        let deaf = Arc::new(AtomicBool::new(false));
         let mut from = pair
             .master
             .try_clone_reader()
             .expect("the terminal's output");
         let fd = pair.master.as_raw_fd().expect("a file descriptor");
-        let (screen, stopped) = (emulator.clone(), stop.clone());
+        let (screen, stopped, unread) = (emulator.clone(), stop.clone(), deaf.clone());
         // The thread looks before it reads, so that closing the terminal really closes the last handle to it.
         let reader = std::thread::spawn(move || {
             let mut buffer = [0u8; 8192];
             while !stopped.load(Ordering::SeqCst) {
+                if unread.load(Ordering::SeqCst) {
+                    std::thread::sleep(Duration::from_millis(10));
+                    continue;
+                }
                 // SAFETY: `close` joins this thread before it drops the master that owns `fd`.
                 let fd = unsafe { BorrowedFd::borrow_raw(fd) };
                 let mut poll = [rustix::event::PollFd::new(
@@ -197,6 +205,7 @@ impl Term {
             keys: Some(File::from(keys)),
             child,
             stop,
+            deaf,
             reader: Some(reader),
             pid,
         }
@@ -206,6 +215,12 @@ impl Term {
         let to = self.keys.as_mut().expect("the terminal is open");
         to.write_all(keys.as_bytes()).expect("typing");
         to.flush().expect("typing");
+    }
+
+    /// Stops, or goes on, reading what trellis writes. What it writes meanwhile waits in the terminal, as far as there
+    /// is room, and then trellis has to wait.
+    pub fn reads(&self, reading: bool) {
+        self.deaf.store(!reading, Ordering::SeqCst);
     }
 
     /// Closes the terminal as a closed window does: the last handle goes away.

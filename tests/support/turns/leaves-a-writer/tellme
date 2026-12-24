@@ -1,0 +1,4 @@
+#!/bin/sh
+# A `tellme` for the unit tests of `src/process.rs`: ends at once and leaves behind what writes without end.
+/usr/bin/yes &
+exit 0

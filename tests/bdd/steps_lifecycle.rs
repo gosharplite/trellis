@@ -241,6 +241,17 @@ async fn terminal_closes(b: &mut Bench) {
     b.term().close();
 }
 
+#[when("trellis is told to end")]
+async fn told_to_end(b: &mut Bench) {
+    let trellis = Pid::from_raw(b.term().pid).unwrap();
+    kill_process(trellis, Signal::TERM).unwrap();
+}
+
+#[then(expr = "trellis ends within {int} seconds")]
+async fn ends_within(b: &mut Bench, seconds: u64) {
+    b.terminal_ends(Duration::from_secs(seconds)).await;
+}
+
 #[when("the operator asks to leave")]
 async fn asks_to_leave(b: &mut Bench) {
     b.term().type_keys(LEAVE);
