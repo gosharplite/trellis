@@ -44,7 +44,7 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 
 ## Decision 6: A turn is `tellme -r -- <prompt>`
 
-- **Decision**: trellis runs the `tellme` it finds on `PATH`, with the inherited environment, standard input from `/dev/null`, in a process group of its own. Standard output is the reply, standard error the progress; both are shown line by line as they arrive. The turn has ended when the process has ended; output still in the pipes is read until nothing has come for half a second, and for at most five seconds.
+- **Decision**: trellis runs the `tellme` it finds on `PATH`, with the inherited environment, standard input from `/dev/null`, in a session of its own (Decision 8). Standard output is the reply, standard error the progress; both are shown line by line as they arrive. The turn has ended when the process has ended; output still in the pipes is read until nothing has come for half a second, and for at most five seconds.
 - **Rationale**, measured:
   - `tellme -r -- "- say only the word pineapple"` → exit 0, standard output `pineapple` alone, everything else on standard error. The `--` lets a prompt start with a dash.
   - A run with one tool call wrote its tool lines to standard error while it ran.
@@ -53,7 +53,7 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
   - `tellme` finds its configuration from `TELL_ME_HOME` without `-c`, so the environment of the shell is all it needs.
   - A reply of 12 lines arrived within 0.16 s just before the end. In the later check with trellis (last section) a progress line appeared between two lines of a reply, so a reply can arrive in parts. Showing lines as they arrive is right either way.
 - **Alternatives considered**:
-  - The prompt on standard input: hides nothing and costs the simple `/dev/null` rule.
+  - The prompt on standard input: not built in this round. It would be better in two ways that the review of the pull request showed: a prompt over 128 KiB could be sent, and other users of the machine could not read it with `ps`. It is left to a later round.
   - Waiting for the end of the output: a process the agent left behind with the output open would block the queue (EC-004).
 
 ## Decision 7: `trellis bg` reaches its trellis over a Unix socket named in the environment
@@ -64,16 +64,17 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
   - A file the main process watches: no immediate answer with the job's number.
   - A TCP port on the local machine: open to other users.
 
-## Decision 8: A job runs as given, in its own process group
+## Decision 8: A job runs as given, in a session of its own
 
-- **Decision**: `trellis bg a b c` runs the program `a` with the arguments `b c`. A single argument (`trellis bg 'a && b'`) is run by `sh -c`, unless it is no more than a program's name; so a misspelled name is refused, while a mistake inside a shell line is reported by the shell (exit code 127). The job gets the caller's folder and environment and a process group of its own; output and errors go to one file.
-- **Rationale**: No quoting is lost in the first form, and the second gives a whole shell line. A group of its own lets trellis end a job with its children.
+- **Decision**: `trellis bg a b c` runs the program `a` with the arguments `b c`. A single argument (`trellis bg 'a && b'`) is run by `sh -c`, unless it is no more than a program's name; so a misspelled name is refused, while a mistake inside a shell line is reported by the shell (exit code 127). The job gets the caller's folder and environment and a session of its own (`setsid`), as a turn does; output and errors go to one file.
+- **Rationale**: No quoting is lost in the first form, and the second gives a whole shell line. A session of its own has no terminal. A program that wants to ask for a password there fails at once and the job reports it; with only a process group of its own the system suspended it and it never ended (seen in the review of the pull request with `git`, `ssh-keygen` and `getpass`). trellis also finds by the session whatever the job or turn has started.
 - **Alternatives considered**:
   - Always joining the arguments into a shell line: breaks arguments with spaces.
+  - Only a process group of its own: see above.
 
 ## Decision 9: The StateFolder is `.trellis/` inside the workspace
 
-- **Decision**: `.trellis/state.json` (jobs, waiting prompts, the running prompt), `.trellis/jobs/<number>.log`, and `.trellis/lock`, held with a file lock of the standard library while trellis lives. The state is replaced as a whole at every change, and before a turn or a job is started, so that a kill in between never makes a prompt run twice or a job unknown. Folder mode 0700, files 0600.
+- **Decision**: `.trellis/state.json` (jobs, waiting prompts, the running prompt), `.trellis/jobs/<number>.log`, and `.trellis/lock`, held with a file lock of the standard library while trellis lives. The state is replaced as a whole at every change, and before a turn or a job is started, so that a kill in between never makes a prompt run twice or a job unknown. When trellis ends in order, it keeps what it ends as `cut_off`; what is still `running` at a start therefore belongs to a trellis that was killed, and may still be running. Folder mode 0700, files 0600.
 - **Rationale**: One place per workspace gives "one live trellis per workspace" by the lock, which the system drops even when trellis is killed. JSON is readable by the operator and by an agent.
 - **Alternatives considered**:
   - A folder in the user's home keyed by workspace: moves away from the conversation it belongs to.
@@ -81,8 +82,8 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 
 ## Decision 10: Closing ends the groups, politely first
 
-- **Decision**: On `SIGHUP`, `SIGTERM`, `SIGINT` or leaving, trellis writes the state with the running jobs as cut off, sends `SIGTERM` to the groups of the turn and the jobs, waits at most 2 seconds and then sends `SIGKILL`. Groups that descendants have made (as `timeout` does), and groups in which an ended turn or job has left somebody, are found with `ps` and ended in the same way, 0.3 s later so that `tellme` can end its own commands first.
-- **Rationale**: `tellme` uses `SIGTERM` to save an interrupted turn and to end its tool commands (Decision 6). Writing the state first means that a second, harder kill loses nothing.
+- **Decision**: On `SIGHUP`, `SIGTERM`, `SIGINT` or leaving, trellis writes the state with the running jobs as cut off, sends `SIGTERM` to the groups of the turn and the jobs, waits at most 2 seconds and then sends `SIGKILL`. Groups that descendants have made (as `timeout` does), and the groups in the sessions of running and of ended turns and jobs, are found with `ps` and `getsid` and ended in the same way, 0.3 s later so that `tellme` can end its own commands first.
+- **Rationale**: `tellme` uses `SIGTERM` to save an interrupted turn and to end its tool commands (Decision 6). Writing the state first means that a second, harder kill loses nothing. `tellme` gives every command a process group of its own, so a server left behind by a turn is found only by its session. The number of a session that has become empty may be given to a stranger; then a process with that number exists, which in a session left behind has ended, and trellis leaves it alone.
 - **Alternatives considered**:
   - `SIGKILL` at once: loses `tellme`'s interrupted turn and leaves its tool commands running.
 
@@ -115,3 +116,5 @@ Done on 2026-12-24 between 11:33 and 11:35, with trellis at commit `7d852c7`, `t
 | `tellme -l` in the workspace afterwards | It showed the last of these replies: the turns are in the workspace's one history. |
 
 After the review of the code the way trellis ends processes was changed. The closing was therefore repeated at 12:06 with trellis at commit `434bad5`: a turn ran `sleep 97` and a job ran `timeout 301 sleep 300`, which makes a process group of its own. 3 s after the terminal had closed all of them were gone, the job was kept as `cut_off`, `tellme`'s history held its note of the interruption, and after the next start the report came behind the first prompt.
+
+After the review of the pull request turns and jobs got a session of their own. One more run on 2026-12-24 at 14:13, with the changed code (all but the order of saving and showing at the end of a turn, T108): in one turn the agent started `sleep 333 >/dev/null 2>&1 &` and a job that asks for a password on `/dev/tty`. The job ended at once with exit code 7 and its report came by itself; the `sleep`, by then without a parent and in a process group that was not the turn's, was gone 3 s after the terminal had closed.

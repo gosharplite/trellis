@@ -7,6 +7,7 @@
 | DSL Sentence | Gherkin Params | Data Table Params | Default Params | cucumber Implementation Semantics |
 | --- | --- | --- | --- | --- |
 | `no trellis can be reached` | none | Not supported | none | `Invocation`: none. `Working state`: `TRELLIS_SOCKET` is not set. `Landing`: an ordinary environment. `Captured outputs`: none. `No-check`: nothing has been run. |
+| `the turn for the report of job {number} has failed` | `number`: integer; the job. | Not supported | `workspace`: a fresh `garden`. `exit code`: 3. | `Invocation`: as in `job {number} is running`; the job then ends, and the stand-in ends the run for its report with exit code 3. `Working state`: an open conversation. `Landing`: the stand-in has recorded the end of the run; no turn is running. `Captured outputs`: what the terminal shows from then on. `No-check`: how the failure is shown. |
 
 ## When
 
@@ -20,6 +21,7 @@
 | `job {number} is ended by signal {signal}` | `number`: integer; the job. `signal`: integer; the signal. | Not supported | none | `Invocation`: none; the signal is sent to the job's process. `Working state`: the job is running. `Landing`: the job's process is gone. `Captured outputs`: what the terminal shows from then on. `No-check`: the report. |
 | `job {number} prints "{text}" and ends` | `number`: integer; the job. `text`: string; one line. | Not supported | `exit code`: 0. | `Invocation`: none; the job's command is told to print and exit. `Working state`: the job is running. `Landing`: the job's process has ended. `Captured outputs`: what the terminal shows from then on. `No-check`: the report. |
 | `job {number} prints {count} lines and ends` | `number`: integer; the job. `count`: integer; lines of 20 characters. | Not supported | `exit code`: 0. | `Invocation`: none; the job's command is told to print and exit. `Working state`: the job is running. `Landing`: the job's process has ended. `Captured outputs`: what the terminal shows from then on. `No-check`: the report. |
+| `job {number} asks for a password on the terminal or gives up with exit code {code}` | `number`: integer; the job. `code`: integer; its exit code when there is no terminal. | Not supported | none | `Invocation`: none; the job's command is told to read a line from `/dev/tty`. `Working state`: the job is running. `Landing`: the job's command has begun to do it. `Captured outputs`: what the terminal shows from then on. `No-check`: that the job ends. |
 
 ## Then
 

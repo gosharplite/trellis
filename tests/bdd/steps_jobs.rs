@@ -6,7 +6,7 @@ use std::time::Duration;
 use cucumber::{given, then, when};
 use rustix::process::{Pid, Signal, kill_process};
 
-use crate::harness::{Bench, Last, Output, alive, wait};
+use crate::harness::{Bench, Last, Output, alive, is_report, wait};
 use crate::steps_shared::field;
 
 fn last_output(b: &Bench) -> Output {
@@ -19,6 +19,18 @@ fn last_output(b: &Bench) -> Output {
 #[given("no trellis can be reached")]
 async fn no_trellis(b: &mut Bench) {
     b.env.remove("TRELLIS_SOCKET");
+}
+
+#[given(expr = "the turn for the report of job {int} has failed")]
+async fn report_turn_failed(b: &mut Bench, number: u32) {
+    b.job_is_running(number).await;
+    b.next_run_does("exit 3");
+    let run = b.started() + 1;
+    b.job_does(number, "exit 0");
+    b.run_ends(run).await;
+    b.status_shows("ready").await;
+    assert!(is_report(&b.prompt(run), number));
+    b.arranged();
 }
 
 #[when("the agent puts a long command in the background")]
@@ -63,6 +75,14 @@ async fn job_signalled(b: &mut Bench, number: u32, signal: i32) {
     let pid = Pid::from_raw(b.job_pid(number).await).unwrap();
     kill_process(pid, Signal::from_named_raw(signal).unwrap()).unwrap();
     b.job_is_gone(number).await;
+}
+
+#[when(expr = "job {int} asks for a password on the terminal or gives up with exit code {int}")]
+async fn job_asks(b: &mut Bench, number: u32, code: i32) {
+    b.job_does(
+        number,
+        &format!("read -r -p 'Password: ' x </dev/tty || exit {code}"),
+    );
 }
 
 #[when(expr = "job {int} prints {string} and ends")]

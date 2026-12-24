@@ -34,6 +34,11 @@ the operator's decision.
 - **D8 — Leaving is Ctrl+D on an empty line**, asked twice while a turn or a job is running. Ctrl+C only clears the
   input line; there is no key that interrupts a turn.
 - **D9 — The state is in the workspace**, in `.trellis/`, closed to other users.
+- **D10 — A report whose turn failed comes again**, after the operator's next prompt has been answered. An agent that
+  had read it before its turn failed gets it twice.
+- **D11 — Turns and jobs have no terminal.** Each runs in a session of its own. A command that asks for a password or
+  another answer on the terminal fails, and its job reports that.
+- **D12 — Two seconds to end.** When trellis ends, turns and jobs are asked to end and are killed after 2 seconds.
 
 ## Alternatives considered
 
@@ -42,17 +47,23 @@ the operator's decision.
 - **Delivering reports at once after a restart** (D6): a turn would run before anybody has typed, which D13 of
   *Decisions Locked* excludes in spirit.
 - **Running waiting prompts after a restart** (D7): they were written for a moment that has passed.
+- **Dropping a report whose turn failed** (D10): after one outage of the provider the agent would never hear of the jobs
+  that ended during it. **Sending it again at once**: it would fail again for as long as the outage lasts.
+- **Letting a job ask on the terminal** (D11): its question would be written over the input line, and the operator's
+  typing goes to trellis.
 - **A key that interrupts a turn** (D8): useful, but it is behaviour nobody has specified yet.
 
-The alternatives to D1, D3, D4, D5 and D9 are in the round's `research.md`.
+The alternatives to D1, D3, D4, D5, D9 and D12 are in the round's `research.md`.
 
 ## Consequences
 
 - Every choice above is visible to the operator or to the agent, and changing one is a later round.
 - `tellme` stays unchanged; trellis depends on `-r`, `--`, `TELL_ME_HOME`, the two output streams and the exit code.
 - Whether a model takes a wake prompt as an event is a sample with one model, not a proof.
-- trellis ends what it can find: the descendants of what is running, and what stayed in the process group of an ended
-  turn or job. A process that has moved into a group of its own and lost its parent is not found.
+- trellis ends what it can find: the descendants of what is running, and everything in the sessions of running and ended
+  turns and jobs. A process that has moved into a session of its own and lost its parent is not found.
+- When trellis itself is killed it ends nothing. The next start says that what was running may still be running; it does
+  not look for it.
 
 ## Forward (non-blocking)
 

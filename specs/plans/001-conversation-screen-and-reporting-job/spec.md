@@ -130,10 +130,12 @@ As the operator, I want everything trellis started to end with my terminal, and 
 - **EC-004**: When a process started in a Turn outlives that Turn and keeps its output open, the system MUST still end the Turn and go on. [Verification Intent: observable → User Story 3 acceptance scenario 1]
 - **EC-005**: When `trellis bg` is given a command that cannot be started, the system MUST say so with a non-zero exit code and make no Job. [Verification Intent: observable → User Story 2 acceptance scenario 4]
 - **EC-006**: When a Job is ended by a signal, its WakePrompt MUST say so instead of giving an exit code. [Verification Intent: observable → User Story 2 acceptance scenario 3]
-- **EC-007**: When a trellis was killed without being able to write its state, the next start MUST treat the Jobs it was running as cut off. [Verification Intent: observable → User Story 4 acceptance scenario 2]
+- **EC-007**: When a trellis was killed without being able to write its state, the next start MUST treat the Jobs it was running as cut off, and MUST tell the operator and the agent that they may still be running. [Verification Intent: observable → User Story 4 acceptance scenario 2]
 - **EC-008**: When the operator asks to leave while a Turn or a Job is running, the system MUST say what would be ended and leave only when asked again. [Verification Intent: observable → User Story 4 acceptance scenario 1]
 - **EC-009**: When the kept state cannot be read, the system MUST refuse to start, name the file, and leave the file as it is. [Verification Intent: observable → User Story 4 acceptance scenario 2]
 - **EC-010**: When a line of a Job's output looks like a line of the WakePrompt itself, the WakePrompt MUST still show it as output. [Verification Intent: unobservable → unit pin]
+- **EC-011**: When the Turn of a Report fails, the system MUST keep the Report and deliver it again after an operator's Prompt has been answered, not before. [Verification Intent: observable → User Story 2 acceptance scenario 2]
+- **EC-012**: When something in a Turn or a Job asks a question on the terminal, it MUST find no terminal and so end or go on, instead of waiting for ever. [Verification Intent: observable → User Story 2 acceptance scenario 2]
 
 ## Requirements *(required)*
 

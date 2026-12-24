@@ -349,7 +349,19 @@
 - [X] T098 [BDD-RED] The new sentences `job {number} has ended and left a process behind`, `a turn is running that prints without end` and `the agent puts a program that does not exist in the background, without arguments`
 - [X] T099 [BDD-GREEN] `ending-trellis.feature` and `starting-a-job.feature` green with their new examples (FR-020, SC-004, EC-005)
 - [X] T100 Unit tests: groups made by children, what ended children left, what does not listen (`src/process.rs`); reports put back (`src/queue.rs`); long commands (`src/wake.rs`); long lines (`src/text.rs`)
-- [X] T101 Without a test of their own, tried by hand once: state kept before a start (trellis killed by its own turn, and by its own job, 10 times each: the state was right every time); a start with `SIGCHLD` ignored; asking again to leave after something new has started; a window made narrower in four steps
+- [X] T101 Without a test of their own, tried by hand once, and no claim of `spec.md`: a start with `SIGCHLD` ignored; asking again to leave after something new has started; a window made narrower in four steps
+
+## Phase 4S: What the review of the pull request found
+
+**Goal**: The review's items 1, 2 and 7, and the wording of item 5, are settled; the rest is left to a later round.
+
+- [X] T102 [BDD-RED] The new sentences in `jobs/dsl.md` and `lifecycle/dsl.md`, with new examples in `reporting-a-job.feature`, `ending-trellis.feature` and `starting-again.feature`
+- [X] T103 [BDD-GREEN] Turns and jobs in a session of their own; what they leave behind is found by it (EC-012, FR-020; `src/process.rs`)
+- [X] T104 [BDD-GREEN] A report whose turn failed is held (EC-011; `src/app.rs`)
+- [X] T105 [BDD-GREEN] After a kill the screen and the report say that something may still be running (EC-007; `src/app.rs`, `src/state.rs`)
+- [X] T106 The state kept before a turn and before a job starts has examples of its own: trellis is killed by the first act of each (FR-022, FR-024)
+- [X] T107 [WITNESS] A stranger with the number of an ended child is left alone (`src/process.rs`)
+- [X] T108 The end of a turn and of a job is kept before it is shown (`src/app.rs`): a kill between the two made an answered prompt look cut off, and `starting-again.feature` fail now and then
 
 ## Phase 5: Delivery
 
@@ -391,22 +403,25 @@
 | CLM-017 | FR-017 | one turn per report | `[BDD-GREEN]` | T086 | merge reports | proven |
 | CLM-018 | FR-018 | no interruption | `[BDD-GREEN]` | T086 | end the turn at a prompt | proven |
 | CLM-019 | FR-019 | what is waiting | `[BDD-GREEN]` | T086 | no counts | proven |
-| CLM-020 | FR-020, SC-004 | everything ends | `[BDD-GREEN]` | T088, T099 | leave the job; forget what an ended job left; no limit for waiting lines | proven |
-| CLM-021 | FR-021 | kept as cut off | `[BDD-GREEN]` | T088 | do not write at the end | proven |
-| CLM-022 | FR-022 | shown, not run again | `[BDD-GREEN]` | T090 | start the job again | proven |
+| CLM-020 | FR-020, SC-004 | everything ends | `[BDD-GREEN]` | T088, T099, T103 | leave the job; forget what an ended job left; look only in its process group; no limit for waiting lines | proven |
+| CLM-021 | FR-021 | kept as cut off | `[BDD-GREEN]` | T088, T105 | do not write at the end; keep the turn as running | proven |
+| CLM-022 | FR-022 | shown, not run again | `[BDD-GREEN]` | T090, T106 | start the job again; keep the job only after its start | proven |
 | CLM-023 | FR-023 | report after the first prompt | `[BDD-GREEN]` | T090 | deliver at the start | proven |
-| CLM-024 | FR-024 | shown, not run | `[BDD-GREEN]` | T090 | put the prompt back | proven |
+| CLM-024 | FR-024 | shown, not run | `[BDD-GREEN]` | T090, T106 | put the prompt back; keep the turn only after its start | proven |
 | CLM-025 | FR-025 | one live trellis | `[BDD-GREEN]` | T090 | no lock | proven |
 | CLM-026 | FR-026 | `tellme` by its command line | `[BDD-GREEN]` | T078 | any other call fails in the stand-in | proven |
 | CLM-027 | EC-001, EC-002 | empty line; paste | `[BDD-GREEN]` | T078 | send at the first line break | proven |
 | CLM-028 | EC-003, EC-004 | sequences; process left behind | `[BDD-GREEN]` | T080 | print raw; wait for the end of the output | proven |
 | CLM-029 | EC-005 | cannot be started | `[BDD-GREEN]` | T082, T099 | make a job anyway; give a single word to the shell | proven |
 | CLM-030 | EC-006 | ended by a signal | `[BDD-GREEN]` | T084 | report exit code 0 | proven |
-| CLM-031 | EC-007, EC-009 | killed; damaged state | `[BDD-GREEN]` | T090 | believe the state; start empty | proven |
+| CLM-031 | EC-007, EC-009 | killed: cut off, perhaps still running; damaged state | `[BDD-GREEN]` | T090, T105 | believe the state; the wording of an ordinary end; start empty | proven |
 | CLM-032 | EC-008 | asked twice | `[BDD-GREEN]` | T088 | leave at once | proven |
 | CLM-033 | NFR-003 | stand-in only | `[BDD-GREEN]` | T078 | `tellme` of the machine on `PATH` first | proven |
 | CLM-034 | EC-010 | output cannot pose as the report | `[WITNESS]` | T092 | no prefix | proven |
 | CLM-035 | NFR-002 | closed to other users | `[WITNESS]` | T093 | default modes | proven |
 | CLM-036 | `jobs.number` | never used twice | `[WITNESS]` | T094 | count from 1 at every start | proven |
+| CLM-037 | EC-011 | report comes again after a failed turn | `[BDD-GREEN]` | T104 | drop the report | proven |
+| CLM-038 | EC-012 | no terminal for turns and jobs | `[BDD-GREEN]` | T103 | only a process group of its own | proven |
+| CLM-039 | `research.md`, Decision 10 | a stranger is left alone | `[WITNESS]` | T107 | end every session with a remembered number | proven |
 
 Unwitnessed and unapproved claims: 0.

@@ -23,7 +23,7 @@ Where a `Job` is.
 | --- | --- |
 | `running` | Started by a `TrellisCommand` and not yet ended. |
 | `ended` | Finished by itself, with an exit code or by a signal; its `Report` is queued or already handled. |
-| `cut-off` | Was running when its `Trellis` ended (the terminal was closed); it was ended with it and is not run again by trellis. The `Agent` gets its `Report` after the next start. |
+| `cut-off` | Was running when its `Trellis` ended (the terminal was closed); it was ended with it — unless the `Trellis` was killed, then it may still be running — and is not run again by trellis. The `Agent` gets its `Report` after the next start. |
 
 ### `PromptSource`
 
@@ -54,6 +54,7 @@ A command an `Agent` put in the background with a `TrellisCommand` during a `Tur
 **Invariants**
 
 - **job-returns-at-once** — Starting a `Job` never makes the `Turn` that started it wait: the `TrellisCommand` returns with the job's number while the job runs.
+- **job-has-no-terminal** — A `Job` and a `Turn` have no terminal: what asks a question there fails instead of waiting for an answer nobody can give.
 - **only-reporting-work-is-a-job** — Background work with nothing to report needs no `Job`: an `Agent` may detach it with the shell alone. A `Job` is for work whose result must come back.
 
 ### `MainWorkspace`
@@ -90,6 +91,7 @@ The `Prompt`s waiting for a `Turn` on the `MainWorkspace`, in the order trellis 
 
 - **operator-prompt-goes-ahead** — When a `Turn` ends, the next `Prompt` taken is the oldest waiting one from the `Operator`; only when none is waiting is the oldest waiting `WakePrompt` taken.
 - **one-report-one-turn** — Each `Report` gets a `Turn` of its own; waiting `Report`s are never merged into one `Turn`.
+- **failed-report-comes-again** — A `Report` whose `Turn` failed goes back to the `Queue` and waits there until a `Prompt` of the `Operator` has been answered.
 
 ### `Report`
 

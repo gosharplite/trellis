@@ -7,10 +7,15 @@ Feature: Ending trellis
       When the terminal closes
       Then within 5 seconds nothing that trellis started is still running
 
-  Rule: what an ended job has left behind ends with trellis
+  Rule: what an ended job or turn has left behind ends with trellis
 
     Example: a job that started a server
       Given job 1 has ended and left a process behind
+      When the terminal closes
+      Then within 5 seconds nothing that trellis started is still running
+
+    Example: a turn that started a server in a process group of its own
+      Given a turn has ended and left a process behind in a process group of its own
       When the terminal closes
       Then within 5 seconds nothing that trellis started is still running
 
@@ -21,12 +26,17 @@ Feature: Ending trellis
       When the terminal closes
       Then within 5 seconds nothing that trellis started is still running
 
-  Rule: a job that ran when the terminal closed is kept as cut off
+  Rule: what ran when the terminal closed is kept as cut off
 
     Example: one job
       Given job 1 is running
       When the terminal closes
       Then the kept state lists job 1 as "cut_off"
+
+    Example: one turn
+      Given a turn is running for the prompt "look after the garden"
+      When the terminal closes
+      Then the kept state lists the prompt "look after the garden" as "cut_off"
 
   Rule: leaving with nothing running ends trellis at once
 

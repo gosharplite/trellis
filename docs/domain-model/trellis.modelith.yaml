@@ -50,7 +50,7 @@ enums:
       - name: ended
         definition: Finished by itself, with an exit code or by a signal; its `Report` is queued or already handled.
       - name: cut-off
-        definition: Was running when its `Trellis` ended (the terminal was closed); it was ended with it and is not run again by trellis. The `Agent` gets its `Report` after the next start.
+        definition: Was running when its `Trellis` ended (the terminal was closed); it was ended with it — unless the `Trellis` was killed, then it may still be running — and is not run again by trellis. The `Agent` gets its `Report` after the next start.
 
 entities:
   Trellis:
@@ -138,6 +138,8 @@ entities:
         statement: "When a `Turn` ends, the next `Prompt` taken is the oldest waiting one from the `Operator`; only when none is waiting is the oldest waiting `WakePrompt` taken."
       - id: one-report-one-turn
         statement: "Each `Report` gets a `Turn` of its own; waiting `Report`s are never merged into one `Turn`."
+      - id: failed-report-comes-again
+        statement: "A `Report` whose `Turn` failed goes back to the `Queue` and waits there until a `Prompt` of the `Operator` has been answered."
 
   Job:
     definition: >
@@ -159,6 +161,8 @@ entities:
     invariants:
       - id: job-returns-at-once
         statement: "Starting a `Job` never makes the `Turn` that started it wait: the `TrellisCommand` returns with the job's number while the job runs."
+      - id: job-has-no-terminal
+        statement: "A `Job` and a `Turn` have no terminal: what asks a question there fails instead of waiting for an answer nobody can give."
       - id: only-reporting-work-is-a-job
         statement: "Background work with nothing to report needs no `Job`: an `Agent` may detach it with the shell alone. A `Job` is for work whose result must come back."
 

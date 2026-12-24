@@ -27,6 +27,9 @@ pub struct Job {
     pub exit_code: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signal: Option<i32>,
+    /// Only when cut off: nobody has ended the job.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub trellis_killed: bool,
 }
 
 impl Job {
@@ -41,6 +44,10 @@ impl Job {
     pub fn result(&self) -> String {
         match (self.state, self.exit_code, self.signal) {
             (JobState::Running, ..) => "still running".to_string(),
+            (JobState::CutOff, ..) if self.trellis_killed => {
+                "cut off when trellis was killed; it may still be running and was not started again"
+                    .to_string()
+            }
             (JobState::CutOff, ..) => {
                 "cut off when trellis ended; it was not started again".to_string()
             }
@@ -55,6 +62,8 @@ impl Job {
 pub enum Place {
     Waiting,
     Running,
+    /// Its turn has been ended with its trellis.
+    CutOff,
 }
 
 /// A prompt that has not had its whole turn yet.
@@ -190,6 +199,7 @@ mod tests {
             state: JobState::Ended,
             exit_code: Some(0),
             signal: None,
+            trellis_killed: false,
         }
     }
 
@@ -240,11 +250,19 @@ mod tests {
     #[test]
     fn the_state_is_kept_as_the_data_model_names_it() {
         let state = State {
-            jobs: vec![Job {
-                state: JobState::CutOff,
-                exit_code: None,
-                ..job(1)
-            }],
+            jobs: vec![
+                Job {
+                    state: JobState::CutOff,
+                    exit_code: None,
+                    ..job(1)
+                },
+                Job {
+                    state: JobState::CutOff,
+                    exit_code: None,
+                    trellis_killed: true,
+                    ..job(2)
+                },
+            ],
             prompts: vec![
                 Pending {
                     position: 1,
@@ -260,7 +278,10 @@ mod tests {
         };
         let kept = serde_json::to_value(&state).unwrap();
         let expected = serde_json::json!({
-            "jobs": [{"number": 1, "command": "true", "state": "cut_off"}],
+            "jobs": [
+                {"number": 1, "command": "true", "state": "cut_off"},
+                {"number": 2, "command": "true", "state": "cut_off", "trellis_killed": true},
+            ],
             "prompts": [
                 {"position": 1, "place": "running", "source": "operator", "text": "a"},
                 {"position": 2, "place": "waiting", "source": "report", "job_number": 1},

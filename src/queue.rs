@@ -13,7 +13,7 @@ pub enum Prompt {
 /// What waits for a turn.
 #[derive(Default)]
 pub struct Queue {
-    /// Reports from before the last start, and reports whose turn could not be started. They wait until a prompt of the
+    /// Reports from before the last start, and reports whose turn could not be started or failed. They wait until a prompt of the
     /// operator has been answered.
     held: Vec<u32>,
     /// Everything else, in the order it came.
@@ -42,7 +42,7 @@ impl Queue {
         (next < self.waiting.len()).then(|| self.waiting.remove(next))
     }
 
-    /// Puts a report back whose turn could not be started.
+    /// Puts a report back whose turn could not be started or failed.
     pub fn hold(&mut self, job_number: u32) {
         self.held.push(job_number);
     }

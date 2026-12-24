@@ -57,3 +57,20 @@ Feature: Reporting a job
       Given job 1 is running
       When job 1 prints 1000 lines and ends
       Then the report leaves the output out, and its file holds all 1000 lines
+
+  Rule: a job that asks something on the terminal ends instead of waiting for an answer
+
+    Example: a program that asks for a password
+      Given job 1 is running
+      When job 1 asks for a password on the terminal or gives up with exit code 7
+      Then the screen shows "job 1 ended (exit code 7)"
+
+  Rule: a report whose turn failed is delivered again after the operator's next prompt
+
+    Example: the provider of the model was away
+      Given the turn for the report of job 1 has failed
+      When the operator sends the prompt "are you back?"
+      Then turns run for these prompts, in this order:
+        | prompt          |
+        | are you back?   |
+        | report of job 1 |

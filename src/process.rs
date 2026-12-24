@@ -12,7 +12,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use rustix::process::{
-    Pid, Signal, WaitId, WaitIdOptions, getpgrp, getsid, kill_process_group,
+    Pid, Signal, WaitId, WaitIdOptions, getpgrp, getsid, kill_process_group, setsid,
     test_kill_process_group, waitid,
 };
 
@@ -36,7 +36,10 @@ const LONGEST_LINE: u64 = 64 * 1024;
 /// ends the commands it runs by itself, and notes them in its history.
 const OWN_CLEANING: Duration = Duration::from_millis(300);
 
-/// A child with a process group of its own.
+/// A child with a session of its own, and in it a process group of its own.
+///
+/// A session of its own has no terminal: a program that wants to ask something there is told so at once, instead of
+/// being suspended for ever. And whatever the child starts can be found by the session, in whichever group it is.
 ///
 /// Its waiting thread only watches; the process is collected by the loop. Until then its number cannot be given to
 /// another process, so a signal to the group never hits a stranger.
@@ -47,7 +50,9 @@ pub struct Group {
 impl Group {
     fn spawn(command: &mut Command) -> Result<Self, String> {
         let program = command.get_program().to_string_lossy().into_owned();
-        let child = command.stdin(Stdio::null()).process_group(0).spawn();
+        // SAFETY: `setsid` may be called between fork and exec: it is a bare system call and touches no memory.
+        unsafe { command.pre_exec(|| Ok(setsid().map(drop)?)) };
+        let child = command.stdin(Stdio::null()).spawn();
         child
             .map(|child| Group { child })
             .map_err(|error| format!("cannot start {program}: {error}"))
@@ -55,6 +60,11 @@ impl Group {
 
     fn pid(&self) -> Pid {
         Pid::from_child(&self.child)
+    }
+
+    /// The number of the child, of its session and of its group.
+    fn number(&self) -> i32 {
+        self.pid().as_raw_nonzero().get()
     }
 
     pub fn signal(&self, signal: Signal) {
@@ -224,20 +234,47 @@ fn exists(group: Pid) -> bool {
     test_kill_process_group(group).is_ok()
 }
 
-/// The groups that processes of an ended child still live in.
+/// The sessions that processes of an ended child still live in.
 #[derive(Default)]
-pub struct Leftovers(Vec<Pid>);
+pub struct Leftovers(Vec<i32>);
 
 impl Leftovers {
-    /// Remembers the group of a child that has been collected, if somebody is left in it.
+    /// Remembers the session of a child that has been collected, if somebody is left in it.
     pub fn note(&mut self, group: &Group) {
-        self.0.push(group.pid());
-        self.0.retain(|group| exists(*group));
+        self.0.push(group.number());
+        self.keep_ours(&processes());
+    }
+
+    /// Forgets the sessions nobody is left in. The number of such a session may be given to a stranger, who then is a
+    /// process with that number; in ours that was the child, and it is gone.
+    fn keep_ours(&mut self, all: &[Process]) {
+        self.0.retain(|session| {
+            all.iter().any(|process| process.session == Some(*session))
+                && !all.iter().any(|process| process.pid == *session)
+        });
     }
 }
 
-/// One process of the system: its number, its parent's and its group's.
-type Process = [i32; 3];
+/// One process of the system.
+struct Process {
+    pid: i32,
+    parent: i32,
+    group: i32,
+    session: Option<i32>,
+}
+
+impl Process {
+    fn new([pid, parent, group]: [i32; 3]) -> Self {
+        // Asked for by system call: what `ps` calls a session is not the same everywhere.
+        let session = Pid::from_raw(pid).and_then(|pid| getsid(Some(pid)).ok());
+        Process {
+            pid,
+            parent,
+            group,
+            session: session.map(|session| session.as_raw_nonzero().get()),
+        }
+    }
+}
 
 fn processes() -> Vec<Process> {
     let listing = Command::new("ps")
@@ -252,42 +289,37 @@ fn processes() -> Vec<Process> {
     };
     String::from_utf8_lossy(&listing)
         .lines()
-        .filter_map(|line| numbers(line)?.try_into().ok())
+        .filter_map(|line| numbers(line)?.try_into().ok().map(Process::new))
         .collect()
 }
 
-/// The groups besides `groups` that belong to what trellis has started: those of descendants, and leftovers. A number
-/// remembered as a leftover may meanwhile be somebody else's; a group of trellis's own is in its session.
-fn other_groups(groups: &[Group], left: &Leftovers) -> Vec<Pid> {
+/// The groups besides `groups` that belong to what trellis has started: those of descendants, those in the sessions of
+/// `groups`, and those in the sessions of ended children.
+fn other_groups(groups: &[Group], left: &mut Leftovers) -> Vec<Pid> {
     let all = processes();
-    let own: Vec<i32> = groups
-        .iter()
-        .map(|group| group.pid().as_raw_nonzero().get())
-        .collect();
+    left.keep_ours(&all);
+    let own: Vec<i32> = groups.iter().map(Group::number).collect();
     let mut family = own.clone();
     let mut known = 0;
     while known < family.len() {
         let parent = family[known];
         family.extend(
             all.iter()
-                .filter(|[_, of, _]| *of == parent)
-                .map(|[pid, ..]| *pid),
+                .filter(|process| process.parent == parent)
+                .map(|process| process.pid),
         );
         known += 1;
     }
-    let session = getsid(None).ok();
-    let is_ours = |[pid, _, group]: &&Process| {
-        family.contains(pid)
-            || (left
-                .0
-                .iter()
-                .any(|left| left.as_raw_nonzero().get() == *group)
-                && Pid::from_raw(*pid).is_some_and(|pid| getsid(Some(pid)).ok() == session))
+    let is_ours = |process: &&Process| {
+        family.contains(&process.pid)
+            || process
+                .session
+                .is_some_and(|session| own.contains(&session) || left.0.contains(&session))
     };
     let mut others: Vec<i32> = all
         .iter()
         .filter(is_ours)
-        .map(|[.., group]| *group)
+        .map(|process| process.group)
         .collect();
     others.sort_unstable();
     others.dedup();
@@ -297,7 +329,7 @@ fn other_groups(groups: &[Group], left: &Leftovers) -> Vec<Pid> {
 }
 
 /// Ends everything that is still there: asked first, then forced after `patience`.
-pub fn end(mut groups: Vec<Group>, left: &Leftovers, patience: Duration) {
+pub fn end(mut groups: Vec<Group>, left: &mut Leftovers, patience: Duration) {
     if groups.is_empty() && left.0.is_empty() {
         return;
     }
@@ -349,7 +381,7 @@ mod tests {
         assert_eq!(line(&["make && make test"]), "make && make test");
     }
 
-    /// Runs a shell line in a group of its own and gives the number it prints.
+    /// Runs a shell line as trellis runs turns and jobs and gives the number it prints.
     fn shell(line: &str) -> (Group, i32) {
         let mut group = Group::spawn(
             Command::new("bash")
@@ -366,26 +398,45 @@ mod tests {
     }
 
     fn is_alive(pid: i32) -> bool {
-        processes().iter().any(|[other, ..]| *other == pid)
+        processes().iter().any(|process| process.pid == pid)
     }
 
     #[test]
     fn a_group_made_by_a_child_ends_too() {
         let (group, inner) = shell("set -m; sleep 61 & echo $!; wait");
         assert!(is_alive(inner));
-        end(vec![group], &Leftovers::default(), Duration::from_secs(2));
+        end(
+            vec![group],
+            &mut Leftovers::default(),
+            Duration::from_secs(2),
+        );
         assert!(!is_alive(inner));
     }
 
     #[test]
     fn what_an_ended_child_left_behind_ends_too() {
-        let (mut group, inner) = shell("sleep 62 & echo $!");
-        group.collect();
-        let mut left = Leftovers::default();
-        left.note(&group);
-        assert!(is_alive(inner));
-        end(Vec::new(), &left, Duration::from_secs(2));
-        assert!(!is_alive(inner));
+        for line in ["sleep 62 & echo $!", "set -m; sleep 62 & echo $!"] {
+            let (mut group, inner) = shell(line);
+            group.collect();
+            let mut left = Leftovers::default();
+            left.note(&group);
+            assert!(is_alive(inner), "{line}");
+            end(Vec::new(), &mut left, Duration::from_secs(2));
+            assert!(!is_alive(inner), "{line}");
+        }
+    }
+
+    #[test]
+    fn a_stranger_with_the_number_of_an_ended_child_is_left_alone() {
+        let (mut stranger, _) = shell("echo $$; sleep 63");
+        let mut left = Leftovers(vec![stranger.number()]);
+        end(Vec::new(), &mut left, Duration::from_secs(2));
+        assert_eq!(stranger.ended(), None);
+        end(
+            vec![stranger],
+            &mut Leftovers::default(),
+            Duration::from_secs(2),
+        );
     }
 
     #[test]
@@ -393,7 +444,7 @@ mod tests {
         let (group, inner) = shell("trap '' TERM; echo $$; while :; do sleep 0.1; done");
         end(
             vec![group],
-            &Leftovers::default(),
+            &mut Leftovers::default(),
             Duration::from_millis(300),
         );
         assert!(!is_alive(inner));
@@ -414,6 +465,10 @@ mod tests {
         assert_eq!(arrived(), WAITING_LINES);
         shown.recv().unwrap();
         assert_eq!(arrived(), 1);
-        end(vec![group], &Leftovers::default(), Duration::from_secs(2));
+        end(
+            vec![group],
+            &mut Leftovers::default(),
+            Duration::from_secs(2),
+        );
     }
 }

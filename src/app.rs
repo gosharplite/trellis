@@ -174,10 +174,12 @@ impl App {
     fn take_up(&mut self, mut kept: State) {
         let mut reports = Vec::new();
         let mut lost = Vec::new();
+        // What still counts as running belongs to a trellis that was killed and could end nothing.
+        let mut perhaps_running = Vec::new();
         for Pending { place, prompt, .. } in std::mem::take(&mut kept.prompts) {
             match (prompt, place) {
                 (Prompt::Report { job_number }, Place::Waiting) => reports.push(job_number),
-                (Prompt::Report { job_number }, Place::Running) => {
+                (Prompt::Report { job_number }, _) => {
                     lost.push(format!(
                         "cut off: the turn for the report of job {job_number}"
                     ));
@@ -185,19 +187,21 @@ impl App {
                 (Prompt::Operator { text }, Place::Waiting) => {
                     lost.push(format!("not run: {text}"))
                 }
-                (Prompt::Operator { text }, Place::Running) => {
-                    lost.push(format!("cut off: {text}"))
-                }
+                (Prompt::Operator { text }, _) => lost.push(format!("cut off: {text}")),
+            }
+            if place == Place::Running {
+                perhaps_running.push("the cut-off turn".to_string());
             }
         }
-        // A job that still counts as running belongs to a trellis that was killed.
         for job in kept
             .jobs
             .iter_mut()
             .filter(|job| job.state == JobState::Running)
         {
             job.state = JobState::CutOff;
+            job.trellis_killed = true;
             reports.push(job.number);
+            perhaps_running.push(format!("job {}", job.number));
         }
         self.state = kept;
         reports.retain(|number| self.state.jobs.iter().any(|job| job.number == *number));
@@ -218,6 +222,12 @@ impl App {
         }
         for line in &lost {
             self.write(&[Entry::Failure(line)]);
+        }
+        if !perhaps_running.is_empty() {
+            self.write(&[Entry::Notice(&format!(
+                "trellis was killed. These may still be running: {}",
+                perhaps_running.join(", ")
+            ))]);
         }
         if !reports.is_empty() || !lost.is_empty() {
             self.write(&[Entry::Gap]);
@@ -400,15 +410,18 @@ impl App {
         let (mut group, _) = turn.running.expect("a running turn has a process");
         let status = group.collect();
         self.left.note(&group);
-        if status.success() {
-            if matches!(turn.prompt, Prompt::Operator { .. }) {
-                self.queue.release_held();
-            }
-            self.write(&[Entry::Gap]);
-        } else {
-            self.write(&[Entry::Failure(&failure(status)), Entry::Gap]);
+        match turn.prompt {
+            Prompt::Operator { .. } if status.success() => self.queue.release_held(),
+            // Nobody may have read the report. The operator can send their own prompt again.
+            Prompt::Report { job_number } if !status.success() => self.queue.hold(job_number),
+            _ => {}
         }
+        // Kept before it is shown: what the operator sees has happened, also after a kill.
         self.save();
+        if !status.success() {
+            self.write(&[Entry::Failure(&failure(status))]);
+        }
+        self.write(&[Entry::Gap]);
         self.next_turn();
     }
 
@@ -426,6 +439,7 @@ impl App {
             state: JobState::Running,
             exit_code: None,
             signal: None,
+            trellis_killed: false,
         });
         self.save();
         match process::start_job(number, request, log, &self.events) {
@@ -455,8 +469,8 @@ impl App {
             shorten(&job.command, COMMAND)
         );
         self.queue.push(Prompt::Report { job_number: number });
-        self.write(&[Entry::Notice(&notice)]);
         self.save();
+        self.write(&[Entry::Notice(&notice)]);
     }
 
     fn status(&self) -> String {
@@ -496,10 +510,12 @@ impl App {
 
     /// Keeps the state as it is now.
     fn save(&mut self) {
-        let running = self
-            .turn
-            .iter()
-            .map(|turn| (Place::Running, turn.prompt.clone()));
+        self.keep(Place::Running);
+    }
+
+    /// Keeps the state, with this place for the prompt whose turn has begun.
+    fn keep(&mut self, begun: Place) {
+        let running = self.turn.iter().map(|turn| (begun, turn.prompt.clone()));
         let waiting = self
             .queue
             .all()
@@ -534,13 +550,13 @@ impl App {
             self.queue.push(Prompt::Report { job_number: number });
             groups.push(group);
         }
-        self.save();
+        self.keep(Place::CutOff);
         groups.extend(
             self.turn
                 .take()
                 .and_then(|turn| turn.running)
                 .map(|(group, _)| group),
         );
-        process::end(groups, &self.left, PATIENCE);
+        process::end(groups, &mut self.left, PATIENCE);
     }
 }

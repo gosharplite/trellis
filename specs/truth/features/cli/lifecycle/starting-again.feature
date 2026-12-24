@@ -12,6 +12,23 @@ Feature: Starting again
       When the operator starts trellis
       Then the screen shows "job 1 was cut off"
 
+    Example: trellis was killed in the moment it started the job
+      Given trellis was killed by the first act of job 1
+      When the operator starts trellis
+      Then the screen shows "job 1 was cut off"
+
+  Rule: after trellis was killed, what was running is shown as perhaps still running
+
+    Example: a job
+      Given trellis was killed while job 1 was running
+      When the operator starts trellis
+      Then the screen shows "These may still be running: job 1"
+
+    Example: a turn
+      Given trellis was killed by the first act of the turn for "look after the garden"
+      When the operator starts trellis
+      Then the screen shows "These may still be running: the cut-off turn"
+
   Rule: nothing runs by itself at the next start
 
     Example: a job was cut off
@@ -36,6 +53,11 @@ Feature: Starting again
       Given trellis is open again after job 1 was cut off
       When the operator sends the prompt "hello again"
       Then the report gives the command of job 1, the result "cut off" and the file with its output
+
+    Example: trellis had been killed
+      Given trellis is open again after it was killed while job 1 was running
+      When the operator sends the prompt "hello again"
+      Then the report gives the command of job 1, the result "cut off when trellis was killed; it may still be running" and the file with its output
 
   Rule: a report that was still waiting is delivered after the operator's first prompt
 
@@ -62,6 +84,21 @@ Feature: Starting again
       When the operator starts trellis
       Then the screen shows "cut off: look after the garden"
       And no further turn runs
+
+    Example: trellis was killed in the moment it started the turn
+      Given trellis was killed by the first act of the turn for "look after the garden"
+      When the operator starts trellis
+      Then the screen shows "cut off: look after the garden"
+      And no further turn runs
+
+  Rule: a report whose turn was cut off is not delivered again
+
+    Example: trellis was killed in the moment it started the turn
+      Given trellis is open again after it was killed by the first act of the turn for the report of job 1
+      When the operator sends the prompt "hello again"
+      Then turns run for these prompts, in this order:
+        | prompt      |
+        | hello again |
 
   Rule: a state that cannot be read stops the start and is left as it is
 

@@ -63,6 +63,7 @@ mod tests {
             state: JobState::Ended,
             exit_code: Some(1),
             signal: None,
+            trellis_killed: false,
         };
         prompt(&job, &log).replace(&log.display().to_string(), "LOG")
     }
@@ -104,6 +105,7 @@ output:
             state: JobState::Ended,
             exit_code: Some(0),
             signal: None,
+            trellis_killed: false,
         };
         assert!(prompt(&job, Path::new("1.log")).len() < 10_000);
     }

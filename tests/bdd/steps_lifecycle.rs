@@ -42,6 +42,21 @@ async fn job_left_process(b: &mut Bench, number: u32) {
     b.arranged();
 }
 
+#[given("a turn has ended and left a process behind in a process group of its own")]
+async fn turn_left_process(b: &mut Bench) {
+    b.ensure_conversation().await;
+    b.next_run_does("set -m; sleep 60 >/dev/null 2>&1 3>&- & echo $! >\"$run/left\"; set +m");
+    b.send("start the server").await;
+    b.run_ends(1).await;
+    b.status_shows("ready").await;
+    let pid = fs::read_to_string(b.run_file(1, "left")).unwrap();
+    assert!(
+        alive(pid.trim().parse().unwrap()),
+        "the process left behind is gone"
+    );
+    b.arranged();
+}
+
 #[given("a turn is running that prints without end")]
 async fn turn_prints_without_end(b: &mut Bench) {
     b.ensure_conversation().await;
@@ -67,6 +82,57 @@ async fn killed_with_job(b: &mut Bench, number: u32) {
     let job = Pid::from_raw(b.job_pid(number).await).unwrap();
     let _ = kill_process(job, Signal::KILL);
     b.job_is_gone(number).await;
+    b.arranged();
+}
+
+/// The parent of a turn's or a job's first process is trellis.
+const KILL_TRELLIS: &str = "kill -9 $PPID";
+
+#[given(expr = "trellis was killed by the first act of job {int}")]
+async fn killed_by_job(b: &mut Bench, _number: u32) {
+    b.ensure_conversation().await;
+    b.hold_turn("start the job").await;
+    // The answer may or may not come before the end of trellis.
+    b.agent_runs(&format!("trellis bg '{KILL_TRELLIS}'")).await;
+    b.terminal_ends(Duration::from_secs(5)).await;
+    b.close_terminal().await;
+    fs::write(b.run_file(1, "release"), "").unwrap();
+    b.run_ends(1).await;
+    b.arranged();
+}
+
+#[given(expr = "trellis was killed by the first act of the turn for {string}")]
+async fn killed_by_turn(b: &mut Bench, prompt: String) {
+    b.ensure_conversation().await;
+    b.next_run_does(&format!("{KILL_TRELLIS}; exit 0"));
+    b.term().type_keys(&format!("{prompt}\r"));
+    b.run_ends(1).await;
+    b.terminal_ends(Duration::from_secs(5)).await;
+    b.close_terminal().await;
+    b.arranged();
+}
+
+#[given(expr = "trellis is open again after it was killed while job {int} was running")]
+async fn open_after_kill(b: &mut Bench, number: u32) {
+    killed_with_job(b, number).await;
+    b.start_trellis();
+    b.status_shows("ready").await;
+    b.arranged();
+}
+
+#[given(
+    expr = "trellis is open again after it was killed by the first act of the turn for the report of job {int}"
+)]
+async fn open_after_kill_by_report(b: &mut Bench, number: u32) {
+    b.job_is_running(number).await;
+    b.next_run_does(&format!("{KILL_TRELLIS}; exit 0"));
+    let run = b.started() + 1;
+    b.job_does(number, "exit 0");
+    b.run_ends(run).await;
+    b.terminal_ends(Duration::from_secs(5)).await;
+    b.close_terminal().await;
+    b.start_trellis();
+    b.status_shows("ready").await;
     b.arranged();
 }
 
@@ -159,6 +225,15 @@ async fn nothing_running(b: &mut Bench, seconds: u64) {
 async fn kept_state_lists(b: &mut Bench, number: u32, state: String) {
     b.terminal_ends(Duration::from_secs(5)).await;
     assert_eq!(b.job_state(number).as_deref(), Some(state.as_str()));
+}
+
+#[then(expr = "the kept state lists the prompt {string} as {string}")]
+async fn kept_state_lists_prompt(b: &mut Bench, prompt: String, place: String) {
+    b.terminal_ends(Duration::from_secs(5)).await;
+    let state = b.state();
+    let prompts = state["prompts"].as_array().unwrap();
+    let kept = prompts.iter().find(|kept| kept["text"] == prompt);
+    assert_eq!(kept.expect("a kept prompt")["place"], place, "{state}");
 }
 
 #[then(expr = "trellis has ended with exit code {int}")]

@@ -9,7 +9,7 @@
 | Language | Rust (stable, edition 2024) | The product and its tests |
 | Terminal | `crossterm` | Raw mode, keys, paste, cursor movement, clearing lines |
 | Character width | `unicode-width` | Placing the cursor and cutting lines with wide characters |
-| Processes and signals | `rustix`, `signal-hook` | Ending process groups; noticing that the terminal closes |
+| Processes and signals | `rustix`, `signal-hook` | Sessions of their own for turns and jobs; ending them; noticing that the terminal closes |
 | Local connection | Unix domain socket (standard library) | `trellis bg` reaches the trellis that serves the turn |
 | Agent program | `tellme`, found on `PATH`, unchanged | Runs one turn |
 
