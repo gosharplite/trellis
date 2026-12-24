@@ -15,7 +15,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 **Goal**: What the steps need: a job that can cut its own output, the same on both systems.
 
-- [ ] T001 The helper of the stand-ins can cut its standard output to nothing
+- [X] T001 The helper of the stand-ins can cut its standard output to nothing
   - Read: `specs/truth/techstack.md` -> `Testing & Verification`, the row *Helper of the stand-ins*; `research.md` -> Decision 6
   - Only do: `tests/bdd/harness.rs` — `standin empty-output`
   - Do not: write a step
@@ -40,19 +40,19 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 ### `specs/truth/features/cli/dsl.md` → `tests/bdd/steps_shared.rs`
 
-- [ ] T002 [BDD-RED] `Then: the output file of job {number} holds exactly these lines:`
+- [X] T002 [BDD-RED] `Then: the output file of job {number} holds exactly these lines:`
 
 ### `specs/truth/features/cli/jobs/dsl.md` → `tests/bdd/steps_jobs.rs`
 
-- [ ] T003 [BDD-RED] `When: job {number} prints two lines, writes "{text}" with "{how}", prints a last line and ends`
-- [ ] T004 [BDD-RED] `When: job {number} prints two lines, cuts its standard output to nothing, prints a last line and ends`
-- [ ] T005 [BDD-RED] `When: trellis is killed, and after that job {number} prints "{first}", waits a second, prints "{second}" and ends`
-- [ ] T006 [BDD-RED] `Then: the report holds exactly these lines of output, and so does its file:`
-- [ ] T007 [BDD-RED] `Then: nothing is left that copies the output of job {number}`
+- [X] T003 [BDD-RED] `When: job {number} prints two lines, writes "{text}" with "{how}", prints a last line and ends`
+- [X] T004 [BDD-RED] `When: job {number} prints two lines, cuts its standard output to nothing, prints a last line and ends`
+- [X] T005 [BDD-RED] `When: trellis is killed, and after that job {number} prints "{first}", waits a second, prints "{second}" and ends`
+- [X] T006 [BDD-RED] `Then: the report holds exactly these lines of output, and so does its file:`
+- [X] T007 [BDD-RED] `Then: nothing is left that copies the output of job {number}`
 
 ### `specs/truth/features/cli/lifecycle/dsl.md` → `tests/bdd/steps_lifecycle.rs`
 
-- [ ] T008 [BDD-RED] `Given: job {number} is running and will print "{words}" when it is asked to end`
+- [X] T008 [BDD-RED] `Given: job {number} is running and will print "{words}" when it is asked to end`
 
 ## Phase 4A: MODIFY Feature File - cli/jobs/reporting-a-job.feature
 
@@ -72,8 +72,8 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 - `specs/truth/features/cli/jobs/reporting-a-job.feature`
 
-- [ ] T009 [BDD-GREEN] Make the Test Scope all green
-- [ ] T010 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T009 [BDD-GREEN] Make the Test Scope all green
+- [X] T010 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4B: MODIFY Feature File - cli/lifecycle/ending-trellis.feature
 
@@ -93,8 +93,8 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 - `specs/truth/features/cli/lifecycle/ending-trellis.feature`
 
-- [ ] T011 [BDD-GREEN] Make the Test Scope all green
-- [ ] T012 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T011 [BDD-GREEN] Make the Test Scope all green
+- [X] T012 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4C: Every other feature
 
@@ -104,7 +104,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 - `specs/truth/features/cli/` — all 8 features
 
-- [ ] T013 [REGRESSION] The whole Test Scope is green
+- [X] T013 [REGRESSION] The whole Test Scope is green
 
 ## Phase 4W: Witness Pins
 
@@ -114,23 +114,26 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 **Boundary**: runs only; every change made for a run is taken back.
 
-- [ ] T014 [WITNESS] With one repair taken away, a scenario of this round fails
+- [X] T014 [WITNESS] With one repair taken away, a scenario of this round fails
   - Dependencies: T009, T011
   - Test Scope: the scenarios *a job that cuts its standard output to nothing*, *a job that goes on writing*, *a job with last words*
   - Falsifier: the job gets the file itself; the copying process ends with its parent; the copying process copies nothing
-- [ ] T015 Two parts of the repair are tried and found not pinned by any check, and are written down as that
+- [X] T015 Two parts of the repair are tried and found not pinned by any check, and are written down as that
   - Read: `research.md` -> Decisions 4, 5
   - The end of a job told at once: the 16 scenarios of the reports passed 5 times of 5. The copying process in the session of trellis: *a job with last words* passed 3 times of 3
   - Neither is a claim of `spec.md`; both stay as precautions
 
 ## Phase 5: Delivery
 
-- [ ] T016 The README says what holds for a job's output
+- [X] T016 The README says what holds for a job's output
   - Read: `README.md` -> *What stays*, *Limits*
-- [ ] T017 `make check` is green on the Mac, 5 times one after another
+- [X] T017 `make check` is green on the Mac, 5 times one after another
   - Read: `spec.md` -> NFR-001
+  - 5 of 5 green, 2026-12-24: 34 unit tests, 87 scenarios, 295 steps each time. A few seconds after the last run no copying process was left.
+  - Before the program was changed, with the new steps: 1 of 87 scenarios red on the Mac — *a job that cuts its standard output to nothing*. The three examples of *a job that writes …* can be red on Linux only (`research.md`, Decision 1).
 - [ ] T018 `make check` is green on Linux on the same commit
   - Read: `spec.md` -> NFR-001; `STATUS.md` -> T8
+  - **Not done in this session**: the round was done on the Mac. It is done on the Linux workstation, on this branch, before the pull request is merged — with the closeout's scan for private names, which the Mac cannot run. It matters here as in round 004: the natural form of the failure, `> /dev/stderr`, shows on Linux only. There, with the program of `main`, the three examples of *a job that writes …* should be red, and green on this branch.
 - [ ] T019 The round's pull request is open
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
@@ -145,12 +148,12 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 | Claim ID | Source Spec / Truth Anchor | Claimed Effect (Atomic Effect Claim) | Witness Type | Bound Task / Decision Record | Discriminating Falsifier | Status |
 |---|---|---|---|---|---|---|
-| CLM-001 | FR-001, SC-001; techstack *Output of a job* | a job that cuts its standard output loses nothing | `[BDD-GREEN]`: *a job that cuts its standard output to nothing* | T009, T014 | the job gets the file itself | pending |
-| CLM-002 | FR-001, SC-001 | a job that writes to its standard error or output by name, itself or by another program, loses nothing | `[BDD-GREEN]`: the three examples of *a job that writes …* | T009 | the job gets the file itself — on Linux only | pending |
-| CLM-003 | FR-002 | the report holds exactly the lines of the log | `[BDD-GREEN]`: the four scenarios above | T009, T014 | the copying process copies nothing | pending |
-| CLM-004 | FR-003, SC-002; techstack *Output of a job* | after trellis is killed a job goes on, and what it writes reaches its log | `[BDD-GREEN]`: *a job that goes on writing* | T009, T014 | the copying process ends with its parent | pending |
-| CLM-005 | FR-004 | nothing is left of what copied a job's output | `[BDD-GREEN]`: *a job that goes on writing* | T009 | a copying process that waits for more | pending |
-| CLM-006 | FR-005 | what a job writes while it is being ended is in its log | `[BDD-GREEN]`: *a job with last words* | T011, T014 | the copying process copies nothing | pending |
-| CLM-007 | EC-001 to EC-003, FR-006 | a job that leaves its output alone is started, reported and refused as before | `[REGRESSION]`: all 8 features | T013 | a report with lines missing; a job started although its command cannot be | pending |
-| CLM-008 | SC-003 | each repair matters, where a check can show it | `[WITNESS]`: three runs | T014, T015 | a scenario that passes without its repair | pending |
-| CLM-009 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T017, T018 | a red run | pending |
+| CLM-001 | FR-001, SC-001; techstack *Output of a job* | a job that cuts its standard output loses nothing | `[BDD-GREEN]`: *a job that cuts its standard output to nothing* | T009, T014 | the job gets the file itself | proven |
+| CLM-002 | FR-001, SC-001 | a job that writes to its standard error or output by name, itself or by another program, loses nothing | `[BDD-GREEN]`: the three examples of *a job that writes …* | T009 | the job gets the file itself — on Linux only | proven on macOS only as far as it can be: the examples pass before and after there; to be seen red and then green on Linux (T018) |
+| CLM-003 | FR-002 | the report holds exactly the lines of the log | `[BDD-GREEN]`: the four scenarios above | T009, T014 | the copying process copies nothing | proven |
+| CLM-004 | FR-003, SC-002; techstack *Output of a job* | after trellis is killed a job goes on, and what it writes reaches its log | `[BDD-GREEN]`: *a job that goes on writing* | T009, T014 | the copying process ends with its parent | proven |
+| CLM-005 | FR-004 | nothing is left of what copied a job's output | `[BDD-GREEN]`: *a job that goes on writing* | T009 | a copying process that waits for more | proven |
+| CLM-006 | FR-005 | what a job writes while it is being ended is in its log | `[BDD-GREEN]`: *a job with last words* | T011, T014 | the copying process copies nothing | proven |
+| CLM-007 | EC-001 to EC-003, FR-006 | a job that leaves its output alone is started, reported and refused as before | `[REGRESSION]`: all 8 features | T013 | a report with lines missing; a job started although its command cannot be | proven |
+| CLM-008 | SC-003 | each repair matters, where a check can show it | `[WITNESS]`: three runs | T014, T015 | a scenario that passes without its repair | proven for three repairs; two precautions are not pinned (T015) |
+| CLM-009 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T017, T018 | a red run | proven on macOS; **not proven** on Linux — T018 is open |
