@@ -98,7 +98,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 - [ ] T014 `make check` is green on Linux on the same commit
   - Read: `spec.md` -> SC-002, FR-001; `STATUS.md` -> T4
   - **Not done in this session.** The round was done on the Mac, which has no Linux to run the gate on: a container was tried, and the container program on the Mac asks for a sign-in that is the operator's. It is done on the Linux workstation, on this branch, before the pull request is merged — with the closeout's scan for private names, which the Mac cannot run either. A failure there reopens the round.
-- [ ] T015 The round's pull request is open
+- [X] T015 The round's pull request is open — pull request #5
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
 
