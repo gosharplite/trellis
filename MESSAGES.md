@@ -15,8 +15,8 @@ found by following it). Append-only; the public-records rule of [README.md](READ
 | # | Finding | Status | Body |
 |:---|:---|:---|:---|
 | F1 | SOP feedback — host profile files keyed by host name cannot be kept in a public repository | open | S1, below |
-| F2 | A unit test of round 001 fails in bursts on the Mac — 7 of 13 runs of the gate on `main`: `a_turn_that_writes_without_end_waits_for_the_screen` | open | S10, below; [issue #6](https://github.com/gosharplite/trellis/issues/6) |
-| F3 | The scenario *a tool that prints without end* failed once on the Mac: its last step found 2 recorded processes where it asks for 3 | open | S11, below |
+| F2 | A unit test of round 001 fails in bursts on the Mac — 7 of 13 runs of the gate on `main`: `a_turn_that_writes_without_end_waits_for_the_screen` | closed in S12 | S10, below; [issue #6](https://github.com/gosharplite/trellis/issues/6) |
+| F3 | The scenario *a tool that prints without end* failed once on the Mac: its last step found 2 recorded processes where it asks for 3 | closed in S12 | S11, below |
 
 ## S1 · 2026-12-24
 
@@ -60,6 +60,11 @@ since the merge of round 002: it counts 0 lines of a started turn where it expec
 - Status: `open`.
 - Added after S10's closeout: [issue #6](https://github.com/gosharplite/trellis/issues/6) holds the finding in detail, with 12 more runs that did not bring the
   failure back.
+- **Closed in S12** by round 003 ([pull request #7](https://github.com/gosharplite/trellis/pull/7)): the test waits up to 10 s
+  for a line to arrive and 300 ms only for a silence. The failure was brought about on purpose and repaired. What made a
+  start slow on the Mac that evening was **not found**; the operator accepted closing issue #6 with that open
+  (*"Yes, accept closing issue #6"*, recorded in a comment on the pull request). A failure with
+  `no line came from the turn` would be a new finding.
 
 ## S11 · 2026-12-24
 
@@ -84,3 +89,7 @@ with 2 process numbers.
 - **Suggested:** the Given waits until the number is written. In a round: the steps belong to the tests of the
   product. Named in the row of T3.
 - Status: `open`.
+- **Closed in S12** by round 003 ([pull request #7](https://github.com/gosharplite/trellis/pull/7)): the reading was proven —
+  with the number written half a second late the old step failed with the same message — and the Given now waits until
+  the number is written down. The reviewing session brought the same failure about on Linux: it was not special to
+  macOS.
