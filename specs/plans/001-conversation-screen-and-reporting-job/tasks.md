@@ -14,14 +14,14 @@
 
 **Goal**: An empty program and an empty test run, with every dependency of this round.
 
-- [ ] T001 Create the crate and its dependencies
+- [X] T001 Create the crate and its dependencies
   - Read: `specs/truth/techstack.md` -> `Terminal program (cli)`, `Data`; `research.md` -> Decisions 1, 4, 5
   - Packages: `crossterm`, `unicode-width`, `rustix`, `signal-hook`, `serde`, `serde_json`, `tempfile`; for tests `cucumber`, `tokio`, `portable-pty`, `vt100`
   - `Cargo.lock` is committed; `target/` stays ignored
-- [ ] T002 Create the `Makefile` with the gate `check`
+- [X] T002 Create the `Makefile` with the gate `check`
   - Read: `specs/truth/techstack.md` -> `Testing & Verification`; `research.md` -> Decision 12
   - `make check` = format check, `clippy` with warnings as errors, `cargo test`
-- [ ] T003 Smoke test: `cargo build` and an empty `cucumber` run through `make check`
+- [X] T003 Smoke test: `cargo build` and an empty `cucumber` run through `make check`
   - Read: `specs/truth/techstack.md` -> `Testing & Verification`; `research.md` -> Decision 2
   - No DSL semantics, no product behaviour
 
