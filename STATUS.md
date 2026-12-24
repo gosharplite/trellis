@@ -1,12 +1,12 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S2) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S3) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
 ## Focus
 
-The repository is bootstrapped; **nothing of trellis is built**. Next is the AixBDD constitution, then round 001.
+The repository is bootstrapped and has its AixBDD constitution; **nothing of trellis is built**. Next is round 001.
 
 ## Queue
 
@@ -15,8 +15,8 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T1 | Write the constitution with `/axb-constitution`: `.agents/constitution/` with the decision surface `docs/decisions/`, English as project language, and the rules this repository already has. Done when the files the later skills read by name exist and the operator has accepted them | 🔵 next |
-| T2 | Round 001 — the conversation screen plus one background job that reports (the first slice of `gosharplite/tellme` issue #216). Done when its pull request to `main` is open with `make check` green | OPEN |
+| T1 | Write the constitution with `/axb-constitution`: `.agents/constitution/` with the decision surface `docs/decisions/`, English as project language, and the rules this repository already has. Done when the files the later skills read by name exist and the operator has accepted them. Accepted 2026-12-24, without `skills/axb-api-plan/openapi.md` (D18) | DONE |
+| T2 | Round 001 — the conversation screen plus one background job that reports (the first slice of `gosharplite/tellme` issue #216). Done when its pull request to `main` is open with `make check` green | 🔵 next |
 
 ## Decisions Locked
 
@@ -41,6 +41,7 @@ One line per decision; the reasoning is in the plan or issue named.
 | D15 | A repository of its own, written in Rust | before S1 | issue #216 |
 | D16 | The first slice is the conversation screen plus one background job that reports | before S1 | issue #216 |
 | D17 | A Claude session gets the `axb-*` skills as an index at session start and reads a skill in full when it is used; a tellme agent gets them from its workspace template | S2 | summary S2 |
+| D18 | The constitution is `.agents/constitution/`: the root file, `shared.md` and six artifact files; `openapi.md` is left out until a round needs a web API | S3 | `CONSTITUTION.md`, III |
 
 ## Environment & Tooling
 
@@ -58,7 +59,7 @@ One line per decision; the reasoning is in the plan or issue named.
 | # | Unknown | Why it matters | Blocks |
 |:---|:---|:---|:---|
 | U1 | How a screen is specified and tested, when the executable specs assert only standard output, standard error, exit code and files | The queue rules need seams beside the screen (the `trellis` commands, the state folder, a stand-in `tellme`, perhaps a mode without a terminal) | T2 — research |
-| U2 | ~~How a Claude session loads the `axb-*` skills (they are user-invoked only)~~ — **settled 2026-12-24**: on the Linux workstation a session-start hook, kept outside this repository, gives a Claude session in this repository an index of the skills; it reads a skill in full when the operator names it or a round's next step calls for it. A tellme agent gets the skills from its workspace template. Not yet seen in a new session | Both kinds of agent must be able to run a round | — |
+| U2 | ~~How a Claude session loads the `axb-*` skills (they are user-invoked only)~~ — **settled 2026-12-24**: on the Linux workstation a session-start hook, kept outside this repository, gives a Claude session in this repository an index of the skills; it reads a skill in full when the operator names it or a round's next step calls for it. A tellme agent gets the skills from its workspace template. Seen in a new session on 2026-12-24 (S3): the index arrived with 28 skills | Both kinds of agent must be able to run a round | — |
 | U3 | Which Gherkin runner runs the specs in Rust, and how it selects by module, feature and scenario from `specs/truth/features/cli/` | A mandatory question of the research step; it shapes the test crate | T2 — research |
 | U4 | The wake prompt's wording, and whether the model reliably treats it as an event | The operator's consent must not be inferred from a report | T2 |
 | U5 | Limits: how many reports may wait, a job that floods, how long a watch may live | Open in issue #216 | later rounds |
@@ -69,10 +70,10 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S2 (2026-12-24).** Branch `main`. The bootstrap is complete and pushed, and nothing blocks **T1** any more. The
-next session starts at task **T1** — *write the constitution*: in a new session, check that the skill index arrived at
-session start, then the operator invokes `/axb-constitution`. The check that T1 is still the active task:
+**From S3 (2026-12-24).** Branch `main`. The constitution is accepted (**T1** is done) and nothing blocks **T2**. The
+next step is round 001, which the operator starts with `/axb-specify`; read `gosharplite/tellme` issue #216 first. The
+check that T2 is the active task:
 
 ```bash
-awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: " T1 "
+awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: " T2 "
 ```
