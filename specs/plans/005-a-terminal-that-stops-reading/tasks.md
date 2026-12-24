@@ -151,7 +151,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 - [X] T020 The built program with the real `tellme`: a short prompt and a long one still arrive and are answered on the screen
   - Read: `spec.md` -> FR-008
   - Run on the Mac after the change, with the installed `tellme` and a local stand-in for the provider, as in round 004: `say pineapple` and a paste of 300,000 bytes arrived whole and were answered on the screen; a paste of 1,048,577 bytes was refused. No model was called. The terminal read all the time: this run says that nothing ordinary broke, not that a pause is survived.
-- [ ] T021 The round's pull request is open
+- [X] T021 The round's pull request is open — pull request #11
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
 
