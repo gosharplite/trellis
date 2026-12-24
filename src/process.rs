@@ -481,30 +481,28 @@ mod tests {
         assert!(!is_alive(inner));
     }
 
-    /// A `tellme` in a folder of its own, and the environment that finds it there.
-    fn stand_in(script: &str) -> (tempfile::TempDir, [(&'static str, OsString); 1]) {
-        use std::os::unix::fs::PermissionsExt;
-        let folder = tempfile::tempdir().unwrap();
-        let program = folder.path().join("tellme");
-        std::fs::write(&program, script).unwrap();
-        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
-        let path = [("PATH", folder.path().into())];
-        (folder, path)
+    /// The search path that finds one of the `tellme` scripts of `tests/support/turns/`. They are files of the
+    /// repository on purpose: a script written just before it is started can still be open in a process that another
+    /// test has forked, and Linux then refuses to start it ("Text file busy").
+    fn stand_in(kind: &str) -> (&'static str, OsString) {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/support/turns")
+            .join(kind);
+        ("PATH", folder.into())
     }
 
     #[test]
     fn a_turn_gets_its_prompt_on_standard_input_and_nothing_of_it_as_an_argument() {
-        let (folder, path) = stand_in(
-            "#!/bin/sh\nprintf '%s\\n' \"$#\" \"$@\" >\"$0.arguments\"\n/bin/cat >\"$0.prompt\"\n",
-        );
+        let folder = tempfile::tempdir().unwrap();
+        let environment = [stand_in("records"), ("STAND_IN_OUT", folder.path().into())];
         let (sender, events) = channel();
         let prompt = "--new\nthe key is under the third stone";
-        let (group, _shown) = start_turn(1, prompt, &path, &sender).unwrap();
+        let (group, _shown) = start_turn(1, prompt, &environment, &sender).unwrap();
         let ended = |event| matches!(event, Event::TurnEnded { .. });
         assert!(events.iter().any(ended), "the turn did not end");
         let read = |name: &str| std::fs::read_to_string(folder.path().join(name)).unwrap();
-        assert_eq!(read("tellme.arguments"), "1\n-r\n");
-        assert_eq!(read("tellme.prompt"), prompt);
+        assert_eq!(read("arguments"), "1\n-r\n");
+        assert_eq!(read("prompt"), prompt);
         end(
             vec![group],
             &mut Leftovers::default(),
@@ -516,7 +514,7 @@ mod tests {
     fn a_long_prompt_does_not_hold_up_the_start_of_its_turn() {
         // Nobody reads. Were the prompt written by the caller, `start_turn` would not return before the end of the
         // stand-in; so it is called from a thread, and the test waits for it only so long.
-        let (_folder, path) = stand_in("#!/bin/sh\nexec /bin/sleep 30\n");
+        let path = [stand_in("sleeps")];
         let (sender, _events) = channel();
         let (done, started) = channel();
         thread::spawn(move || {
@@ -536,7 +534,7 @@ mod tests {
 
     #[test]
     fn a_turn_that_ends_without_reading_its_prompt_is_a_turn_that_ended() {
-        let (_folder, path) = stand_in("#!/bin/sh\nexit 7\n");
+        let path = [stand_in("ends")];
         let (sender, events) = channel();
         let prompt = "x".repeat(PROMPT_LIMIT);
         let (mut group, _shown) = start_turn(1, &prompt, &path, &sender).unwrap();
@@ -547,13 +545,8 @@ mod tests {
 
     #[test]
     fn a_turn_that_writes_without_end_waits_for_the_screen() {
-        use std::os::unix::fs::PermissionsExt;
-        let folder = tempfile::tempdir().unwrap();
-        let program = folder.path().join("tellme");
-        std::fs::write(&program, "#!/bin/sh\nexec /usr/bin/yes\n").unwrap();
-        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
         let (sender, events) = channel();
-        let path = [("PATH", folder.path().into())];
+        let path = [stand_in("writes-without-end")];
         let (group, shown) = start_turn(1, "x", &path, &sender).unwrap();
         // Two waits, not one. That the turn has begun to write may take as long as a process takes to start on a busy
         // machine; that no more lines are coming shows in a short silence.

@@ -1,0 +1,3 @@
+#!/bin/sh
+# A `tellme` for the unit tests of `src/process.rs`: writes without end.
+exec /usr/bin/yes

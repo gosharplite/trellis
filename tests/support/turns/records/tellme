@@ -1,0 +1,4 @@
+#!/bin/sh
+# A `tellme` for the unit tests of `src/process.rs`: writes down how it was called and what it was given.
+printf '%s\n' "$#" "$@" >"$STAND_IN_OUT/arguments"
+/bin/cat >"$STAND_IN_OUT/prompt"
