@@ -157,7 +157,7 @@ async fn reply_after_prompt(b: &mut Bench, prompt: String) {
 async fn refused(b: &mut Bench, text: String) {
     let (code, said) = match b.last.clone().expect("a command that was run") {
         Last::Command(output) => (output.code, output.stderr),
-        Last::Terminal(_) => {
+        Last::Terminal => {
             let code = b.terminal_ends(Duration::from_secs(10)).await;
             let term = b.term();
             wait("a message", Duration::from_secs(2), || {

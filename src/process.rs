@@ -1,6 +1,7 @@
-//! Starting and ending turns.
+//! Starting and ending turns and jobs.
 
 use std::ffi::OsString;
+use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -11,6 +12,7 @@ use std::time::{Duration, Instant};
 use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, kill_process_group, waitid};
 
 use crate::app::Event;
+use crate::bg::Request;
 
 /// How long the output of a turn may still arrive after the turn has ended.
 const LAST_OUTPUT: Duration = Duration::from_millis(500);
@@ -38,6 +40,11 @@ impl Group {
 
     pub fn signal(&self, signal: Signal) {
         let _ = kill_process_group(self.pid(), signal);
+    }
+
+    /// How the child ended, when it has.
+    pub fn ended(&mut self) -> Option<ExitStatus> {
+        self.child.try_wait().ok().flatten()
     }
 
     /// Collects a child that has ended.
@@ -85,6 +92,62 @@ pub fn start_turn(
     Ok(group)
 }
 
+/// Runs what a caller wants in the background, all of its output going to `log`.
+pub fn start_job(
+    number: u32,
+    request: &Request,
+    log: File,
+    events: &Sender<Event>,
+) -> Result<Group, String> {
+    // One argument is a line for the shell; several are a program and its arguments.
+    let mut command = match &request.command[..] {
+        [line] => {
+            let mut shell = Command::new("sh");
+            shell.arg("-c").arg(line);
+            shell
+        }
+        words => {
+            let mut program = Command::new(&words[0]);
+            program.args(&words[1..]);
+            program
+        }
+    };
+    command.env_clear().envs(
+        request
+            .environment
+            .iter()
+            .map(|(name, value)| (name, value)),
+    );
+    let errors = log
+        .try_clone()
+        .map_err(|error| format!("the output file cannot be used: {error}"))?;
+    let group = Group::spawn(
+        command
+            .current_dir(&request.folder)
+            .stdout(log)
+            .stderr(errors),
+    )?;
+    let (pid, events) = (group.pid(), events.clone());
+    thread::spawn(move || {
+        watch(pid);
+        let _ = events.send(Event::JobEnded { number });
+    });
+    Ok(group)
+}
+
+/// A command as it could be typed: words with other than plain characters are quoted.
+pub fn command_line(words: &[OsString]) -> String {
+    if let [line] = words {
+        return line.to_string_lossy().into_owned();
+    }
+    let plain = |c: char| c.is_alphanumeric() || "_-+=:,./@%".contains(c);
+    let quoted = words.iter().map(|word| match word.to_string_lossy() {
+        word if !word.is_empty() && word.chars().all(plain) => word.into_owned(),
+        word => format!("'{}'", word.replace('\'', r"'\''")),
+    });
+    quoted.collect::<Vec<_>>().join(" ")
+}
+
 fn read_lines(
     from: impl Read + Send + 'static,
     events: Sender<Event>,
@@ -112,7 +175,7 @@ pub fn end(mut groups: Vec<Group>, patience: Duration) {
     loop {
         // A group is gone when its leader has been collected and nobody else is left in it.
         groups.retain_mut(|group| {
-            let _ = group.child.try_wait();
+            group.ended();
             rustix::process::test_kill_process_group(group.pid()).is_ok()
         });
         if groups.is_empty() || Instant::now() >= end {
@@ -123,5 +186,21 @@ pub fn end(mut groups: Vec<Group>, patience: Duration) {
     for mut group in groups {
         group.signal(Signal::KILL);
         let _ = group.child.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_command_is_shown_as_it_could_be_typed() {
+        let line =
+            |words: &[&str]| command_line(&words.iter().map(OsString::from).collect::<Vec<_>>());
+        assert_eq!(
+            line(&["make", "test", "a b", "", "it's"]),
+            r"make test 'a b' '' 'it'\''s'"
+        );
+        assert_eq!(line(&["make && make test"]), "make && make test");
     }
 }

@@ -256,7 +256,7 @@ pub struct Output {
 #[derive(Debug, Clone)]
 pub enum Last {
     Command(Output),
-    Terminal(usize),
+    Terminal,
 }
 
 #[derive(cucumber::World)]
@@ -361,7 +361,7 @@ impl Bench {
     pub fn start_trellis(&mut self) {
         let folder = self.root.path().to_path_buf();
         self.terms.push(Term::open(&self.env, &folder));
-        self.last = Some(Last::Terminal(self.terms.len() - 1));
+        self.last = Some(Last::Terminal);
     }
 
     pub fn term(&mut self) -> &mut Term {
