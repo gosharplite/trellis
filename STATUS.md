@@ -57,7 +57,7 @@ One line per decision; the reasoning is in the plan or issue named.
 | # | Unknown | Why it matters | Blocks |
 |:---|:---|:---|:---|
 | U1 | How a screen is specified and tested, when the executable specs assert only standard output, standard error, exit code and files | The queue rules need seams beside the screen (the `trellis` commands, the state folder, a stand-in `tellme`, perhaps a mode without a terminal) | T2 — research |
-| U2 | How a Claude session loads the `axb-*` skills (they are user-invoked only) | Both kinds of agent must be able to run a round | T1 |
+| U2 | ~~How a Claude session loads the `axb-*` skills (they are user-invoked only)~~ — **settled 2026-12-24**: on the Linux workstation a session-start hook, kept outside this repository, gives a Claude session in this repository an index of the skills; it reads a skill in full when the operator names it or a round's next step calls for it. A tellme agent gets the skills from its workspace template. Not yet seen in a new session | Both kinds of agent must be able to run a round | — |
 | U3 | Which Gherkin runner runs the specs in Rust, and how it selects by module, feature and scenario from `specs/truth/features/cli/` | A mandatory question of the research step; it shapes the test crate | T2 — research |
 | U4 | The wake prompt's wording, and whether the model reliably treats it as an event | The operator's consent must not be inferred from a report | T2 |
 | U5 | Limits: how many reports may wait, a job that floods, how long a watch may live | Open in issue #216 | later rounds |
