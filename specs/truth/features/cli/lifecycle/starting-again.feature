@@ -96,7 +96,7 @@ Feature: Starting again
       Then the screen shows "cut off: look after the garden"
       And no further turn runs
 
-  Rule: a report whose turn was cut off is not delivered again
+  Rule: a report whose turn was cut off is shown and not delivered again
 
     Example: trellis was killed in the moment it started the turn
       Given trellis is open again after it was killed by the first act of the turn for the report of job 1
@@ -104,6 +104,8 @@ Feature: Starting again
       Then turns run for these prompts, in this order:
         | prompt      |
         | hello again |
+      And the screen shows "cut off: the turn for the report of job 1"
+      And the screen shows "trellis was killed: the cut-off turn may still be running"
 
     Example: the terminal closed
       Given trellis is open again after the terminal closed during the turn for the report of job 1
@@ -111,6 +113,7 @@ Feature: Starting again
       Then turns run for these prompts, in this order:
         | prompt      |
         | hello again |
+      And the screen shows "cut off: the turn for the report of job 1"
 
   Rule: a state that cannot be read stops the start and is left as it is
 

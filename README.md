@@ -40,7 +40,7 @@ instructions for the agent, for example:
 **What stays.** The state and each job's output (`jobs/N.log`) are in `.trellis/` inside the workspace, closed to
 other users; keep that folder out of version control. Jobs end with their trellis. The next start shows what was cut
 off and runs nothing by itself; the agent is told after your first prompt has been answered. A report whose turn failed
-comes again after your next answered prompt.
+comes again after your next answered prompt; one whose turn was cut off is shown to you and not sent again.
 
 **Limits.** Turns and jobs have no terminal: a command that asks for a password there fails, and says so in its report.
 A process that has moved into a session of its own and lost its parent is not ended with trellis. When trellis itself is

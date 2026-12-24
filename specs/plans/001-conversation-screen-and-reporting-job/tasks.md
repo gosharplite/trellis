@@ -373,6 +373,12 @@
 - [X] T112 [BDD-GREEN] "May still be running" is shown for as long as the job is shown (EC-007)
 - [X] T113 [WITNESS] A listing of processes that failed makes nothing forgotten (`src/process.rs`)
 
+## Phase 4U: What the third review of the pull request found
+
+**Goal**: A cut-off report cannot disappear from the screen unnoticed.
+
+- [X] T114 [BDD-GREEN] The two examples of a report whose turn was cut off look at the screen too: the report is shown, and after a kill also that its turn may still be running (FR-024, EC-007)
+
 ## Phase 5: Delivery
 
 - [X] T095 Check with the real `tellme` and a real model: a prompt, a job started by the agent, its report taken as an event, `tellme -l` afterwards
@@ -417,14 +423,14 @@
 | CLM-021 | FR-021 | kept as cut off | `[BDD-GREEN]` | T088, T105 | do not write at the end; keep the turn as running | proven |
 | CLM-022 | FR-022 | shown, not run again | `[BDD-GREEN]` | T090, T106 | start the job again; keep the job only after its start | proven |
 | CLM-023 | FR-023 | report after the first prompt | `[BDD-GREEN]` | T090 | deliver at the start | proven |
-| CLM-024 | FR-024 | shown, not run | `[BDD-GREEN]` | T090, T106, T111 | put the prompt back; send a cut-off report again; keep the turn only after its start | proven |
+| CLM-024 | FR-024 | shown, not run | `[BDD-GREEN]` | T090, T106, T111, T114 | put the prompt back; send a cut-off report again; do not show it; keep the turn only after its start | proven |
 | CLM-025 | FR-025 | one live trellis | `[BDD-GREEN]` | T090 | no lock | proven |
 | CLM-026 | FR-026 | `tellme` by its command line | `[BDD-GREEN]` | T078 | any other call fails in the stand-in | proven |
 | CLM-027 | EC-001, EC-002 | empty line; paste | `[BDD-GREEN]` | T078 | send at the first line break | proven |
 | CLM-028 | EC-003, EC-004 | sequences; process left behind | `[BDD-GREEN]` | T080 | print raw; wait for the end of the output | proven |
 | CLM-029 | EC-005 | cannot be started | `[BDD-GREEN]` | T082, T099 | make a job anyway; give a single word to the shell | proven |
 | CLM-030 | EC-006 | ended by a signal | `[BDD-GREEN]` | T084 | report exit code 0 | proven |
-| CLM-031 | EC-007, EC-009 | killed: cut off, perhaps still running; damaged state | `[BDD-GREEN]` | T090, T105, T112 | believe the state; the wording of an ordinary end; start empty | proven |
+| CLM-031 | EC-007, EC-009 | killed: cut off, perhaps still running; damaged state | `[BDD-GREEN]` | T090, T105, T112, T114 | believe the state; the wording of an ordinary end; no word about a report's turn; start empty | proven |
 | CLM-032 | EC-008 | asked twice, and again after a new start | `[BDD-GREEN]` | T088, T110 | leave at once; keep the first question | proven |
 | CLM-033 | NFR-003 | stand-in only | `[BDD-GREEN]` | T078 | `tellme` of the machine on `PATH` first | proven |
 | CLM-034 | EC-010 | output cannot pose as the report | `[WITNESS]` | T092 | no prefix | proven |
