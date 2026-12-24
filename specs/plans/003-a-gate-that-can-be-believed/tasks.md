@@ -84,15 +84,32 @@ There is no Phase 1 (Setup) and no Phase 2 (Foundational): the round adds no tec
   - Test Scope: the scenario *a tool that prints without end*
   - Falsifier: the number written half a second late and the Given as it was → `too few processes were recorded`; the number never written → the Given fails; a process trellis cannot find → the Then fails
 
+## Phase 4R: What the review of the pull request found
+
+**Goal**: The findings of the review of pull request #7, run on Linux, are answered on this branch.
+
+**Shared Must Read**: the review and the operator's decision in the comments of pull request #7; `specs/truth/techstack.md` -> `Testing & Verification`, the row *Patience of a check*
+
+**Boundary**: the unit test in `src/process.rs` and this package; no line of the program, no feature file.
+
+- [X] T012 [WITNESS] The further line after one was shown gets the long wait too
+  - Found by the review: that line is an arrival, not a silence, and had 300 ms — against the round's own new row of the tech stack
+  - Test Scope: `process::tests::a_turn_that_writes_without_end_waits_for_the_screen`
+  - Falsifier, run on the Mac: the line held back 400 ms → the test before this task fails with `left: 0, right: 1`, the test after it passes; two places freed for one line shown → `left: 1, right: 0`; the readers not waiting for the screen → `left: 1001, right: 256`
+- [X] T013 `research.md`, *What is not known*: the two sentences that were not exact are corrected, and the times measured on Linux by the review are added
+- [X] T014 The operator's acceptance is written down: the round closes issue #6 with the cause of the slow starts not found (`spec.md`, FR-007)
+
 ## Phase 5: Delivery
 
 - [X] T009 `make check` is green on the Mac 20 times one after another, and not slower than before
   - Read: `spec.md` -> SC-001, NFR-001
   - 20 of 20 green, 2026-12-24: each time 25 unit tests and 72 of 72 scenarios. The unit tests took 1.59 s on average, 1.76 s at most; before the round 1.6 to 1.8 s.
-  - **What this does not show:** the 20 runs fell into a quiet time. The burst of slow starts that made the gate red did not come back while this round was done, so the repaired test has not been seen to pass *through* one. What stands for it is the run with a turn made slow on purpose (T005).
-- [ ] T010 `make check` is green on Linux on the same commit
+  - Again after T012, at `4c10b12`: 20 of 20 green; the unit tests 1.58 s on average, 1.67 s at most.
+  - **What this does not show:** both sets of 20 runs fell into a quiet time. The burst of slow starts that made the gate red did not come back while this round was done, so the repaired test has not been seen to pass *through* one. What stands for it is the run with a turn made slow on purpose (T005).
+- [X] T010 `make check` is green on Linux on the same commit
   - Read: `spec.md` -> SC-002; `STATUS.md` -> T5
-  - **Not done in this session**: the round was done on the Mac. It is done on the Linux workstation, on this branch, before the pull request is merged — with the closeout's scan for private names, which the Mac cannot run. A failure there reopens the round.
+  - Not done by the session that did the round: it was done on the Mac. Done by the reviewing session on the Linux workstation, at `a866064`, and written down in its review of pull request #7: `make check` green in 5 of 5 runs, 25 unit tests and 72 of 72 scenarios each time; eight of the nine failures of Decision 4 brought about there with the same results; the scan for private names over 533 lines, 0 matches over 13 patterns.
+  - T012 came after that run and changes the unit test once more. The gate has to be run again on Linux at the last commit before the merge; that is not done yet.
 - [X] T011 The round's pull request is open — pull request #7
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
@@ -100,7 +117,7 @@ There is no Phase 1 (Setup) and no Phase 2 (Foundational): the round adds no tec
 ### 1. Pre-Delivery Orphan Coverage Sweep
 
 - `truth-delta.md`: 1 `MODIFY` of the tech stack → T001, T005; 2 `MODIFY` rows of the lifecycle DSL → T001, T002; 4 `NOOP` rows → none.
-- `research.md`: Decision 1 → T005, T006 (the test now tells late from absent); 2 → T005 to T007; 3 → T001, T002; 4 → T005 to T008.
+- `research.md`: Decision 1 → T005, T006 (the test now tells late from absent); 2 → T005 to T007, T012; 3 → T001, T002; 4 → T005 to T008, T012.
 - Orphaned artifacts: 0.
 
 ### 2. Claim→Witness Ledger
@@ -109,13 +126,13 @@ There is no Phase 1 (Setup) and no Phase 2 (Foundational): the round adds no tec
 |---|---|---|---|---|---|---|
 | CLM-001 | FR-001; techstack *Patience of a check* | a slow start of a turn does not fail the unit test | `[WITNESS]`: the unit test | T005 | a turn that sleeps 1 s before it writes | proven |
 | CLM-002 | EC-001 | a turn that never writes fails it, with its own message | `[WITNESS]`: the unit test | T006 | a turn that writes nothing | proven |
-| CLM-003 | FR-004 | exactly the limit of lines waits, and exactly one more after one was shown | `[WITNESS]`: the unit test | T007 | the limit doubled; the readers not waiting | proven |
+| CLM-003 | FR-004 | exactly the limit of lines waits, and exactly one more after one was shown | `[WITNESS]`: the unit test | T007, T012 | the limit doubled; the readers not waiting; the further line held back; two places freed for one line | proven |
 | CLM-004 | FR-002; lifecycle DSL, the Given row | the number of the printing process is written down before the scenario goes on | `[BDD-GREEN]`: *a tool that prints without end* | T001, T003, T008 | the number written half a second late, the Given as it was | proven |
 | CLM-005 | EC-002 | a number that is never written fails the Given, by name | `[BDD-GREEN]`: the same scenario | T001, T008 | the writing taken away | proven |
 | CLM-006 | FR-005; lifecycle DSL, the Then row | every started process is counted, and one that outlives trellis fails the check | `[BDD-GREEN]`: the same scenario | T002, T008 | a process in a session of its own, without a parent | proven |
 | CLM-007 | FR-003, SC-001 | the gate is green on the Mac 20 times one after another | 20 runs | T009 | a red run | proven — in a quiet time; see T009 |
-| CLM-008 | FR-003, SC-002 | the gate is green on Linux, same commit | the gate on Linux | T010 | a red run | **not proven** — T010 is open |
+| CLM-008 | FR-003, SC-002 | the gate is green on Linux, same commit | the gate on Linux | T010 | a red run | proven at `a866064` by the reviewing session; to be run again at the last commit (T010) |
 | CLM-009 | FR-006 | no feature file changes | `git diff --stat main -- 'specs/truth/features/**/*.feature'` reads 0 files | T011 | a changed step sentence | proven |
-| CLM-010 | FR-007, SC-003 | each failure has its cause and the run that shows it | `research.md`, Decisions 1, 3, 4 | T005, T008 | — | proven for F3; for the unit test the failure is brought about and repaired, what made a start slow that evening is not found (`research.md`, Decision 1) |
+| CLM-010 | FR-007, SC-003 | each failure has its cause and the run that shows it | `research.md`, Decisions 1, 3, 4 | T005, T008 | — | proven for F3. For the unit test: the failure is brought about and repaired; what made a start slow that evening is not found — accepted by the operator, 2026-12-24 (`spec.md`, FR-007) |
 | CLM-011 | NFR-001 | the gate is not slower by more than 2 s | the times of T009 against those before | T009 | a slower gate | proven |
 | CLM-012 | SC-004 | with its rule broken, each check fails | `[WITNESS]`: three runs | T007, T008 | a check that passes with its rule broken | proven |

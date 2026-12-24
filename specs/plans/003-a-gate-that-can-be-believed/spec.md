@@ -71,6 +71,7 @@ As the operator, I want the repaired checks to fail as before when trellis break
 
 - **FR-006**: The round MUST NOT change what any scenario of `specs/truth/features/` claims: no `Rule`, `Example` or step sentence is added, changed or removed. [Verification Intent: observable → `git diff --stat` over `specs/truth/features/**/*.feature` reads 0 files]
 - **FR-007**: The round MUST name, for each of the two failures, its cause and the run that shows it. [Verification Intent: observable → `research.md` holds, for each, the run with the failure brought about on purpose]
+  - **Accepted as not fully met, by the operator, 2026-12-24** (recorded in a comment on pull request #7): *"Yes, accept closing issue #6"*. For the scenario the cause is named and shown. For the unit test the failure is brought about on purpose and repaired, but what made a turn slow to start on the Mac that evening is not found. The round is delivered with that open, because the repaired test tells a late line from an absent one. A later failure with `no line came from the turn` is a new finding, not issue #6.
 
 #### Non-Functional Requirements
 

@@ -28,7 +28,7 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 
 ## Decision 2: The unit test waits long for the first line, and briefly for a silence
 
-- **Decision**: The test waits up to 10 s for the first line of the turn and fails with `no line came from the turn` when none comes. After the first line it counts as before: further lines until 300 ms pass without one. It still asks for exactly 256 lines (the first included), and for exactly 1 more after one line was shown.
+- **Decision**: The test waits up to 10 s for the first line of the turn and fails with `no line came from the turn` when none comes. After the first line it counts as before: further lines until 300 ms pass without one. It still asks for exactly 256 lines (the first included), and for exactly 1 more after one line was shown. That one further line is an arrival too: since the review of pull request #7 it gets the same 10 s, with `no further line came after one was shown`, and then a silence of 300 ms in which nothing more may come.
 - **Rationale**: These are two different things. "The turn has begun to write" depends on how fast the machine starts a process and may take long. "No more lines are coming" is a silence, and 300 ms of it is the sign the test needs. The claim stays as sharp (Decision 4). A turn that never writes now fails with a message of its own, so the next failure says by itself whether lines were late or absent.
 - **Alternatives considered**:
   - A longer silence everywhere (say 2 s instead of 300 ms): hides the same failure and makes the test slower by seconds when all is right.
@@ -56,6 +56,9 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
   | A turn that writes nothing; the repaired test | the unit test | failed after 10 s: `no line came from the turn` |
   | The limit of waiting lines doubled in `start_turn` | the unit test | failed: `left: 512, right: 256` |
   | The readers of a turn do not wait for the screen | the unit test | failed: `left: 1001, right: 256` |
+  | The further line held back 400 ms; the test before the review's finding | the unit test | failed: `left: 0, right: 1` |
+  | The same; the test after it | the unit test | passed |
+  | Two places freed for one line shown; the test after it | the unit test | failed: `left: 1, right: 0` |
   | The number written half a second late; the Given as it was | *a tool that prints without end* | failed: `too few processes were recorded` — the failure of F3 |
   | The same; the repaired Given | *a tool that prints without end* | passed |
   | The number never written | *a tool that prints without end* | failed in the Given: `waited 10s for: the number of the process that prints` |
@@ -64,5 +67,6 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 ## What is not known
 
 - What made the start of a process slow on the Mac on the evening of 2026-12-24, in bursts of minutes. Not the load of the processors alone, and not a build beside it: neither brought a start over 300 ms.
-- Whether the same tail exists on Linux. Nothing was measured there.
-- Whether other checks have a wait that is short for the same reason. `src/` has no other; the features wait 10 s for everything they wait for, except for silences they assert.
+- Whether the same tail exists on Linux was not measured in this round's own work. The reviewing session measured it on the Linux workstation (the unit test alone, 40 runs each): 7 ms as a rule and 11 ms at most when quiet; 11 ms as a rule and 73 ms at most under 12 busy loops on 4 processors. A tail under load, far from 300 ms.
+- Other waits that are short for the same reason: the review found one more in the same unit test, for the further line after one was shown; it is repaired (Decision 2). `src/` has no other after that. The steps of the features wait 10 s for most things, 5 s for the end of the terminal and in two steps of the conversation, and 2 s in one shared step; none waits a fraction of a second for something to arrive.
+- The operator accepted the first point, 2026-12-24: the round closes issue #6 with the cause of the slow starts not found (`spec.md`, FR-007).
