@@ -115,6 +115,7 @@ async fn number_at_once(b: &mut Bench, number: u32, seconds: u64) {
         "it took {:?}",
         b.took
     );
+    assert!(b.took > Duration::ZERO, "the time was not measured");
     let pid = b.job_pid(number).await;
     assert!(alive(pid), "the job is not running");
 }
