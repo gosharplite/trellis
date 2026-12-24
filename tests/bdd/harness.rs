@@ -1,10 +1,12 @@
 //! The test bench: a workspace, terminals with trellis in them, the stand-in `tellme` and jobs the scenario controls.
 
 use std::collections::BTreeMap;
-use std::fs::{self, File};
+use std::ffi::OsString;
+use std::fs::{self, File, Permissions};
 use std::io::{Read, Write};
 use std::num::NonZero;
 use std::os::fd::BorrowedFd;
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -14,6 +16,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
+use rustix::process::Pid;
 
 pub const TRELLIS: &str = env!("CARGO_BIN_EXE_trellis");
 pub const ROWS: u16 = 30;
@@ -26,7 +29,8 @@ const HELPER: &str = "standin";
 /// The stand-ins are shell scripts, and two things they need are not the same in the shells of Linux and of macOS: a
 /// process in a session of its own, and the time in microseconds. The test program does both for them, as
 /// `$STANDIN_HELPER standin detach <program> [<argument>…]`, `$STANDIN_HELPER standin now` and
-/// `$STANDIN_HELPER standin empty-output`. Called in any other way it returns, and the features run.
+/// `$STANDIN_HELPER standin empty-output`. The bench itself uses
+/// `standin limit-files <bytes> <program> [<argument>…]`. Called in any other way it returns, and the features run.
 ///
 /// `detach` becomes the program instead of starting it, so that the process number its caller wrote down stays the
 /// right one. It can therefore not be used by a shell that has job control on (`set -m`): there it would lead its
@@ -42,6 +46,19 @@ pub fn helper() {
             rustix::process::setsid().expect(
                 "a session of its own; is job control on (`set -m`) in the shell that called?",
             );
+            let mut command = Command::new(arguments.next().expect("a program"));
+            panic!("{}", command.args(arguments).exec());
+        }
+        Some("limit-files") => {
+            // It becomes the program, as `detach` does, and what the program starts has the limit too. A write that
+            // would make a file longer fails, as it does on a full disk, and only with another reason.
+            let bytes = arguments.next().and_then(|bytes| bytes.into_string().ok());
+            let bytes = Some(bytes.expect("a limit").parse().expect("a number of bytes"));
+            let limit = rustix::process::Rlimit {
+                current: bytes,
+                maximum: bytes,
+            };
+            rustix::process::setrlimit(rustix::process::Resource::Fsize, limit).expect("a limit");
             let mut command = Command::new(arguments.next().expect("a program"));
             panic!("{}", command.args(arguments).exec());
         }
@@ -140,7 +157,7 @@ pub struct Term {
 }
 
 impl Term {
-    fn open(program: &Path, env: &BTreeMap<String, String>, folder: &Path) -> Self {
+    fn open(line: &[OsString], env: &BTreeMap<String, String>, folder: &Path) -> Self {
         let size = PtySize {
             rows: ROWS,
             cols: COLS,
@@ -150,7 +167,8 @@ impl Term {
         let pair = native_pty_system()
             .openpty(size)
             .expect("a pseudo-terminal");
-        let mut command = CommandBuilder::new(program);
+        let mut command = CommandBuilder::new(&line[0]);
+        command.args(&line[1..]);
         command.env_clear();
         command.env("TERM", "xterm-256color");
         command.cwd(folder);
@@ -392,6 +410,8 @@ pub struct Bench {
     pub kept: Vec<u8>,
     /// The file trellis is started from, when it is not the built one itself: a copy that a scenario can replace.
     pub program: Option<PathBuf>,
+    /// How long a file may become that trellis, or anything it starts, writes.
+    pub file_limit: Option<u64>,
     /// The text the scenario pasted, when it is too long to be written into a feature.
     pub pasted: String,
     commands: BTreeMap<usize, usize>,
@@ -458,6 +478,7 @@ impl Bench {
             took: Duration::ZERO,
             kept: Vec::new(),
             program: None,
+            file_limit: None,
             pasted: String::new(),
             commands: BTreeMap::new(),
         }
@@ -477,6 +498,18 @@ impl Bench {
 
     pub fn workspace(&self) -> &Path {
         self.workspace.as_deref().expect("a chosen workspace")
+    }
+
+    /// The file trellis keeps a job's output in.
+    pub fn output_file(&self, number: u32) -> PathBuf {
+        self.workspace().join(format!(".trellis/jobs/{number}.log"))
+    }
+
+    /// Lets the folder of the output files take new ones, or not.
+    pub fn outputs_take_new_files(&self, take: bool) {
+        let folder = self.workspace().join(".trellis/jobs");
+        let mode = if take { 0o700 } else { 0o500 };
+        fs::set_permissions(folder, Permissions::from_mode(mode)).expect("the folder of the jobs");
     }
 
     pub fn state_file(&self) -> PathBuf {
@@ -504,7 +537,13 @@ impl Bench {
             .program
             .clone()
             .unwrap_or_else(|| PathBuf::from(TRELLIS));
-        self.terms.push(Term::open(&program, &self.env, &folder));
+        let mut line = vec![program.into_os_string()];
+        if let Some(bytes) = self.file_limit {
+            let helper = std::env::current_exe().expect("the path of the test program");
+            let limited = [HELPER, "limit-files", &bytes.to_string()].map(OsString::from);
+            line.splice(0..0, std::iter::once(helper.into()).chain(limited));
+        }
+        self.terms.push(Term::open(&line, &self.env, &folder));
         self.last = Some(Last::Terminal);
     }
 
@@ -784,9 +823,28 @@ impl Bench {
         .await;
     }
 
+    /// The processes that copy the output of a job into its file.
+    pub fn copying(&self, number: u32) -> Vec<Pid> {
+        let file = self.output_file(number).display().to_string();
+        let listing = Command::new("ps")
+            .args(["-ww", "-A", "-o", "pid=,args="])
+            .output()
+            .expect("ps");
+        String::from_utf8_lossy(&listing.stdout)
+            .lines()
+            .filter(|line| line.contains("copy-output") && line.contains(&file))
+            .map(|line| line.split_whitespace().next().expect("a process number"))
+            .map(|pid| Pid::from_raw(pid.parse().expect("a process number")).expect("not 0"))
+            .collect()
+    }
+
     /// The wake prompt of a job, once its run is recorded.
     pub async fn report(&self, number: u32) -> String {
-        wait(&format!("the report of job {number}"), PATIENCE, || {
+        self.report_within(number, PATIENCE).await
+    }
+
+    pub async fn report_within(&self, number: u32, limit: Duration) -> String {
+        wait(&format!("the report of job {number}"), limit, || {
             (self.before + 1..=self.started())
                 .map(|run| self.prompt(run))
                 .find(|prompt| is_report(prompt, number))
@@ -865,9 +923,13 @@ impl Drop for Bench {
             std::thread::sleep(Duration::from_millis(10));
         }
         for pid in self.recorded_pids() {
-            if let Some(pid) = rustix::process::Pid::from_raw(pid) {
+            if let Some(pid) = Pid::from_raw(pid) {
                 let _ = rustix::process::kill_process(pid, rustix::process::Signal::KILL);
             }
+        }
+        // Closed, the folder could not be emptied, and would stay on the machine.
+        if self.workspace.is_some() && self.output_file(1).exists() {
+            self.outputs_take_new_files(true);
         }
         for term in &mut self.terms {
             let _ = term.child.wait();

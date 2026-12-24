@@ -15,11 +15,11 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 **Goal**: What the steps need: a trellis that meets a full log, and a hand on the copying process.
 
-- [ ] T001 The helper of the stand-ins starts a program under a limit on the size of files, and the bench can start trellis through it
+- [X] T001 The helper of the stand-ins starts a program under a limit on the size of files, and the bench can start trellis through it
   - Read: `specs/truth/techstack.md` -> `Testing & Verification`, the row *Helper of the stand-ins*; `research.md` -> Decision 8
   - Only do: `tests/bdd/harness.rs` — `standin limit-files <bytes> <program> [<argument>…]`, and a limit in the bench that `start_trellis` heeds
   - Do not: write a step
-- [ ] T002 The bench knows the copying process of a job, and gives the folder of the output files its rights back at the end
+- [X] T002 The bench knows the copying process of a job, and gives the folder of the output files its rights back at the end
   - Read: `research.md` -> Decision 8
   - Only do: `tests/bdd/harness.rs`
   - Do not: write a step
@@ -44,15 +44,16 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 ### `specs/truth/features/cli/jobs/dsl.md` → `tests/bdd/steps_jobs.rs`
 
-- [ ] T003 [BDD-RED] `Given: a failed start has left the mark that output of job {number} is missing`
-- [ ] T004 [BDD-RED] `Given: job {number} is running where no file can grow beyond {bytes} bytes`
-- [ ] T005 [BDD-RED] `Given: no new file can be made beside the output file of job {number}`
-- [ ] T006 [BDD-RED] `When: job {number} prints {count} lines, leaves a process behind and ends, while the copying of its output stands still`
-- [ ] T007 [BDD-RED] `When: the copying of job {number}'s output is killed, and after that the job prints {count} lines and ends`
-- [ ] T008 [BDD-RED] `Then: the report says that output is missing, because "{reason}"`
-- [ ] T009 [BDD-RED] `Then: the report does not say that output is missing`
-- [ ] T010 [BDD-RED] `Then: the report of job {number} comes within {seconds} seconds, while the process it left behind is still running`
-- [ ] T011 The new scenarios run against the program as it is: no undefined step, and every failure is an assertion about the report or the job
+- [X] T003 [BDD-RED] `Given: a failed start has left the mark that output of job {number} is missing`
+- [X] T004 [BDD-RED] `Given: job {number} is running where no file can grow beyond {bytes} bytes`
+- [X] T005 [BDD-RED] `Given: no new file can be made beside the output file of job {number}`
+- [X] T006 [BDD-RED] `When: job {number} prints {count} lines, leaves a process behind and ends, while the copying of its output stands still`
+- [X] T007 [BDD-RED] `When: the copying of job {number}'s output is killed, and after that the job prints {count} lines and ends`
+- [X] T008 [BDD-RED] `Then: the report says that output is missing, because "{reason}"`
+- [X] T009 [BDD-RED] `Then: the report does not say that output is missing`
+- [X] T010 [BDD-RED] `Then: the report of job {number} comes within {seconds} seconds, while the process it left behind is still running`
+- [X] T011 The new scenarios run against the program as it is: no undefined step, and every failure is an assertion about the report or the job
+  - 6 of the 7 fail, each in its last step. *The output file cannot grow any more* passes: round 006 repaired that and held it by unit tests only
 
 ## Phase 4A: MODIFY Feature File - cli/jobs/reporting-a-job.feature
 

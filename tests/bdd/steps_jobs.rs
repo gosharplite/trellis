@@ -34,6 +34,32 @@ async fn report_turn_failed(b: &mut Bench, number: u32) {
     b.arranged();
 }
 
+#[given(expr = "a failed start has left the mark that output of job {int} is missing")]
+async fn mark_left(b: &mut Bench, number: u32) {
+    b.choose_workspace("garden", true);
+    let mark = b.output_file(number).with_extension("log.incomplete");
+    fs::create_dir_all(mark.parent().unwrap()).unwrap();
+    fs::write(mark, "No such file or directory (os error 2)\n").unwrap();
+}
+
+#[given(expr = "job {int} is running where no file can grow beyond {int} bytes")]
+async fn job_running_limited(b: &mut Bench, number: u32, bytes: u64) {
+    assert!(b.terms.is_empty(), "trellis runs already, without a limit");
+    b.file_limit = Some(bytes);
+    b.job_is_running(number).await;
+    b.arranged();
+}
+
+#[given(expr = "no new file can be made beside the output file of job {int}")]
+async fn nothing_beside(b: &mut Bench, number: u32) {
+    b.outputs_take_new_files(false);
+    let new = b.output_file(number).with_extension("new");
+    assert!(
+        fs::write(new, "").is_err(),
+        "a new file can be made there all the same; are the tests run as root?"
+    );
+}
+
 #[when("the agent puts a long command in the background")]
 async fn agent_starts_long(b: &mut Bench) {
     b.agent_starts_job(1).await;
@@ -140,13 +166,65 @@ async fn program_replaced(b: &mut Bench) {
     b.arranged();
 }
 
+/// Prints so many lines of 20 characters, by turns to the standard output and the standard error.
+fn printing(count: u32) -> String {
+    format!("for i in $(seq {count}); do printf 'line %015d\n' $i >&$((1 + i % 2)); done")
+}
+
 #[when(expr = "job {int} prints {int} lines and ends")]
 async fn job_prints_lines(b: &mut Bench, number: u32, count: u32) {
-    b.job_does(
-        number,
-        &format!("for i in $(seq {count}); do printf 'line %015d\n' $i >&$((1 + i % 2)); done"),
-    );
+    b.job_does(number, &printing(count));
     b.job_is_gone(number).await;
+}
+
+/// The one process that copies the output of a running job.
+fn copying(b: &Bench, number: u32) -> Pid {
+    match b.copying(number)[..] {
+        [one] => one,
+        ref all => panic!("one process was expected to copy the output, not {all:?}"),
+    }
+}
+
+/// A process that stands still, and goes on when this goes away: also when the step fails.
+struct Stopped(Pid);
+
+impl Stopped {
+    fn new(pid: Pid) -> Self {
+        kill_process(pid, Signal::STOP).unwrap();
+        Stopped(pid)
+    }
+}
+
+impl Drop for Stopped {
+    fn drop(&mut self) {
+        let _ = kill_process(self.0, Signal::CONT);
+    }
+}
+
+#[when(
+    expr = "job {int} prints {int} lines, leaves a process behind and ends, while the copying of its output stands still"
+)]
+async fn job_ends_uncopied(b: &mut Bench, number: u32, count: u32) {
+    let _standing_still = Stopped::new(copying(b, number));
+    // `$j` is the folder of the stand-in job. What is noted in `left` there is ended with the scenario.
+    let script = format!("{}; sleep 60 & echo $! >>\"$j/left\"", printing(count));
+    b.job_does(number, &script);
+    b.job_is_gone(number).await;
+}
+
+#[when(
+    expr = "the copying of job {int}'s output is killed, and after that the job prints {int} lines and ends"
+)]
+async fn job_ends_after_copying(b: &mut Bench, number: u32, count: u32) {
+    let copying = copying(b, number);
+    kill_process(copying, Signal::KILL).unwrap();
+    wait(
+        "the copying process to be gone",
+        Duration::from_secs(10),
+        || (!alive(copying.as_raw_nonzero().get())).then_some(()),
+    )
+    .await;
+    b.job_does(number, &printing(count));
 }
 
 #[then(
@@ -246,23 +324,49 @@ async fn report_holds_exactly(b: &mut Bench, step: &Step) {
 
 #[then(expr = "nothing is left that copies the output of job {int}")]
 async fn no_copier_left(b: &mut Bench, number: u32) {
-    let file = b.workspace().join(format!(".trellis/jobs/{number}.log"));
-    let copiers = || {
-        let listing = std::process::Command::new("ps")
-            .args(["-ww", "-A", "-o", "args="])
-            .output()
-            .expect("ps");
-        String::from_utf8_lossy(&listing.stdout)
-            .lines()
-            .filter(|line| line.contains("copy-output") && line.contains(&*file.to_string_lossy()))
-            .count()
-    };
     wait(
         "the process that copies the job's output to be gone",
         Duration::from_secs(5),
-        || (copiers() == 0).then_some(()),
+        || b.copying(number).is_empty().then_some(()),
     )
     .await;
+}
+
+/// Where a report says that output is missing.
+fn says_incomplete(line: &str) -> bool {
+    line.starts_with("output incomplete")
+}
+
+#[then(expr = "the report says that output is missing, because {string}")]
+async fn report_says_missing(b: &mut Bench, reason: String) {
+    let report = only_report(b).await;
+    let lines: Vec<&str> = report.lines().collect();
+    let said: Vec<usize> = (0..lines.len())
+        .filter(|at| says_incomplete(lines[*at]))
+        .collect();
+    assert_eq!(said.len(), 1, "it is not said once: {report}");
+    assert!(lines[said[0]].contains(&reason), "{report}");
+    let output = lines.iter().position(|line| line.starts_with("output:"));
+    assert!(
+        said[0] < output.expect("a line about the output"),
+        "{report}"
+    );
+}
+
+#[then("the report does not say that output is missing")]
+async fn report_says_nothing(b: &mut Bench) {
+    let report = only_report(b).await;
+    assert!(!report.lines().any(says_incomplete), "{report}");
+}
+
+#[then(
+    expr = "the report of job {int} comes within {int} seconds, while the process it left behind is still running"
+)]
+async fn report_comes_soon(b: &mut Bench, number: u32, seconds: u64) {
+    b.report_within(number, Duration::from_secs(seconds)).await;
+    let left = fs::read_to_string(b.job_file(number, "left")).unwrap();
+    let last = left.split_whitespace().last().unwrap().parse().unwrap();
+    assert!(alive(last), "the process the job left behind is gone");
 }
 
 #[then(expr = "the report leaves the output out, and its file holds all {int} lines")]
