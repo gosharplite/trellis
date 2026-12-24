@@ -140,6 +140,23 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
   - Test Scope: the five new scenarios
   - Falsifier: no limit; the limit one too low; the text taken from the input line before it is refused; the prompt among the arguments, with a stand-in that would take it
 
+## Phase 4R: What the review of the pull request found
+
+**Goal**: The findings of the review of pull request #10, run on Linux, are answered on this branch.
+
+**Shared Must Read**: the review in the comments of pull request #10; `.cargo/config.toml`
+
+**Boundary**: the unit tests of `src/process.rs` and their scripts, an accepted ADR's note, `STATUS.md`; no line of the program.
+
+- [X] T026 The unit tests of `src/process.rs` start scripts that are files of the repository
+  - Found by the review: a unit test that writes a `tellme` script and starts it at once failed there in 4 of 133 runs with `Text file busy`, when another test forked in between
+  - The scripts are `tests/support/turns/{records,sleeps,ends,writes-without-end}/tellme`. The older test of a turn that writes without end wrote its script the same way and is changed with the three new ones
+  - Through `make check` the unit tests run one at a time (`.cargo/config.toml`, since round 001, for this reason), and the failure was not expected there; it shows when the test program is run by itself, where that setting does not reach. On the Mac: through cargo 2.2 s, by itself 0.7 s
+  - On the Mac the failure cannot be brought about: macOS does not refuse a script that is open for writing. Seen there: 30 of 30 unit tests pass through cargo, and the test program by itself, in parallel, 40 times
+  - Not changed: `a_job_number_is_not_used_again_after_a_new_start` in `src/state.rs`, which the review saw fail in the same kind of run on `main` too. It is not of this round
+- [X] T027 ADR 0001 says at D3 that this round replaces how a turn is started
+- [X] T028 `STATUS.md`: the source of the row *Code gate on the Mac* names the runs of this round
+
 ## Phase 5: Delivery
 
 - [X] T021 The README says how long a prompt may be
@@ -148,9 +165,11 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
   - Read: `spec.md` -> NFR-001
   - 5 of 5 runs green, 2026-12-24: 30 unit tests, 77 scenarios, 262 steps. The features take about 19 s where they took about 13 s: the three scenarios with a long paste.
   - Before the program was changed, with the new stand-in and steps: 67 of 77 scenarios red, as intended — every scenario in which a turn runs.
-- [ ] T023 `make check` is green on Linux on the same commit
+- [X] T023 `make check` is green on Linux on the same commit
   - Read: `spec.md` -> NFR-001; `STATUS.md` -> T6
-  - **Not done in this session**: the round was done on the Mac. It is done on the Linux workstation, on this branch, before the pull request is merged — with the closeout's scan for private names, which the Mac cannot run. It matters more than in rounds 002 and 003: the failure this round repairs (a prompt over 128 KiB as an argument) is Linux's and was never seen on the Mac.
+  - Not done by the session that did the round: it was done on the Mac. Done by the reviewing session on the Linux workstation, at `07c8643`, and written down in its review of pull request #10: `make check` green — 30 unit tests, 77 scenarios, 262 steps — and the features 3 more times; the scan for private names over the 979 added lines, 0 matches over 13 patterns.
+  - **The fault this round repairs was seen there, and seen gone**: on `main` a paste of 300,000 bytes gave `Argument list too long`; on this branch it arrived whole. `tellme` on Linux took 1,048,576 bytes, nearly all of them in characters of three bytes, whole; 1,048,577 were refused.
+  - T026 came after that run and changes the unit tests. The gate has to be run again on Linux at the last commit before the merge; that is not done yet.
 - [X] T025 The built program with the real `tellme`, and a local stand-in for the provider
   - Read: `spec.md` -> FR-008
   - Written down in `research.md`: a short prompt and one of 300,000 bytes arrived whole; one of 1,048,577 bytes was refused and not sent
@@ -170,7 +189,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 | Claim ID | Source Spec / Truth Anchor | Claimed Effect (Atomic Effect Claim) | Witness Type | Bound Task / Decision Record | Discriminating Falsifier | Status |
 |---|---|---|---|---|---|---|
 | CLM-001 | FR-001, SC-003; techstack *Agent program* | the prompt goes to standard input, nothing of it into the arguments | `[BDD-GREEN]`: every scenario, by the stand-in that refuses another call; `[WITNESS]` | T011, T015, T016 | the prompt as an argument | proven |
-| CLM-002 | FR-002, SC-001 | 300,000 characters arrive whole | `[BDD-GREEN]`: *a pasted log of 300,000 characters* | T011 | the prompt as an argument, on Linux; a cut text anywhere | proven on macOS; the Linux failure it repairs is to be seen gone in T023 |
+| CLM-002 | FR-002, SC-001 | 300,000 characters arrive whole | `[BDD-GREEN]`: *a pasted log of 300,000 characters* | T011 | the prompt as an argument, on Linux; a cut text anywhere | proven — on Linux the failure was seen on `main` and seen gone on this branch, by the reviewing session |
 | CLM-003 | FR-003 | a wake prompt goes the same way | `[BDD-GREEN]`: every scenario with a report | T013, T015 | another way for reports | proven |
 | CLM-004 | FR-004, EC-005, SC-002 | a prompt of 1,048,577 bytes starts no turn | `[BDD-GREEN]`: *one character too many* | T011, T020 | no limit | proven |
 | CLM-005 | FR-005 | the notice gives the size and the limit | `[BDD-GREEN]`: *one character too many* | T011, T020 | no notice | proven |
@@ -181,4 +200,4 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 | CLM-010 | EC-003 | a turn that ends without reading is a turn that ended | `[WITNESS]`: unit test of `src/process.rs` | T018 | a write that ends trellis | proven |
 | CLM-011 | EC-004 | a long prompt does not hold up the start of its turn | `[WITNESS]`: unit test of `src/process.rs` | T017 | write the prompt in the caller | proven |
 | CLM-012 | FR-008 | trellis works with `tellme` as it is | the measurement in `research.md`, and a stand-in that takes the prompt the same way | T001, T025 | a `tellme` that does not read standard input | proven — also with the built program and the real `tellme` (T025) |
-| CLM-013 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T022, T023 | a red run | proven on macOS; **not proven** on Linux — T023 is open |
+| CLM-013 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T022, T023 | a red run | proven on macOS; on Linux proven at `07c8643` by the reviewing session, to be run again at the last commit (T023) |

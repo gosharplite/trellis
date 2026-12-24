@@ -87,6 +87,6 @@ So the change works with `tellme` as it is, not only with the stand-in of the sc
 
 ## What is not known
 
-- `tellme` on the Linux workstation: the review of round 001 saw 300,000 characters arrive on standard input at commit `8ea9cb3`; the limit was not measured there. The source of the limit is the same in both.
+- `tellme` on the Linux workstation was not measured by the session that did the round. The reviewing session measured it there, at commit `8ea9cb3` of `tellme`: 1,048,576 bytes arrived whole, nearly all of them in characters of three bytes, and 1,048,577 were refused by trellis.
 - How a real model takes a prompt of 1 MiB. That is a matter of the provider, not of trellis.
-- On macOS a single argument of 300,000 bytes is accepted (measured: it arrived whole); the limit of 128 KiB for one argument that the review saw is Linux's. The failure this round repairs was therefore not seen on the Mac before the change.
+- On macOS a single argument of 300,000 bytes is accepted (measured: it arrived whole); the limit of 128 KiB for one argument that the review saw is Linux's. The failure this round repairs was therefore not seen on the Mac before the change. The reviewing session saw it on Linux on `main` — `Argument list too long` for a paste of 300,000 bytes — and saw the same paste arrive whole on this branch.
