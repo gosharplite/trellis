@@ -134,7 +134,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 - [ ] T018 `make check` is green on Linux on the same commit
   - Read: `spec.md` -> NFR-001; `STATUS.md` -> T8
   - **Not done in this session**: the round was done on the Mac. It is done on the Linux workstation, on this branch, before the pull request is merged — with the closeout's scan for private names, which the Mac cannot run. It matters here as in round 004: the natural form of the failure, `> /dev/stderr`, shows on Linux only. There, with the program of `main`, the three examples of *a job that writes …* should be red, and green on this branch.
-- [ ] T019 The round's pull request is open
+- [X] T019 The round's pull request is open — pull request #12
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
 
