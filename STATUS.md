@@ -1,6 +1,6 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S7) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S8) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
@@ -9,7 +9,7 @@
 Round 001 built the first slice of trellis, the conversation screen and background jobs that report, and is merged. Its
 choices are [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Accepted*). No round is running.
 
-Since S7 the Rust toolchain is on the Mac too. `make check` is green on the Linux workstation and red on macOS, in four
+Since S7 the Rust toolchain is on the Mac too, since S8 `uv`. `make check` is green on the Linux workstation and red on macOS, in four
 scenarios that are part of task T3.
 
 ## Queue
@@ -77,10 +77,11 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S7 (2026-12-24).** The Rust toolchain is installed on the Mac ([the plan](docs/plans/2026-12-24-rust-toolchain-on-the-mac.md)).
+**From S8 (2026-12-24).** The Rust toolchain and `uv` are installed on the Mac (the two plans of 2026-12-24 in [docs/plans/](docs/plans/)).
 `make check` fails there in four scenarios, now named in **T3**; on the Linux workstation it was green at S6 and the
 program has not changed since. A session on the Mac still lacks the private-names pattern file, so the closeout's scan for private names cannot run
-there; `uv` was installed after S7's closeout. No task is active until the operator names the next one. The
+there: the commits of S7 and S8 were pushed without it, and a round done on the Mac is scanned on the Linux workstation
+before its pull request is merged. No task is active until the operator names the next one. The
 operator was advised to repair the four scenarios in a round of its own, in a new session on the Mac, with `make check`
 run on both machines before its pull request. The check that no task is active:
 
