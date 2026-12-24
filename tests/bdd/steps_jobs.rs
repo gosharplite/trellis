@@ -1,7 +1,7 @@
 //! The sentences of `specs/truth/features/cli/jobs/dsl.md`.
 
 use std::fs;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use cucumber::gherkin::Step;
 use cucumber::{given, then, when};
@@ -31,6 +31,81 @@ async fn report_turn_failed(b: &mut Bench, number: u32) {
     b.run_ends(run).await;
     b.status_shows("ready").await;
     assert!(is_report(&b.prompt(run), number));
+    b.arranged();
+}
+
+#[given(expr = "a failed start has left the mark that output of job {int} is missing")]
+async fn mark_left(b: &mut Bench, number: u32) {
+    b.choose_workspace("garden", true);
+    let mark = b.output_file(number).with_extension("log.incomplete");
+    fs::create_dir_all(mark.parent().unwrap()).unwrap();
+    fs::write(mark, "No such file or directory (os error 2)\n").unwrap();
+}
+
+#[given(expr = "job {int} is running where no file can grow beyond {int} bytes")]
+async fn job_running_limited(b: &mut Bench, number: u32, bytes: u64) {
+    assert!(b.terms.is_empty(), "trellis runs already, without a limit");
+    b.file_limit = Some(bytes);
+    b.job_is_running(number).await;
+    b.arranged();
+}
+
+#[given(expr = "no new file can be made beside the output file of job {int}")]
+async fn nothing_beside(b: &mut Bench, number: u32) {
+    b.outputs_take_new_files(false);
+    let new = b.output_file(number).with_extension("new");
+    assert!(
+        fs::write(new, "").is_err(),
+        "a new file can be made there all the same; are the tests run as root?"
+    );
+}
+
+#[given(expr = "job {int} has printed {int} lines, and trellis was killed and is open again")]
+async fn killed_after_printing(b: &mut Bench, number: u32, count: u32) {
+    let goes_on = format!("{}; while :; do sleep 0.1; done", printing(count));
+    b.job_does(number, &goes_on);
+    let (file, limit) = (b.output_file(number), b.file_limit.expect("a limit"));
+    wait(
+        "the output file to be full",
+        Duration::from_secs(10),
+        || (fs::metadata(&file).ok()?.len() == limit).then_some(()),
+    )
+    .await;
+    // Trellis hears of it a moment later. If it never does, that is for the end of the scenario to say.
+    let end = Instant::now() + Duration::from_secs(5);
+    while b.state()["jobs"][0]["incomplete"].is_null() && Instant::now() < end {
+        tokio::time::sleep(Duration::from_millis(15)).await;
+    }
+    let trellis = Pid::from_raw(b.term().pid).unwrap();
+    kill_process(trellis, Signal::KILL).unwrap();
+    b.close_terminal().await;
+    let job = Pid::from_raw(b.job_pid(number).await).unwrap();
+    kill_process(job, Signal::KILL).unwrap();
+    b.job_is_gone(number).await;
+    b.start_trellis();
+    b.status_shows("ready").await;
+    b.arranged();
+}
+
+#[given(
+    expr = "job {int} has printed {int} lines while trellis was ending it, and trellis is open again"
+)]
+async fn printed_while_ended(b: &mut Bench, number: u32, count: u32) {
+    let last_words = format!(
+        "last() {{ {}; exit 0; }}; trap last TERM; echo waiting; while :; do :; done",
+        printing(count)
+    );
+    b.job_does(number, &last_words);
+    let file = b.output_file(number);
+    wait(
+        "the job to wait for its end",
+        Duration::from_secs(10),
+        || (fs::read_to_string(&file).ok()? == "waiting\n").then_some(()),
+    )
+    .await;
+    b.close_terminal().await;
+    b.start_trellis();
+    b.status_shows("ready").await;
     b.arranged();
 }
 
@@ -140,13 +215,65 @@ async fn program_replaced(b: &mut Bench) {
     b.arranged();
 }
 
+/// Prints so many lines of 20 characters, by turns to the standard output and the standard error.
+fn printing(count: u32) -> String {
+    format!("for i in $(seq {count}); do printf 'line %015d\n' $i >&$((1 + i % 2)); done")
+}
+
 #[when(expr = "job {int} prints {int} lines and ends")]
 async fn job_prints_lines(b: &mut Bench, number: u32, count: u32) {
-    b.job_does(
-        number,
-        &format!("for i in $(seq {count}); do printf 'line %015d\n' $i >&$((1 + i % 2)); done"),
-    );
+    b.job_does(number, &printing(count));
     b.job_is_gone(number).await;
+}
+
+/// The one process that copies the output of a running job.
+fn copying(b: &Bench, number: u32) -> Pid {
+    match b.copying(number)[..] {
+        [one] => one,
+        ref all => panic!("one process was expected to copy the output, not {all:?}"),
+    }
+}
+
+/// A process that stands still, and goes on when this goes away: also when the step fails.
+struct Stopped(Pid);
+
+impl Stopped {
+    fn new(pid: Pid) -> Self {
+        kill_process(pid, Signal::STOP).unwrap();
+        Stopped(pid)
+    }
+}
+
+impl Drop for Stopped {
+    fn drop(&mut self) {
+        let _ = kill_process(self.0, Signal::CONT);
+    }
+}
+
+#[when(
+    expr = "job {int} prints {int} lines, leaves a process behind and ends, while the copying of its output stands still"
+)]
+async fn job_ends_uncopied(b: &mut Bench, number: u32, count: u32) {
+    let _standing_still = Stopped::new(copying(b, number));
+    // `$j` is the folder of the stand-in job. What is noted in `left` there is ended with the scenario.
+    let script = format!("{}; sleep 60 & echo $! >>\"$j/left\"", printing(count));
+    b.job_does(number, &script);
+    b.job_is_gone(number).await;
+}
+
+#[when(
+    expr = "the copying of job {int}'s output is killed, and after that the job prints {int} lines and ends"
+)]
+async fn job_ends_after_copying(b: &mut Bench, number: u32, count: u32) {
+    let copying = copying(b, number);
+    kill_process(copying, Signal::KILL).unwrap();
+    wait(
+        "the copying process to be gone",
+        Duration::from_secs(10),
+        || (!alive(copying.as_raw_nonzero().get())).then_some(()),
+    )
+    .await;
+    b.job_does(number, &printing(count));
 }
 
 #[then(
@@ -246,23 +373,73 @@ async fn report_holds_exactly(b: &mut Bench, step: &Step) {
 
 #[then(expr = "nothing is left that copies the output of job {int}")]
 async fn no_copier_left(b: &mut Bench, number: u32) {
-    let file = b.workspace().join(format!(".trellis/jobs/{number}.log"));
-    let copiers = || {
-        let listing = std::process::Command::new("ps")
-            .args(["-ww", "-A", "-o", "args="])
-            .output()
-            .expect("ps");
-        String::from_utf8_lossy(&listing.stdout)
-            .lines()
-            .filter(|line| line.contains("copy-output") && line.contains(&*file.to_string_lossy()))
-            .count()
-    };
     wait(
         "the process that copies the job's output to be gone",
         Duration::from_secs(5),
-        || (copiers() == 0).then_some(()),
+        || b.copying(number).is_empty().then_some(()),
     )
     .await;
+}
+
+#[when(
+    expr = "the copying of job {int}'s output is asked to end, and after that the job prints {string} and ends"
+)]
+async fn copying_asked_to_end(b: &mut Bench, number: u32, text: String) {
+    let copying = copying(b, number);
+    for signal in [Signal::HUP, Signal::INT, Signal::TERM] {
+        // It may be gone after the first one.
+        let _ = kill_process(copying, signal);
+    }
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    b.job_does(number, &format!("echo '{text}'"));
+    b.job_is_gone(number).await;
+}
+
+#[when(
+    expr = "job {int} prints {string} and ends, and only a second later the copying of its output goes on"
+)]
+async fn job_ends_before_copying(b: &mut Bench, number: u32, text: String) {
+    let _standing_still = Stopped::new(copying(b, number));
+    b.job_does(number, &format!("echo '{text}'"));
+    b.job_is_gone(number).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+}
+
+/// Where a report says that output is missing.
+fn says_incomplete(line: &str) -> bool {
+    line.starts_with("output incomplete")
+}
+
+#[then(expr = "the report says that output is missing, because {string}")]
+async fn report_says_missing(b: &mut Bench, reason: String) {
+    let report = only_report(b).await;
+    let lines: Vec<&str> = report.lines().collect();
+    let said: Vec<usize> = (0..lines.len())
+        .filter(|at| says_incomplete(lines[*at]))
+        .collect();
+    assert_eq!(said.len(), 1, "it is not said once: {report}");
+    assert!(lines[said[0]].contains(&reason), "{report}");
+    let output = lines.iter().position(|line| line.starts_with("output:"));
+    assert!(
+        said[0] < output.expect("a line about the output"),
+        "{report}"
+    );
+}
+
+#[then("the report does not say that output is missing")]
+async fn report_says_nothing(b: &mut Bench) {
+    let report = only_report(b).await;
+    assert!(!report.lines().any(says_incomplete), "{report}");
+}
+
+#[then(
+    expr = "the report of job {int} comes within {int} seconds, while the process it left behind is still running"
+)]
+async fn report_comes_soon(b: &mut Bench, number: u32, seconds: u64) {
+    b.report_within(number, Duration::from_secs(seconds)).await;
+    let left = fs::read_to_string(b.job_file(number, "left")).unwrap();
+    let last = left.split_whitespace().last().unwrap().parse().unwrap();
+    assert!(alive(last), "the process the job left behind is gone");
 }
 
 #[then(expr = "the report leaves the output out, and its file holds all {int} lines")]

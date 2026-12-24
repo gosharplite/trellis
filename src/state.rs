@@ -30,6 +30,9 @@ pub struct Job {
     /// Only when cut off: nobody has ended the job.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub trellis_killed: bool,
+    /// Why not all of the output is in its file, when trellis was told so while it ran.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub incomplete: Option<String>,
 }
 
 impl Job {
@@ -38,6 +41,13 @@ impl Job {
         self.state = JobState::Ended;
         self.exit_code = status.code();
         self.signal = status.signal();
+    }
+
+    /// Notes why not all of the output is in its file, or that all of it is. Says whether that is news.
+    pub fn output_became(&mut self, missing: Option<String>) -> bool {
+        let news = self.incomplete != missing;
+        self.incomplete = missing;
+        news
     }
 
     /// How the job ended, in words.
@@ -165,9 +175,15 @@ impl Folder {
         let _ = fs::remove_file(log);
     }
 
-    /// An empty file for the output of a job.
+    /// An empty file for the output of a job, without the mark of an earlier one: a start that failed gives its number
+    /// back, and a mark that is still there would speak of the wrong job.
     pub fn create_log(&self, number: u32) -> io::Result<File> {
-        let file = private_file(&self.log_path(number))?;
+        let log = self.log_path(number);
+        match fs::remove_file(crate::process::incomplete_mark(&log)) {
+            Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
+            _ => {}
+        }
+        let file = private_file(&log)?;
         file.set_len(0)?;
         Ok(file)
     }
@@ -202,6 +218,7 @@ mod tests {
             exit_code: Some(0),
             signal: None,
             trellis_killed: false,
+            incomplete: None,
         }
     }
 
@@ -225,6 +242,19 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn a_new_log_starts_without_the_mark_of_an_earlier_one() {
+        let workspace = tempfile::tempdir().unwrap();
+        let (folder, _) = Folder::open(workspace.path()).unwrap();
+        let mark = crate::process::incomplete_mark(&folder.log_path(1));
+        fs::write(&mark, "No such file or directory\n").unwrap();
+        folder.create_log(1).unwrap();
+        assert!(!mark.exists());
+        // One that cannot be taken away would speak of the new job: there is no log then, and so no job.
+        fs::create_dir(&mark).unwrap();
+        assert!(folder.create_log(1).is_err());
     }
 
     #[test]
@@ -264,6 +294,10 @@ mod tests {
                     trellis_killed: true,
                     ..job(2)
                 },
+                Job {
+                    incomplete: Some("No space left on device".into()),
+                    ..job(3)
+                },
             ],
             prompts: vec![
                 Pending {
@@ -283,6 +317,8 @@ mod tests {
             "jobs": [
                 {"number": 1, "command": "true", "state": "cut_off"},
                 {"number": 2, "command": "true", "state": "cut_off", "trellis_killed": true},
+                {"number": 3, "command": "true", "state": "ended", "exit_code": 0,
+                 "incomplete": "No space left on device"},
             ],
             "prompts": [
                 {"position": 1, "place": "running", "source": "operator", "text": "a"},
