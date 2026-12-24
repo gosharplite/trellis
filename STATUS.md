@@ -1,6 +1,6 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S5) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S6) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
@@ -72,7 +72,7 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S5 (2026-12-24).** Round 001 is merged ([pull request #2](https://github.com/gosharplite/trellis/pull/2)), issue
+**From S6 (2026-12-24).** Round 001 is merged ([pull request #2](https://github.com/gosharplite/trellis/pull/2)), issue
 #1 and `gosharplite/tellme` issue #216 are closed. No task is active until the operator names the next one; the one
 that waits is **T3**, what the reviews left for a later round. Every change of behaviour now needs a round of its own.
 The check that no task is active:
