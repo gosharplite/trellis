@@ -16,22 +16,26 @@
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| _pending_ | _pending_ | _pending_ | _pending_ |
+| MODIFY | `specs/truth/techstack.md` -> `Testing & Verification` | Four rows added: the stand-in job script; the shell of the stand-ins (`bash` 3.2 on macOS, 5 on Linux); the helper of the stand-ins (the test program itself); the systems of the gate (macOS and Linux). | Decisions 2, 3 and 7 of `research.md`; FR-001, FR-002. |
 
 ## /axb-api-plan
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| _pending_ | _pending_ | _pending_ | _pending_ |
+| NOOP | `specs/truth/contracts/` -> (whole scope) | Not applicable this round: no API surface. | One terminal program; `/axb-api-plan` skipped by analysis decision. |
 
 ## /axb-data-plan
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| _pending_ | _pending_ | _pending_ | _pending_ |
+| NOOP | `specs/truth/data/data-model.dbml` -> (whole scope) | Not applicable this round: nothing is kept differently. | Only checks change; `/axb-data-plan` skipped by analysis decision. |
 
 ## /axb-dsl-refine
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| _pending_ | _pending_ | _pending_ | _pending_ |
+| MODIFY | `specs/truth/features/cli/jobs/dsl.md` -> `When: the agent, in the folder "{folder}" with "{name}" set to "{value}", puts a command in the background that prints both` | The command prints the resolved path of the working folder. | FR-003, EC-003; Decision 6 of `research.md`. |
+| MODIFY | `specs/truth/features/cli/jobs/dsl.md` -> `Then: the output of job {number} names the folder "{folder}" and "{value}"` | The path that must be in the file is the resolved one, with no symbolic link in it. | FR-003, EC-003; Decision 6. |
+| MODIFY | `specs/truth/features/cli/jobs/dsl.md` -> `Then: the agent gets the number {number} within {seconds} second, while the job is still running` | The time must have been measured: more than 0, and less than the limit. | FR-005, FR-006, EC-005; Decision 7. |
+| NOOP | `specs/truth/features/cli/**/*.feature` -> all 8 features | Inspected, nothing needed: no `Rule`, `Example` or step sentence changes. | FR-008: the round changes how four checks are carried out, not what they claim. |
+| NOOP | `specs/truth/features/cli/dsl.md`, `conversation/dsl.md`, `queue/dsl.md`, `lifecycle/dsl.md` -> all rows | Inspected, nothing needed: the rows of the three other repaired checks already say what the repaired steps do (a process in a session of its own; the lines printed; the stand-in's record). | Decisions 3, 4 and 5 change the means, not the meaning of a row. |
