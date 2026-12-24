@@ -695,7 +695,10 @@ impl Bench {
             for entry in fs::read_dir(self.control(folder)).unwrap().flatten() {
                 for file in ["pid", "left"] {
                     if let Ok(pid) = fs::read_to_string(entry.path().join(file)) {
-                        pids.extend(pid.trim().parse::<i32>());
+                        pids.extend(
+                            pid.split_whitespace()
+                                .map(|pid| pid.parse::<i32>().unwrap()),
+                        );
                     }
                 }
             }

@@ -13,7 +13,8 @@ pub enum Prompt {
 /// What waits for a turn.
 #[derive(Default)]
 pub struct Queue {
-    /// Reports from before the last start. They wait until a prompt of the operator has been answered.
+    /// Reports from before the last start, and reports whose turn could not be started. They wait until a prompt of the
+    /// operator has been answered.
     held: Vec<u32>,
     /// Everything else, in the order it came.
     waiting: Vec<Prompt>,
@@ -39,6 +40,11 @@ impl Queue {
             .position(|prompt| matches!(prompt, Prompt::Operator { .. }));
         let next = operator.unwrap_or(0);
         (next < self.waiting.len()).then(|| self.waiting.remove(next))
+    }
+
+    /// Puts a report back whose turn could not be started.
+    pub fn hold(&mut self, job_number: u32) {
+        self.held.push(job_number);
     }
 
     /// The operator is here and has been answered: the held reports may run, before the newer ones.
@@ -107,8 +113,10 @@ mod tests {
         assert_eq!(queue.next(), Some(report(3)));
         assert_eq!(queue.next(), None);
         queue.push(report(4));
+        queue.hold(3);
+        assert_eq!(queue.held(), 3);
         queue.release_held();
         let order: Vec<Prompt> = std::iter::from_fn(|| queue.next()).collect();
-        assert_eq!(order, [report(1), report(2), report(4)]);
+        assert_eq!(order, [report(1), report(2), report(3), report(4)]);
     }
 }

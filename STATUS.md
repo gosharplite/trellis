@@ -6,7 +6,8 @@
 
 ## Focus
 
-The repository is bootstrapped and has its AixBDD constitution; **nothing of trellis is built**. Next is round 001.
+Round 001 built the first slice of trellis: the conversation screen and background jobs that report. Its pull request
+to `main` waits for the operator, together with [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Proposed*).
 
 ## Queue
 
@@ -49,6 +50,7 @@ One line per decision; the reasoning is in the plan or issue named.
 | Language toolchain | Rust stable — `rustc` 1.100.1, `cargo` 1.100.1, with `clippy` and `rustfmt` | measured — the Linux workstation (Ubuntu 24.04, x86_64), 2026-12-24 |
 | Toolchain on the Mac | not installed | measured, 2026-12-24 |
 | `tellme` | runs a turn without its interactive interface and continues the workspace's history; the reply alone is on standard output | measured — two real runs, 2026-12-24; recorded in issue #216 |
+| Code gate | `make check`: format, `clippy`, unit tests, the features against the built program; about 30 s after the first build | measured — the Linux workstation, 2026-12-24 |
 | `modelith` | v0.4.1 | measured — the Linux workstation, 2026-12-24 |
 | `uv` | 0.12.5 | measured — the Linux workstation, 2026-12-24 |
 | Skills | the `axb-*` skills of `aixbdd-en` | sourced from the `tellme` repository's README |
@@ -57,10 +59,10 @@ One line per decision; the reasoning is in the plan or issue named.
 
 | # | Unknown | Why it matters | Blocks |
 |:---|:---|:---|:---|
-| U1 | How a screen is specified and tested, when the executable specs assert only standard output, standard error, exit code and files | The queue rules need seams beside the screen (the `trellis` commands, the state folder, a stand-in `tellme`, perhaps a mode without a terminal) | T2 — research |
+| U1 | ~~How a screen is specified and tested, when the executable specs assert only standard output, standard error, exit code and files~~ — **settled in round 001**: the built program runs in a pseudo-terminal, a terminal emulator reads the screen, and a stand-in plays `tellme` (`research.md`, Decision 3) | The queue rules need seams beside the screen | — |
 | U2 | ~~How a Claude session loads the `axb-*` skills (they are user-invoked only)~~ — **settled 2026-12-24**: on the Linux workstation a session-start hook, kept outside this repository, gives a Claude session in this repository an index of the skills; it reads a skill in full when the operator names it or a round's next step calls for it. A tellme agent gets the skills from its workspace template. Seen in a new session on 2026-12-24 (S3): the index arrived with 28 skills | Both kinds of agent must be able to run a round | — |
-| U3 | Which Gherkin runner runs the specs in Rust, and how it selects by module, feature and scenario from `specs/truth/features/cli/` | A mandatory question of the research step; it shapes the test crate | T2 — research |
-| U4 | The wake prompt's wording, and whether the model reliably treats it as an event | The operator's consent must not be inferred from a report | T2 |
+| U3 | ~~Which Gherkin runner runs the specs in Rust, and how it selects by module, feature and scenario from `specs/truth/features/cli/`~~ — **settled in round 001**: the crate `cucumber`; `make bdd ARGS="--input <glob>"` or `--name <regex>` | It shapes the test crate | — |
+| U4 | Whether models reliably treat the wake prompt as an event. The wording is fixed in round 001; one model was asked once, with a job that printed a consent, and did not take it for the operator's | The operator's consent must not be inferred from a report | — |
 | U5 | Limits: how many reports may wait, a job that floods, how long a watch may live | Open in issue #216 | later rounds |
 | U6 | Work that reports many times (a watch), timers, sub-agents, workflows | Named as features, not designed | later rounds |
 | U7 | Safety: `tellme` has no security layer, so whoever can cause a report can cause a turn | To be settled before any outside source is connected | later rounds |

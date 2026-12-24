@@ -8,34 +8,44 @@ const TAB: usize = 8;
 /// spaces, and what else could move the cursor or reverse the text is dropped or becomes a space.
 pub fn clean(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
+    let mut column = 0;
+    // Once a control string has no end in this line, no later one has.
+    let mut endless = false;
     let mut rest = line;
     while let Some(c) = rest.chars().next() {
         let after = &rest[c.len_utf8()..];
         rest = match c {
-            '\x1b' => skip_escape(after),
+            '\x1b' => skip_escape(after, &mut endless),
             '\u{9b}' => skip_control(after),
-            '\u{90}' | '\u{98}' | '\u{9d}'..='\u{9f}' => skip_string(after),
+            '\u{90}' | '\u{98}' | '\u{9d}'..='\u{9f}' => skip_string(after, &mut endless),
             _ => after,
         };
         match c {
             '\t' => {
-                let column = width(&out);
-                out.extend(std::iter::repeat_n(' ', TAB - column % TAB));
+                let blanks = TAB - column % TAB;
+                out.extend(std::iter::repeat_n(' ', blanks));
+                column += blanks;
             }
-            '\n' | '\r' | '\u{2028}' | '\u{2029}' => out.push(' '),
+            '\n' | '\r' | '\u{2028}' | '\u{2029}' => {
+                out.push(' ');
+                column += 1;
+            }
             '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' => {}
             c if c.is_control() => {}
-            c => out.push(c),
+            c => {
+                out.push(c);
+                column += c.width().unwrap_or(0);
+            }
         }
     }
     out
 }
 
 /// What follows an escape character, without its sequence.
-fn skip_escape(rest: &str) -> &str {
+fn skip_escape<'a>(rest: &'a str, endless: &mut bool) -> &'a str {
     match rest.chars().next() {
         Some('[') => skip_control(&rest[1..]),
-        Some(']' | 'P' | 'X' | '^' | '_') => skip_string(&rest[1..]),
+        Some(']' | 'P' | 'X' | '^' | '_') => skip_string(&rest[1..], endless),
         _ => {
             // Intermediate characters and one final character; anything else is ordinary text.
             let body = rest.trim_start_matches(|c| (' '..='/').contains(&c));
@@ -57,13 +67,19 @@ fn skip_control(rest: &str) -> &str {
 }
 
 /// A control string, up to its terminator. Without a terminator in the line the text is kept.
-fn skip_string(rest: &str) -> &str {
-    let ends = ["\x07", "\x1b\\", "\u{9c}"];
-    let end = ends
-        .iter()
-        .filter_map(|end| Some(rest.find(end)? + end.len()))
-        .min();
-    &rest[end.unwrap_or(0)..]
+fn skip_string<'a>(rest: &'a str, endless: &mut bool) -> &'a str {
+    if *endless {
+        return rest;
+    }
+    let mut before = ' ';
+    for (at, c) in rest.char_indices() {
+        if matches!(c, '\x07' | '\u{9c}') || (before == '\x1b' && c == '\\') {
+            return &rest[at + c.len_utf8()..];
+        }
+        before = c;
+    }
+    *endless = true;
+    rest
 }
 
 /// Text of several lines on one, its line breaks shown.
@@ -73,6 +89,14 @@ pub fn one_line(text: &str) -> String {
 
 pub fn width(text: &str) -> usize {
     text.width()
+}
+
+/// `text`, cut to `columns` and marked when something is left out.
+pub fn shorten(text: &str, columns: usize) -> String {
+    match fit(text, columns) {
+        start if start.len() == text.len() => text.to_string(),
+        _ => format!("{} …", fit(text, columns.saturating_sub(2))),
+    }
 }
 
 /// The start of `text` that fits into `columns`.
@@ -121,5 +145,19 @@ mod tests {
         assert_eq!(fit("池塘abc", 5), "池塘a");
         assert_eq!(fit("池塘abc", 3), "池");
         assert_eq!(fit("abc", 9), "abc");
+        assert_eq!(shorten("abcdef", 6), "abcdef");
+        assert_eq!(shorten("abcdefg", 6), "abcd …");
+    }
+
+    #[test]
+    fn a_long_line_takes_no_longer_than_its_length() {
+        let start = std::time::Instant::now();
+        assert_eq!(clean(&"\t".repeat(50_000)).len(), 400_000);
+        assert_eq!(clean(&"\x1b]a".repeat(100_000)).len(), 100_000);
+        assert!(
+            start.elapsed() < std::time::Duration::from_secs(2),
+            "{:?}",
+            start.elapsed()
+        );
     }
 }

@@ -342,6 +342,15 @@
   - Falsifier: numbering starts at 1 at every start
   - Target: `src/state.rs`
 
+## Phase 4R: What the review of the code found
+
+**Goal**: Ten defects that the tests of 4A to 4W did not see are gone.
+
+- [X] T098 [BDD-RED] The new sentences `job {number} has ended and left a process behind`, `a turn is running that prints without end` and `the agent puts a program that does not exist in the background, without arguments`
+- [X] T099 [BDD-GREEN] `ending-trellis.feature` and `starting-a-job.feature` green with their new examples (FR-020, SC-004, EC-005)
+- [X] T100 Unit tests: groups made by children, what ended children left, what does not listen (`src/process.rs`); reports put back (`src/queue.rs`); long commands (`src/wake.rs`); long lines (`src/text.rs`)
+- [X] T101 Without a test of their own, tried by hand once: state kept before a start (trellis killed by its own turn, and by its own job, 10 times each: the state was right every time); a start with `SIGCHLD` ignored; asking again to leave after something new has started; a window made narrower in four steps
+
 ## Phase 5: Delivery
 
 - [X] T095 Check with the real `tellme` and a real model: a prompt, a job started by the agent, its report taken as an event, `tellme -l` afterwards
@@ -382,7 +391,7 @@
 | CLM-017 | FR-017 | one turn per report | `[BDD-GREEN]` | T086 | merge reports | proven |
 | CLM-018 | FR-018 | no interruption | `[BDD-GREEN]` | T086 | end the turn at a prompt | proven |
 | CLM-019 | FR-019 | what is waiting | `[BDD-GREEN]` | T086 | no counts | proven |
-| CLM-020 | FR-020, SC-004 | everything ends | `[BDD-GREEN]` | T088 | leave the job | proven |
+| CLM-020 | FR-020, SC-004 | everything ends | `[BDD-GREEN]` | T088, T099 | leave the job; forget what an ended job left; no limit for waiting lines | proven |
 | CLM-021 | FR-021 | kept as cut off | `[BDD-GREEN]` | T088 | do not write at the end | proven |
 | CLM-022 | FR-022 | shown, not run again | `[BDD-GREEN]` | T090 | start the job again | proven |
 | CLM-023 | FR-023 | report after the first prompt | `[BDD-GREEN]` | T090 | deliver at the start | proven |
@@ -391,7 +400,7 @@
 | CLM-026 | FR-026 | `tellme` by its command line | `[BDD-GREEN]` | T078 | any other call fails in the stand-in | proven |
 | CLM-027 | EC-001, EC-002 | empty line; paste | `[BDD-GREEN]` | T078 | send at the first line break | proven |
 | CLM-028 | EC-003, EC-004 | sequences; process left behind | `[BDD-GREEN]` | T080 | print raw; wait for the end of the output | proven |
-| CLM-029 | EC-005 | cannot be started | `[BDD-GREEN]` | T082 | make a job anyway | proven |
+| CLM-029 | EC-005 | cannot be started | `[BDD-GREEN]` | T082, T099 | make a job anyway; give a single word to the shell | proven |
 | CLM-030 | EC-006 | ended by a signal | `[BDD-GREEN]` | T084 | report exit code 0 | proven |
 | CLM-031 | EC-007, EC-009 | killed; damaged state | `[BDD-GREEN]` | T090 | believe the state; start empty | proven |
 | CLM-032 | EC-008 | asked twice | `[BDD-GREEN]` | T088 | leave at once | proven |

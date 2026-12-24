@@ -16,6 +16,41 @@ async fn asked_once(b: &mut Bench) {
     b.screen_shows("again").await;
 }
 
+#[given(expr = "job {int} has ended and left a process behind")]
+async fn job_left_process(b: &mut Bench, number: u32) {
+    b.ensure_conversation().await;
+    b.hold_turn("start the server").await;
+    let left = b.run_file(1, "left");
+    let output = b
+        .agent_runs(&format!(
+            "trellis bg 'sleep 60 & echo $! >{}'",
+            left.display()
+        ))
+        .await;
+    assert_eq!(
+        output.stdout.trim(),
+        format!("job {number} started"),
+        "{}",
+        output.stderr
+    );
+    b.status_shows("1 report waiting").await;
+    b.release();
+    b.run_ends(2).await;
+    b.status_shows("ready").await;
+    let pid = fs::read_to_string(left).unwrap().trim().parse().unwrap();
+    assert!(alive(pid), "the process left behind is gone");
+    b.arranged();
+}
+
+#[given("a turn is running that prints without end")]
+async fn turn_prints_without_end(b: &mut Bench) {
+    b.ensure_conversation().await;
+    b.next_run_does("yes 'more and more' >&2 & echo $! >\"$run/left\"; wait");
+    b.send("print it").await;
+    b.screen_shows("more and more").await;
+    b.arranged();
+}
+
 #[given(expr = "the terminal closed while job {int} was running")]
 async fn closed_with_job(b: &mut Bench, number: u32) {
     b.job_is_running(number).await;

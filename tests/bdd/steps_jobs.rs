@@ -46,6 +46,12 @@ async fn agent_starts_missing(b: &mut Bench) {
     b.last = Some(Last::Command(output));
 }
 
+#[when("the agent puts a program that does not exist in the background, without arguments")]
+async fn agent_starts_missing_alone(b: &mut Bench) {
+    let output = b.agent_runs("trellis bg no-such-program").await;
+    b.last = Some(Last::Command(output));
+}
+
 #[when("somebody puts a command in the background with trellis")]
 async fn somebody_starts(b: &mut Bench) {
     let file = b.control("ran").display().to_string();

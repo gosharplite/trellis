@@ -8,5 +8,5 @@ The pump check runs as job 1. We have two oaks and a pear tree.
 [10:24:31] [Tool Action] read_files(filepaths: .trellis/jobs/1.log)
 The pump check failed: the filter is blocked. Shall I open a ticket?
 
-── ready ───────────────────────────────────────────────────────────
+── ready ──
 › ▏

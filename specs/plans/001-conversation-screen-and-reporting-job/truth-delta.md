@@ -44,10 +44,10 @@
 | ADD | `specs/truth/features/cli/jobs/starting-a-job.feature` -> `Feature: Starting a job` | Number at once, folder and environment, two refusals. | FR-008, FR-009, FR-013, FR-014; NFR-001; EC-005. |
 | ADD | `specs/truth/features/cli/jobs/reporting-a-job.feature` -> `Feature: Reporting a job` | A turn without typing; the wake prompt and its content. | FR-010 to FR-013; EC-006. |
 | ADD | `specs/truth/features/cli/queue/ordering-the-turns.feature` -> `Feature: Ordering the turns` | Prompts first, one turn per report, no interruption, what is waiting. | FR-015 to FR-019. |
-| ADD | `specs/truth/features/cli/lifecycle/ending-trellis.feature` -> `Feature: Ending trellis` | Everything ends with the terminal; leaving is asked for twice. | FR-020, FR-021; EC-008. |
+| ADD | `specs/truth/features/cli/lifecycle/ending-trellis.feature` -> `Feature: Ending trellis` | Everything ends with the terminal, also what an ended job left behind and a turn that never stops writing; leaving is asked for twice. | FR-020, FR-021; EC-008. |
 | ADD | `specs/truth/features/cli/lifecycle/starting-again.feature` -> `Feature: Starting again` | What a new start shows, runs and refuses. | FR-022 to FR-025; EC-007, EC-009. |
 | ADD | `specs/truth/features/cli/dsl.md` -> all 15 rows of `Given`, `When`, `Then` | The rows shared by several modules. | Every step of the features has exactly one row. |
 | ADD | `specs/truth/features/cli/conversation/dsl.md` -> all 18 rows of `Given`, `When`, `Then` | The rows of this module. | Every step of the features has exactly one row. |
-| ADD | `specs/truth/features/cli/jobs/dsl.md` -> all 15 rows of `Given`, `When`, `Then` | The rows of this module. | Every step of the features has exactly one row. |
+| ADD | `specs/truth/features/cli/jobs/dsl.md` -> all 16 rows of `Given`, `When`, `Then` | The rows of this module. | Every step of the features has exactly one row. |
 | ADD | `specs/truth/features/cli/queue/dsl.md` -> all 2 rows of `Given`, `When`, `Then` | The rows of this module. | Every step of the features has exactly one row. |
-| ADD | `specs/truth/features/cli/lifecycle/dsl.md` -> all 18 rows of `Given`, `When`, `Then` | The rows of this module. | Every step of the features has exactly one row. |
+| ADD | `specs/truth/features/cli/lifecycle/dsl.md` -> all 20 rows of `Given`, `When`, `Then` | The rows of this module. | Every step of the features has exactly one row. |

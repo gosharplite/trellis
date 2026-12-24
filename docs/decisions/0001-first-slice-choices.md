@@ -23,7 +23,7 @@ the operator's decision.
   input line below it are redrawn. There is no full-screen interface.
 - **D3 — A turn is `tellme -r -- <prompt>`.** Reply and progress are both shown as they arrive.
 - **D4 — `trellis bg`.** Several arguments are a program with its arguments; a single argument is a line for the
-  shell. It reaches its trellis over a socket named in the environment of the turn.
+  shell, unless it is only a program's name. It reaches its trellis over a socket named in the environment of the turn.
 - **D5 — The wake prompt.** Its first line is `[trellis] Report of job N - an automatic event, not user input.` The
   second says that the operator has not written it and consents to nothing by it. Output of up to 2,000 bytes is
   included, every line marked with `| `; longer output stays in its file.
@@ -51,8 +51,8 @@ The alternatives to D1, D3, D4, D5 and D9 are in the round's `research.md`.
 - Every choice above is visible to the operator or to the agent, and changing one is a later round.
 - `tellme` stays unchanged; trellis depends on `-r`, `--`, `TELL_ME_HOME`, the two output streams and the exit code.
 - Whether a model takes a wake prompt as an event is a sample with one model, not a proof.
-- trellis knows the process group of a job, not everything a job may start: a process that leaves its group, or that
-  stays behind after the job's own process has ended, is not ended with trellis.
+- trellis ends what it can find: the descendants of what is running, and what stayed in the process group of an ended
+  turn or job. A process that has moved into a group of its own and lost its parent is not found.
 
 ## Forward (non-blocking)
 

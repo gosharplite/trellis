@@ -37,14 +37,14 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 
 ## Decision 5: One loop, fed by threads
 
-- **Decision**: One loop owns the queue, the jobs, the state and the screen. Threads only wait (keys, signals, connections, a child's output, a child's end) and send events to it over a channel. No async runtime in the product.
+- **Decision**: One loop owns the queue, the jobs, the state and the screen. Threads only wait (keys, signals, connections, a child's output, a child's end) and send events to it over a channel. Of a turn's output at most 256 lines wait in it; then its readers wait too, so that a turn that writes without end cannot hold up keys or the closing of the terminal. No async runtime in the product.
 - **Rationale**: "One turn at a time" and the order of the queue follow from one owner; there is no lock to get wrong.
 - **Alternatives considered**:
   - `tokio` in the product: useful for many connections; here a handful of threads is less machinery. (The test runner needs it.)
 
 ## Decision 6: A turn is `tellme -r -- <prompt>`
 
-- **Decision**: trellis runs the `tellme` it finds on `PATH`, with the inherited environment, standard input from `/dev/null`, in a process group of its own. Standard output is the reply, standard error the progress; both are shown line by line as they arrive. The turn has ended when the process has ended; output still in the pipes is read for at most half a second more.
+- **Decision**: trellis runs the `tellme` it finds on `PATH`, with the inherited environment, standard input from `/dev/null`, in a process group of its own. Standard output is the reply, standard error the progress; both are shown line by line as they arrive. The turn has ended when the process has ended; output still in the pipes is read until nothing has come for half a second, and for at most five seconds.
 - **Rationale**, measured:
   - `tellme -r -- "- say only the word pineapple"` → exit 0, standard output `pineapple` alone, everything else on standard error. The `--` lets a prompt start with a dash.
   - A run with one tool call wrote its tool lines to standard error while it ran.
@@ -66,14 +66,14 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 
 ## Decision 8: A job runs as given, in its own process group
 
-- **Decision**: `trellis bg a b c` runs the program `a` with the arguments `b c`. A single argument (`trellis bg 'a && b'`) is run by `sh -c`. The job gets the caller's folder and environment and a process group of its own; output and errors go to one file.
+- **Decision**: `trellis bg a b c` runs the program `a` with the arguments `b c`. A single argument (`trellis bg 'a && b'`) is run by `sh -c`, unless it is no more than a program's name; so a misspelled name is refused, while a mistake inside a shell line is reported by the shell (exit code 127). The job gets the caller's folder and environment and a process group of its own; output and errors go to one file.
 - **Rationale**: No quoting is lost in the first form, and the second gives a whole shell line. A group of its own lets trellis end a job with its children.
 - **Alternatives considered**:
   - Always joining the arguments into a shell line: breaks arguments with spaces.
 
 ## Decision 9: The StateFolder is `.trellis/` inside the workspace
 
-- **Decision**: `.trellis/state.json` (jobs, waiting prompts, the running prompt), `.trellis/jobs/<number>.log`, and `.trellis/lock`, held with a file lock of the standard library while trellis lives. The state is replaced as a whole at every change. Folder mode 0700, files 0600.
+- **Decision**: `.trellis/state.json` (jobs, waiting prompts, the running prompt), `.trellis/jobs/<number>.log`, and `.trellis/lock`, held with a file lock of the standard library while trellis lives. The state is replaced as a whole at every change, and before a turn or a job is started, so that a kill in between never makes a prompt run twice or a job unknown. Folder mode 0700, files 0600.
 - **Rationale**: One place per workspace gives "one live trellis per workspace" by the lock, which the system drops even when trellis is killed. JSON is readable by the operator and by an agent.
 - **Alternatives considered**:
   - A folder in the user's home keyed by workspace: moves away from the conversation it belongs to.
@@ -81,14 +81,14 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 
 ## Decision 10: Closing ends the groups, politely first
 
-- **Decision**: On `SIGHUP`, `SIGTERM`, `SIGINT` or leaving, trellis writes the state with the running jobs as cut off, sends `SIGTERM` to the groups of the turn and the jobs, waits at most 2 seconds and then sends `SIGKILL`.
+- **Decision**: On `SIGHUP`, `SIGTERM`, `SIGINT` or leaving, trellis writes the state with the running jobs as cut off, sends `SIGTERM` to the groups of the turn and the jobs, waits at most 2 seconds and then sends `SIGKILL`. Groups that descendants have made (as `timeout` does), and groups in which an ended turn or job has left somebody, are found with `ps` and ended in the same way, 0.3 s later so that `tellme` can end its own commands first.
 - **Rationale**: `tellme` uses `SIGTERM` to save an interrupted turn and to end its tool commands (Decision 6). Writing the state first means that a second, harder kill loses nothing.
 - **Alternatives considered**:
   - `SIGKILL` at once: loses `tellme`'s interrupted turn and leaves its tool commands running.
 
 ## Decision 11: The wake prompt says what it is, in words, first
 
-- **Decision**: First line: `[trellis] Report of job 3 - an automatic event, not user input.` Then one line that tells the agent not to take it for the operator's instruction or consent, then `job`, `command`, `result`, `output file`, and the output itself when it is at most 2,000 bytes. Every line of output starts with `| `.
+- **Decision**: First line: `[trellis] Report of job 3 - an automatic event, not user input.` Then one line that tells the agent not to take it for the operator's instruction or consent, then `job`, `command`, `result`, `output file`, and the output itself when it is at most 2,000 bytes. A command is repeated up to 2,000 columns, because a prompt is an argument of `tellme` and the system limits those. Every line of output starts with `| `.
 - **Rationale**: The first line answers the open question of issue #216. The prefix keeps a job's output from posing as a line of trellis (EC-010). Whether a model takes the prompt as an event is checked with a real model before delivery; that is a sample, not a proof.
 - **Alternatives considered**:
   - The end of a long output: the agent can read the file, and half an output invites wrong conclusions.

@@ -6,7 +6,9 @@ use std::ffi::OsString;
 use std::io::{IsTerminal, stdin, stdout};
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
-use std::sync::mpsc::{Sender, channel};
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 use std::time::Duration;
 
@@ -15,15 +17,18 @@ use crossterm::event::{Event as Terminal, KeyCode, KeyEvent, KeyEventKind, KeyMo
 use crate::Refusal;
 use crate::bg::{self, Answer, Caller, Listener, Request};
 use crate::input::Input;
-use crate::process::{self, Group};
+use crate::process::{self, Group, Leftovers};
 use crate::queue::{Prompt, Queue};
 use crate::screen::{Entry, Screen};
 use crate::state::{Folder, Job, JobState, Pending, Place, State};
-use crate::text::count;
+use crate::text::{count, shorten};
 use crate::wake;
 
 /// How long what is running may take to end when it is asked to.
 const PATIENCE: Duration = Duration::from_secs(2);
+
+/// As much of a command as a notice shows.
+const COMMAND: usize = 200;
 
 /// What the threads tell the loop. Every change begins with one of these.
 pub enum Event {
@@ -53,7 +58,8 @@ pub enum Event {
 struct Turn {
     id: u64,
     prompt: Prompt,
-    group: Group,
+    /// Missing only while the turn is being started.
+    running: Option<(Group, Receiver<()>)>,
 }
 
 struct App {
@@ -68,6 +74,7 @@ struct App {
     /// Every job of the workspace, and the prompts as they were last kept.
     state: State,
     running: BTreeMap<u32, Group>,
+    left: Leftovers,
     /// The operator has asked to leave while something was running.
     leaving: bool,
 }
@@ -95,6 +102,7 @@ pub fn run() -> Result<(), Refusal> {
         turns: 0,
         state: State::default(),
         running: BTreeMap::new(),
+        left: Leftovers::default(),
         leaving: false,
     };
     let name = workspace
@@ -129,7 +137,10 @@ fn workspace() -> Result<PathBuf, String> {
 }
 
 fn watch_signals(events: Sender<Event>) -> Result<(), String> {
-    use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
+    use signal_hook::consts::{SIGCHLD, SIGHUP, SIGINT, SIGTERM};
+    // A parent that ignores the ends of its children hands that on, and the system would then not tell how they ended.
+    signal_hook::flag::register(SIGCHLD, Arc::new(AtomicBool::new(false)))
+        .map_err(|error| format!("signals cannot be watched: {error}"))?;
     let mut signals = signal_hook::iterator::Signals::new([SIGHUP, SIGINT, SIGTERM])
         .map_err(|error| format!("signals cannot be watched: {error}"))?;
     thread::spawn(move || {
@@ -195,9 +206,13 @@ impl App {
             let notice = match job.state {
                 JobState::CutOff => format!(
                     "job {number} was cut off when trellis ended: {}",
-                    job.command
+                    shorten(&job.command, COMMAND)
                 ),
-                _ => format!("job {number} had ended ({}): {}", job.result(), job.command),
+                _ => format!(
+                    "job {number} had ended ({}): {}",
+                    job.result(),
+                    shorten(&job.command, COMMAND)
+                ),
             };
             self.write(&[Entry::Notice(&notice)]);
         }
@@ -226,14 +241,8 @@ impl App {
             }
             Event::Terminal(Terminal::Resize(..)) => self.write(&[]),
             Event::Terminal(_) => {}
-            Event::Progress { turn, line } if self.is_running(turn) => {
-                self.write(&[Entry::Progress(&line)])
-            }
-            Event::Reply { turn, line } if self.is_running(turn) => {
-                self.write(&[Entry::Reply(&line)])
-            }
-            // A process the turn left behind still writes.
-            Event::Progress { .. } | Event::Reply { .. } => {}
+            Event::Progress { turn, line } => self.output(turn, &Entry::Progress(&line)),
+            Event::Reply { turn, line } => self.output(turn, &Entry::Reply(&line)),
             Event::TurnEnded { turn } => {
                 if self.is_running(turn) {
                     self.turn_ended();
@@ -242,12 +251,24 @@ impl App {
             Event::JobRequested { request, caller } => caller.answer(&self.start_job(&request)),
             Event::JobEnded { number } => {
                 if let Some(mut group) = self.running.remove(&number) {
-                    self.job_ended(number, group.collect());
+                    let status = group.collect();
+                    self.left.note(&group);
+                    self.job_ended(number, status);
                     self.next_turn();
                 }
             }
         }
         true
+    }
+
+    /// Shows a line of the running turn and lets its reader go on. A process that an ended turn left behind is not shown.
+    fn output(&mut self, turn: u64, entry: &Entry) {
+        if self.is_running(turn) {
+            self.write(std::slice::from_ref(entry));
+            if let Some((_, shown)) = self.turn.as_ref().and_then(|turn| turn.running.as_ref()) {
+                let _ = shown.try_recv();
+            }
+        }
     }
 
     fn is_running(&self, id: u64) -> bool {
@@ -335,19 +356,30 @@ impl App {
                 }
             };
             self.turns += 1;
-            match process::start_turn(self.turns, &text, &self.turn_environment(), &self.events) {
-                Ok(group) => {
-                    self.turn = Some(Turn {
-                        id: self.turns,
-                        prompt,
-                        group,
-                    })
-                }
-                Err(error) => self.write(&[Entry::Failure(&error), Entry::Gap]),
-            }
+            self.leaving = false;
+            // Kept as running before it runs: a prompt that has reached the agent is never run again.
+            self.turn = Some(Turn {
+                id: self.turns,
+                prompt,
+                running: None,
+            });
             self.save();
+            match process::start_turn(self.turns, &text, &self.turn_environment(), &self.events) {
+                Ok(running) => self.turn.as_mut().expect("the new turn").running = Some(running),
+                Err(error) => self.turn_not_started(&error),
+            }
         }
         self.write(&[]);
+    }
+
+    /// Nobody has got the prompt. The operator sees that and can send theirs again; a report waits for a better moment.
+    fn turn_not_started(&mut self, error: &str) {
+        let turn = self.turn.take().expect("the new turn");
+        if let Prompt::Report { job_number } = turn.prompt {
+            self.queue.hold(job_number);
+        }
+        self.write(&[Entry::Failure(error), Entry::Gap]);
+        self.save();
     }
 
     /// What a turn gets besides the operator's environment: the way to this trellis.
@@ -364,8 +396,10 @@ impl App {
     }
 
     fn turn_ended(&mut self) {
-        let mut turn = self.turn.take().expect("a turn is running");
-        let status = turn.group.collect();
+        let turn = self.turn.take().expect("a turn is running");
+        let (mut group, _) = turn.running.expect("a running turn has a process");
+        let status = group.collect();
+        self.left.note(&group);
         if status.success() {
             if matches!(turn.prompt, Prompt::Operator { .. }) {
                 self.queue.release_held();
@@ -384,19 +418,30 @@ impl App {
             .folder
             .create_log(number)
             .map_err(|error| format!("no output file for the job: {error}"))?;
-        let started = process::start_job(number, request, log, &self.events);
-        let group = started.inspect_err(|_| self.folder.remove_log(number))?;
-        self.running.insert(number, group);
         let command = process::command_line(&request.command);
-        self.write(&[Entry::Notice(&format!("job {number} started: {command}"))]);
+        // Kept before it runs: whatever happens to trellis, a job that has run is known.
         self.state.jobs.push(Job {
             number,
-            command,
+            command: command.clone(),
             state: JobState::Running,
             exit_code: None,
             signal: None,
         });
         self.save();
+        match process::start_job(number, request, log, &self.events) {
+            Ok(group) => self.running.insert(number, group),
+            Err(error) => {
+                self.state.jobs.pop();
+                self.save();
+                self.folder.remove_log(number);
+                return Err(error);
+            }
+        };
+        self.leaving = false;
+        self.write(&[Entry::Notice(&format!(
+            "job {number} started: {}",
+            shorten(&command, COMMAND)
+        ))]);
         Ok(number)
     }
 
@@ -404,7 +449,11 @@ impl App {
     fn job_ended(&mut self, number: u32, status: ExitStatus) {
         let job = self.state.job(number);
         job.end(status);
-        let notice = format!("job {number} ended ({}): {}", job.result(), job.command);
+        let notice = format!(
+            "job {number} ended ({}): {}",
+            job.result(),
+            shorten(&job.command, COMMAND)
+        );
         self.queue.push(Prompt::Report { job_number: number });
         self.write(&[Entry::Notice(&notice)]);
         self.save();
@@ -430,7 +479,7 @@ impl App {
         }
         if self.queue.held() > 0 {
             parts.push(format!(
-                "{} waiting for your first prompt",
+                "{} waiting for your next prompt",
                 count(self.queue.held(), "report")
             ));
         }
@@ -477,6 +526,7 @@ impl App {
         let mut groups = Vec::new();
         for (number, mut group) in std::mem::take(&mut self.running) {
             if let Some(status) = group.ended() {
+                self.left.note(&group);
                 self.job_ended(number, status);
                 continue;
             }
@@ -485,7 +535,12 @@ impl App {
             groups.push(group);
         }
         self.save();
-        groups.extend(self.turn.take().map(|turn| turn.group));
-        process::end(groups, PATIENCE);
+        groups.extend(
+            self.turn
+                .take()
+                .and_then(|turn| turn.running)
+                .map(|(group, _)| group),
+        );
+        process::end(groups, &self.left, PATIENCE);
     }
 }

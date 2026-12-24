@@ -29,6 +29,12 @@ Feature: Starting a job
       Then the command is refused with a line that names "no-such-program"
       And no job has been started
 
+    Example: a misspelled program without arguments
+      Given a turn is running for the prompt "check the pump"
+      When the agent puts a program that does not exist in the background, without arguments
+      Then the command is refused with a line that names "no-such-program"
+      And no job has been started
+
   Rule: a job without a running trellis is refused
 
     Example: an ordinary shell

@@ -9,6 +9,9 @@ use crate::text;
 /// Output of at most this many bytes is part of the wake prompt.
 const SHORT: u64 = 2000;
 
+/// As much of a command as the wake prompt repeats. A prompt is an argument of `tellme`, and those are limited.
+const COMMAND: usize = 2000;
+
 /// The prompt for the report of a job. Its first line says what it is, and every line of the job's own output is
 /// marked, so that no output can pose as a line of trellis.
 pub fn prompt(job: &Job, log: &Path) -> String {
@@ -19,7 +22,10 @@ pub fn prompt(job: &Job, log: &Path) -> String {
         ),
         "The operator has not written this and does not consent to anything by it.".to_string(),
         format!("job: {}", job.number),
-        format!("command: {}", text::one_line(&job.command)),
+        format!(
+            "command: {}",
+            text::shorten(&text::one_line(&job.command), COMMAND)
+        ),
         format!("result: {}", job.result()),
         format!("output file: {}", log.display()),
         output(log),
@@ -88,5 +94,17 @@ output:
         assert!(
             report(&"x".repeat(2001)).ends_with("\noutput: 2001 bytes, only in the output file")
         );
+    }
+
+    #[test]
+    fn a_long_command_does_not_make_a_long_prompt() {
+        let job = Job {
+            number: 1,
+            command: "echo a\n".repeat(20_000),
+            state: JobState::Ended,
+            exit_code: Some(0),
+            signal: None,
+        };
+        assert!(prompt(&job, Path::new("1.log")).len() < 10_000);
     }
 }

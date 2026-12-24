@@ -5,5 +5,5 @@ Type a prompt and press Enter. Ctrl+D leaves.
 [10:21:07] [Tool Action] execute_command(command: trellis bg ./check-pump)
 ◆ job 1 started: ./check-pump
 … waiting: and which flowers?
-── turn running · 1 prompt waiting · 1 job running ─────────────────
+── turn running · 1 prompt waiting · 1 job running ──
 › please also water ▏

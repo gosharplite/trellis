@@ -1,5 +1,5 @@
 trellis · garden
 Type a prompt and press Enter. Ctrl+D leaves.
 
-── ready ───────────────────────────────────────────────────────────
+── ready ──
 › ▏

@@ -12,7 +12,6 @@ use crate::input::Input;
 use crate::text;
 
 const MARK: &str = "› ";
-const RULE: usize = 68;
 
 /// A line of the conversation, by who speaks.
 pub enum Entry<'a> {
@@ -66,15 +65,11 @@ impl Screen {
     }
 
     fn draw(&mut self, out: &mut Vec<u8>, status: &str, input: &Input) -> io::Result<()> {
-        let columns = terminal::size()
-            .map_or(80, |(columns, _)| columns as usize)
-            .max(4);
-        // The last column stays free, so that neither row can wrap.
-        let mut rule = text::fit(&format!("── {status} "), columns - 1).to_string();
-        rule.extend(std::iter::repeat_n(
-            '─',
-            RULE.min(columns - 1).saturating_sub(text::width(&rule)),
-        ));
+        let columns = columns().max(4);
+        // The last column stays free, so that neither row can wrap. The status line is no longer than its words: a
+        // terminal that is made narrower wraps what stands, and the rows it adds would not be taken away.
+        let status = format!("── {status} ──");
+        let rule = text::fit(&status, columns - 1);
         let (line, column) = input.view(columns - 1 - text::width(MARK));
         write!(out, "{}\r\n{MARK}{line}\r", rule.attribute(Attribute::Dim))?;
         queue!(out, cursor::MoveRight((text::width(MARK) + column) as u16))?;
@@ -93,6 +88,15 @@ impl Drop for Screen {
             .write_all(&out)
             .and_then(|()| io::stdout().flush());
         let _ = terminal::disable_raw_mode();
+    }
+}
+
+/// The width of the terminal. The library's own function starts a program when the terminal does not answer, and that for
+/// every line that is still written after a terminal has gone.
+fn columns() -> usize {
+    match rustix::termios::tcgetwinsize(io::stdout()) {
+        Ok(size) if size.ws_col > 0 => size.ws_col.into(),
+        _ => 80,
     }
 }
 

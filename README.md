@@ -41,9 +41,9 @@ instructions for the agent, for example:
 other users; keep that folder out of version control. Jobs end with their trellis. The next start shows what was cut
 off and runs nothing by itself; the agent is told after your first prompt has been answered.
 
-**Limits.** A job's process that leaves the job's process group, or outlives the job's own process, is not ended with
-trellis. No key interrupts a running turn. Making the window narrower can leave an old status line in the scrollback.
-`tellme` has no security layer: whoever can start a job here can cause a turn.
+**Limits.** A process that has moved into a process group of its own and lost its parent is not ended with trellis. No
+key interrupts a running turn. Making the window narrower can leave an old status line in the scrollback. `tellme` has
+no security layer: whoever can start a job here can cause a turn.
 
 **Development.** `make check` is the gate: format, lints, unit tests, and the features of `specs/truth/features/` against
 the built program in a pseudo-terminal, with a stand-in for `tellme` and no network. One part of it:
