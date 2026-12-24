@@ -87,6 +87,28 @@ async fn killed_after_printing(b: &mut Bench, number: u32, count: u32) {
     b.arranged();
 }
 
+#[given(
+    expr = "job {int} has printed {int} lines while trellis was ending it, and trellis is open again"
+)]
+async fn printed_while_ended(b: &mut Bench, number: u32, count: u32) {
+    let last_words = format!(
+        "last() {{ {}; exit 0; }}; trap last TERM; echo waiting; while :; do :; done",
+        printing(count)
+    );
+    b.job_does(number, &last_words);
+    let file = b.output_file(number);
+    wait(
+        "the job to wait for its end",
+        Duration::from_secs(10),
+        || (fs::read_to_string(&file).ok()? == "waiting\n").then_some(()),
+    )
+    .await;
+    b.close_terminal().await;
+    b.start_trellis();
+    b.status_shows("ready").await;
+    b.arranged();
+}
+
 #[when("the agent puts a long command in the background")]
 async fn agent_starts_long(b: &mut Bench) {
     b.agent_starts_job(1).await;
@@ -357,6 +379,30 @@ async fn no_copier_left(b: &mut Bench, number: u32) {
         || b.copying(number).is_empty().then_some(()),
     )
     .await;
+}
+
+#[when(
+    expr = "the copying of job {int}'s output is asked to end, and after that the job prints {string} and ends"
+)]
+async fn copying_asked_to_end(b: &mut Bench, number: u32, text: String) {
+    let copying = copying(b, number);
+    for signal in [Signal::HUP, Signal::INT, Signal::TERM] {
+        // It may be gone after the first one.
+        let _ = kill_process(copying, signal);
+    }
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    b.job_does(number, &format!("echo '{text}'"));
+    b.job_is_gone(number).await;
+}
+
+#[when(
+    expr = "job {int} prints {string} and ends, and only a second later the copying of its output goes on"
+)]
+async fn job_ends_before_copying(b: &mut Bench, number: u32, text: String) {
+    let _standing_still = Stopped::new(copying(b, number));
+    b.job_does(number, &format!("echo '{text}'"));
+    b.job_is_gone(number).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
 }
 
 /// Where a report says that output is missing.
