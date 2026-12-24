@@ -54,6 +54,11 @@ pub enum Event {
         request: Request,
         caller: Caller,
     },
+    /// What has become of a job's output: why not all of it is in its file, or nothing when all of it is.
+    JobOutput {
+        number: u32,
+        missing: Option<String>,
+    },
     JobEnded {
         number: u32,
     },
@@ -264,6 +269,14 @@ impl App {
                 }
             }
             Event::JobRequested { request, caller } => caller.answer(&self.start_job(&request)),
+            Event::JobOutput { number, missing } => {
+                // Kept as soon as it is known, and not at the end of the job: trellis may end before that.
+                let job = self.state.job(number);
+                if job.incomplete != missing {
+                    job.incomplete = missing;
+                    self.save();
+                }
+            }
             Event::JobEnded { number } => {
                 if let Some(mut group) = self.running.remove(&number) {
                     let status = group.collect();
@@ -476,6 +489,7 @@ impl App {
             exit_code: None,
             signal: None,
             trellis_killed: false,
+            incomplete: None,
         });
         self.save();
         match process::start_job(number, request, &log, &self.events) {

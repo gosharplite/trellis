@@ -11,6 +11,7 @@ mod text;
 mod wake;
 
 use std::ffi::OsString;
+use std::io::Write;
 use std::process::ExitCode;
 
 const HELP: &str = "\
@@ -90,7 +91,9 @@ fn main() -> ExitCode {
     match run(std::env::args_os().skip(1).collect()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(refusal) => {
-            eprintln!("trellis: {}", refusal.message);
+            // Not `eprintln!`: it panics when nobody listens any more, and the copying of a job's output can outlive the
+            // trellis that listened to it.
+            let _ = writeln!(std::io::stderr(), "trellis: {}", refusal.message);
             ExitCode::from(refusal.code)
         }
     }
