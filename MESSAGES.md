@@ -15,7 +15,7 @@ found by following it). Append-only; the public-records rule of [README.md](READ
 | # | Finding | Status | Body |
 |:---|:---|:---|:---|
 | F1 | SOP feedback — host profile files keyed by host name cannot be kept in a public repository | open | S1, below |
-| F2 | A unit test of round 001 fails in bursts on the Mac — 7 of 13 runs of the gate on `main`: `a_turn_that_writes_without_end_waits_for_the_screen` | open | S10, below |
+| F2 | A unit test of round 001 fails in bursts on the Mac — 7 of 13 runs of the gate on `main`: `a_turn_that_writes_without_end_waits_for_the_screen` | open | S10, below; [issue #6](https://github.com/gosharplite/trellis/issues/6) |
 
 ## S1 · 2026-12-24
 
@@ -57,3 +57,5 @@ since the merge of round 002: it counts 0 lines of a started turn where it expec
 - **Suggested:** a longer wait for the first line only, in a round (the test belongs to the product's code). Named in
   the row of T3. Until then a red gate on the Mac that shows only this test is run again before it is believed.
 - Status: `open`.
+- Added after S10's closeout: [issue #6](https://github.com/gosharplite/trellis/issues/6) holds the finding in detail, with 12 more runs that did not bring the
+  failure back.
