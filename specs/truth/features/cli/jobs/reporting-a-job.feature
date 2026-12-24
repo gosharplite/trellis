@@ -132,6 +132,13 @@ Feature: Reporting a job
       When job 1 prints 1000 lines and ends
       Then the report says that output is missing, because "File too large"
 
+    Example: trellis was killed while the job was running
+      Given job 1 is running where no file can grow beyond 8192 bytes
+      And no new file can be made beside the output file of job 1
+      And job 1 has printed 1000 lines, and trellis was killed and is open again
+      When the operator sends the prompt "hello again"
+      Then the report says that output is missing, because "File too large"
+
     Example: a process left behind still holds the output open
       Given job 1 is running where no file can grow beyond 8192 bytes
       When job 1 prints 600 lines, leaves a process behind and ends, while the copying of its output stands still

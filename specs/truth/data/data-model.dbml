@@ -33,7 +33,7 @@ Table jobs {
   exit_code int [note: 'only when ended by itself']
   signal int [note: 'only when ended by a signal']
   trellis_killed boolean [note: 'only for cut_off: nobody ended the job, so it may still be running; left out when false']
-  incomplete text [note: 'why not all of its output is in its file, when trellis was told so while it ran; left out otherwise: then the file beside the output says it, or nobody knows of anything missing']
+  incomplete text [note: 'why not all of its output is in its file, kept as soon as trellis is told, also while the job runs; left out otherwise: then the file beside the output says it, or nobody knows of anything missing']
 
   Note: '''
   Life cycle: running -> ended, or running -> cut_off when its trellis ends.

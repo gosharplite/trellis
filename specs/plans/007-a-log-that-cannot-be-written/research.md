@@ -16,7 +16,7 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
   | A mark of an earlier start is there, and a job prints one line | the report has the line and says `output incomplete` | the line, nothing else |
   | The log may not grow beyond 20,000 bytes | `output incomplete`, with the reason | the same |
   | The same, and no new file can be made beside the log | **`exit code 0`, `20000 bytes`, no word of missing output** | `output incomplete`, with the reason |
-  | The same, and the report waits for the next start | no word of missing output | `output incomplete`, with the reason |
+  | The same, and the report waits for the next start; or trellis is closed or killed while the job is running | no word of missing output | `output incomplete`, with the reason |
   | The copying stands still while the job prints its last output, leaves a `sleep 25` behind and ends; then it goes on, and the log is full | the report comes after 25.1 s | after 0.4 s |
   | The copying stands still for good | no report in 45 s | after 10.1 s, with `output incomplete` |
   | The copying is killed; the job prints 10 lines | `exit code 0`, the lines are missing, no word of it | `output incomplete`, with the reason |
@@ -41,7 +41,7 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 
 ## Decision 3: The copying process says at once that something is lost
 
-- **Decision**: As soon as something cannot be written, the copying process writes the reason to its standard error, and trellis listens there. It leaves its mark as before. When it ends badly without having said anything, how it ended is the reason.
+- **Decision**: As soon as something cannot be written, the copying process writes the reason to its standard error, and trellis listens there. It leaves its mark as before. When it ends badly without having said anything, how it ended is the reason. The first line that is not empty counts: the words about a panic begin with an empty one.
 - **Rationale**: the mark needs room on the disk that has just refused to take the output. Words between two processes need none. And they come while the copying process still runs, which it does for as long as a process that the job left behind keeps the output open.
 - The mark stays for a trellis that comes later: after the running one has ended or was killed, nobody listens. What is written then fails, and that is ignored; the job goes on and so does the copying.
 - **Alternatives considered**:
@@ -54,7 +54,7 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
   1. the copying process says that something is lost — the report says so;
   2. the copying process ends — then it has written everything, or it was 1;
   3. a tenth of a second has passed, and the log has the size it should have: what it held at the job's end and what was still in the pipe — everything of the job is there, and somebody else keeps the output open;
-  4. 10 seconds have passed — the report says that the last of the output was not there.
+  4. 10 seconds have passed — the report says that the last of the output was not there. When the copying process ends well after that and the report has not been made yet, nothing is missing any more, and that is what is then kept.
 - **Rationale**: before, only the size of the log and the end of the copying process counted, and with a log that cannot grow and a process left behind neither ever comes. The end of the copying process is the better answer whenever it comes, and as a rule it comes within milliseconds: nobody can write into the pipe any more. The size is an estimate, made from two measurements 5 ms apart (round 006, Decision 4), and is now asked only when somebody still holds the pipe. That is the tenth of a second such a report comes later than before.
 - **The 10 seconds** are for what cannot be foreseen: a copying process that was stopped from outside, a disk that does not answer. What is on its way when a job ends is at most what a pipe holds, 64 KiB as a rule. The number is this round's choice.
 - **Alternatives considered**:
@@ -65,14 +65,16 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 
 - **Decision**: When the copying process ends badly, trellis reads the rest of the job's output and drops it.
 - **Rationale**: round 006 says of a log that cannot be written that the job must not be held up or ended by it (FR-007 there). A dead copying process is another way to the same place. What was lost is told by the report.
+- It reads through the end of the pipe it holds already. Listening costs one more open file for every running job, two instead of one; a terminal of macOS allows 256.
 - **Alternatives considered**:
   - trellis lets go of the pipe: the job is then ended by the system at its next write, although nothing is wrong with it.
   - trellis goes on with the copying itself: it would then write into the file that may just have been the reason. A file that may not grow is told to a process by a signal, and that signal ends trellis.
 
 ## Decision 6: That output is missing is kept with the job
 
-- **Decision**: The reason is a field of the job in the kept state. The report is made from it, or else from the mark.
-- **Rationale**: a report can wait for the next start, and then nobody is there who was told. Without the field it would depend on the mark alone, which is what Decision 3 is there to avoid.
+- **Decision**: The reason is a field of the job in the kept state, written as soon as trellis is told, also while the job runs. The report is made from it, or else from the mark.
+- **Rationale**: a report can be made after the next start, because it had to wait or because the job was cut off, and then nobody is there who was told. Without the field it would depend on the mark alone, which is what Decision 3 is there to avoid.
+- The first form of this round handed the reason over at the end of the job. It was green, and wrong for a job that is cut off: the reason was then in nobody's hands.
 - An older trellis that reads such a state ignores the field.
 - **Alternatives considered**:
   - Only in memory: loses it at the next start.
