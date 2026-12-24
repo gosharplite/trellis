@@ -49,7 +49,7 @@ async fn agent_starts_missing(b: &mut Bench) {
 #[when("somebody puts a command in the background with trellis")]
 async fn somebody_starts(b: &mut Bench) {
     let file = b.control("ran").display().to_string();
-    b.run_outside(&["bg", "touch", &file]);
+    b.run_outside(&["bg", "touch", &file]).await;
 }
 
 #[when(expr = "job {int} is ended by signal {int}")]
@@ -69,7 +69,7 @@ async fn job_prints(b: &mut Bench, number: u32, text: String) {
 async fn job_prints_lines(b: &mut Bench, number: u32, count: u32) {
     b.job_does(
         number,
-        &format!("for i in $(seq {count}); do printf 'line %015d\\n' $i; done"),
+        &format!("for i in $(seq {count}); do printf 'line %015d\n' $i >&$((1 + i % 2)); done"),
     );
     b.job_is_gone(number).await;
 }

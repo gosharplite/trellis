@@ -1,10 +1,11 @@
 //! The test bench: a workspace, terminals with trellis in them, the stand-in `tellme` and jobs the scenario controls.
 
 use std::collections::BTreeMap;
-use std::fs;
+use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::num::NonZero;
 use std::os::fd::BorrowedFd;
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -60,7 +61,7 @@ type Emulator = Arc<Mutex<vt100::Parser<Effects>>>;
 pub struct Term {
     emulator: Emulator,
     master: Option<Box<dyn MasterPty + Send>>,
-    keys: Option<Box<dyn Write + Send>>,
+    keys: Option<File>,
     child: Box<dyn Child + Send + Sync>,
     stop: Arc<AtomicBool>,
     reader: Option<JoinHandle<()>>,
@@ -123,12 +124,16 @@ impl Term {
                 }
             }
         });
-        let keys = pair.master.take_writer().expect("the terminal's input");
+        // Not the library's own writer: that one types Ctrl+D when it is dropped.
+        // SAFETY: `pair.master`, which owns `fd`, is alive here.
+        let keys = unsafe { BorrowedFd::borrow_raw(fd) }
+            .try_clone_to_owned()
+            .expect("the terminal's input");
         let pid = child.process_id().expect("a process id") as i32;
         Term {
             emulator,
             master: Some(pair.master),
-            keys: Some(keys),
+            keys: Some(File::from(keys)),
             child,
             stop,
             reader: Some(reader),
@@ -197,6 +202,17 @@ impl Term {
                 .unwrap_or_default(),
             column,
         )
+    }
+
+    /// Whether the row with the cursor is the last one with text.
+    pub fn cursor_line_is_last(&self) -> bool {
+        let emulator = self.emulator.lock().unwrap();
+        let (row, _) = emulator.screen().cursor_position();
+        emulator
+            .screen()
+            .rows(0, COLS)
+            .skip(row as usize + 1)
+            .all(|line| line.trim().is_empty())
     }
 
     /// The row above the input line.
@@ -294,12 +310,18 @@ impl Bench {
     fn new() -> Self {
         let root = tempfile::tempdir().expect("a temporary folder");
         let support = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/support");
-        for folder in ["bin", "control/runs", "control/jobs"] {
+        for folder in ["bin", "t", "control/runs", "control/jobs"] {
             fs::create_dir_all(root.path().join(folder)).unwrap();
         }
         std::os::unix::fs::symlink(support.join("tellme"), root.path().join("bin/tellme")).unwrap();
         let control = root.path().join("control");
-        // The machine's own PATH is left out: neither its `tellme` nor an installed `trellis` can be reached.
+        // The stand-in comes first. A `trellis` of the machine would hide whether trellis makes itself known.
+        for folder in ["/usr/local/bin", "/usr/bin", "/bin"] {
+            assert!(
+                !Path::new(folder).join("trellis").exists(),
+                "{folder} holds an installed trellis"
+            );
+        }
         let path = format!(
             "{}:/usr/local/bin:/usr/bin:/bin",
             root.path().join("bin").display()
@@ -307,6 +329,10 @@ impl Bench {
         let env = BTreeMap::from([
             ("PATH".to_string(), path),
             ("STANDIN_DIR".to_string(), control.display().to_string()),
+            (
+                "TMPDIR".to_string(),
+                root.path().join("t").display().to_string(),
+            ),
             ("LANG".to_string(), "C.UTF-8".to_string()),
         ]);
         Bench {
@@ -470,6 +496,12 @@ impl Bench {
         fs::read_to_string(self.run_file(run, "prompt")).expect("a recorded prompt")
     }
 
+    /// No call of `tellme` was another than the one agreed.
+    pub fn assert_calls(&self) {
+        let refused = fs::read_to_string(self.control("refused")).unwrap_or_default();
+        assert_eq!(refused, "", "tellme was called in another way");
+    }
+
     /// Every run started only after the one before had ended.
     pub fn assert_no_overlap(&self) {
         let mut open = None;
@@ -533,7 +565,6 @@ impl Bench {
             .and_modify(|k| *k += 1)
             .or_insert(1);
         let k = *k;
-        let start = Instant::now();
         fs::write(self.run_file(run, "script.tmp"), script).unwrap();
         fs::rename(
             self.run_file(run, "script.tmp"),
@@ -542,13 +573,17 @@ impl Bench {
         .unwrap();
         let read = |name: &str| fs::read_to_string(self.run_file(run, &format!("{name}-{k}"))).ok();
         let code = wait("the agent's command to return", PATIENCE, || read("code")).await;
-        let took = start.elapsed();
+        let took = read("took")
+            .expect("the time it took")
+            .trim()
+            .parse()
+            .unwrap();
         let output = Output {
             code: code.trim().parse().unwrap(),
             stdout: read("out").unwrap_or_default(),
             stderr: read("err").unwrap_or_default(),
         };
-        self.took = took;
+        self.took = Duration::from_micros(took);
         output
     }
 
@@ -589,7 +624,10 @@ impl Bench {
             "{}",
             output.stderr
         );
-        self.job_pid(number).await;
+        assert!(
+            alive(self.job_pid(number).await),
+            "job {number} is not running"
+        );
         let run = self.release();
         self.run_ends(run).await;
         self.status_shows("ready").await;
@@ -619,16 +657,31 @@ impl Bench {
         .await
     }
 
-    /// Commands outside a terminal and outside any turn.
-    pub fn run_outside(&mut self, arguments: &[&str]) {
-        let output = Command::new(TRELLIS)
+    /// Runs trellis outside a terminal and outside any turn.
+    pub async fn run_outside(&mut self, arguments: &[&str]) {
+        let mut command = Command::new(TRELLIS);
+        command
             .args(arguments)
             .env_clear()
             .envs(&self.env)
-            .current_dir(self.root.path())
+            .current_dir(self.root.path());
+        command
             .stdin(Stdio::null())
-            .output()
-            .expect("trellis runs");
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        // SAFETY: `setsid` may be called between fork and exec. It takes the terminal of the test run away.
+        unsafe { command.pre_exec(|| Ok(rustix::process::setsid().map(drop)?)) };
+        let mut child = command.spawn().expect("trellis runs");
+        let end = Instant::now() + PATIENCE;
+        while child.try_wait().unwrap().is_none() {
+            if Instant::now() > end {
+                child.kill().unwrap();
+                child.wait().unwrap();
+                panic!("trellis did not end");
+            }
+            tokio::time::sleep(Duration::from_millis(15)).await;
+        }
+        let output = child.wait_with_output().unwrap();
         self.last = Some(Last::Command(Output {
             code: output.status.code().unwrap_or(-1),
             stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
@@ -661,6 +714,10 @@ impl Drop for Bench {
     fn drop(&mut self) {
         for term in &mut self.terms {
             term.close();
+        }
+        let end = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < end && self.terms.iter_mut().any(|term| term.ended().is_none()) {
+            std::thread::sleep(Duration::from_millis(10));
         }
         for pid in self.recorded_pids() {
             if let Some(pid) = rustix::process::Pid::from_raw(pid) {

@@ -364,7 +364,7 @@
 | Claim ID | Source Spec / Truth Anchor | Claimed Effect (Atomic Effect Claim) | Witness Type | Bound Task / Decision Record | Discriminating Falsifier | Status |
 |---|---|---|---|---|---|---|
 | CLM-001 | FR-001 | opens on the workspace, runs nothing | `[BDD-GREEN]` | T076 | start a turn at the opening | open |
-| CLM-002 | FR-002, SC-001 | one turn per prompt, exact text | `[BDD-GREEN]` | T078 | trim or split the text | open |
+| CLM-002 | FR-002, SC-001 | one turn per prompt, exact text | `[BDD-GREEN]`; blanks at the ends: unit test of `src/input.rs` | T078 | trim or split the text | open |
 | CLM-003 | FR-003 | reply below its prompt | `[BDD-GREEN]` | T078 | drop the reply | open |
 | CLM-004 | FR-004 | progress before the end | `[BDD-GREEN]` | T080 | show output only at the end | open |
 | CLM-005 | FR-005 | failure, reason, go on | `[BDD-GREEN]` | T080 | ignore the exit code | open |
@@ -395,7 +395,7 @@
 | CLM-030 | EC-006 | ended by a signal | `[BDD-GREEN]` | T084 | report exit code 0 | open |
 | CLM-031 | EC-007, EC-009 | killed; damaged state | `[BDD-GREEN]` | T090 | believe the state; start empty | open |
 | CLM-032 | EC-008 | asked twice | `[BDD-GREEN]` | T088 | leave at once | open |
-| CLM-033 | NFR-003 | stand-in only | `[BDD-GREEN]` | T076 | `tellme` of the machine on `PATH` first | open |
+| CLM-033 | NFR-003 | stand-in only | `[BDD-GREEN]` | T078 | `tellme` of the machine on `PATH` first | open |
 | CLM-034 | EC-010 | output cannot pose as the report | `[WITNESS]` | T092 | no prefix | open |
 | CLM-035 | NFR-002 | closed to other users | `[WITNESS]` | T093 | default modes | open |
 | CLM-036 | `jobs.number` | never used twice | `[WITNESS]` | T094 | count from 1 at every start | open |

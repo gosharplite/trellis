@@ -6,7 +6,7 @@ use cucumber::gherkin::Step;
 use cucumber::{given, then, when};
 
 use crate::harness::{Bench, alive, wait};
-use crate::steps_shared::column;
+use crate::steps_shared::{QUIET, column};
 
 #[given(expr = "the operator has chosen the workspace {string}")]
 async fn workspace_chosen(b: &mut Bench, workspace: String) {
@@ -77,7 +77,7 @@ async fn process_left_behind(b: &mut Bench, _prompt: String) {
 
 #[when("trellis is started without a terminal")]
 async fn started_without_terminal(b: &mut Bench) {
-    b.run_outside(&[]);
+    b.run_outside(&[]).await;
 }
 
 #[when("the operator sends an empty line")]
@@ -126,13 +126,25 @@ async fn agent_reports(b: &mut Bench, text: String) {
 #[then("one turn runs with exactly these lines:")]
 async fn one_turn_with_lines(b: &mut Bench, step: &Step) {
     b.run_ends(b.before + 1).await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    tokio::time::sleep(QUIET).await;
     assert_eq!(b.started(), b.before + 1, "more than one turn has run");
     assert_eq!(b.prompt(b.before + 1), column(step).join("\n"));
 }
 
 #[then(expr = "the input line still holds {string}")]
 async fn input_still_holds(b: &mut Bench, text: String) {
+    // Not before the turn is over: its end must not touch the line either.
+    b.status_shows("ready").await;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(
+        b.term().cursor_line().0.contains(&text),
+        "the input line is {:?}",
+        b.term().cursor_line()
+    );
+    assert!(
+        b.term().cursor_line_is_last(),
+        "something is below the input line"
+    );
     b.input_holds(&text).await;
 }
 
@@ -144,14 +156,17 @@ async fn sequences_without_effect(b: &mut Bench) {
         text.find(part)
             .unwrap_or_else(|| panic!("{part:?} is not on the screen:\n{text}"))
     };
-    let (header, before, after) = (
-        place("trellis · "),
-        place("before the sequence"),
-        place("after the sequence"),
-    );
+    let places = [
+        "trellis · ",
+        "› show it",
+        "before the sequence",
+        "after the sequence",
+    ]
+    .map(place);
     assert!(
-        header < before && before < after,
-        "the order is wrong:\n{text}"
+        places.is_sorted(),
+        "the order is wrong:
+{text}"
     );
     let titles = b.term().titles();
     assert!(

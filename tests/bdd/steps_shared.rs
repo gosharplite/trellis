@@ -8,7 +8,8 @@ use cucumber::{given, then, when};
 
 use crate::harness::{Bench, Last, alive, is_report, wait};
 
-const QUIET: Duration = Duration::from_millis(500);
+/// Long enough for a turn that should not start to be recorded, also on a busy machine.
+pub const QUIET: Duration = Duration::from_millis(1500);
 
 /// The cells below the header of a one-column table.
 pub fn column(step: &Step) -> Vec<String> {
@@ -106,6 +107,7 @@ async fn turns_run(b: &mut Bench, step: &Step) {
         }
     }
     b.assert_no_overlap();
+    b.assert_calls();
 }
 
 #[then("no further turn runs")]
@@ -118,6 +120,7 @@ async fn no_further_turn(b: &mut Bench) {
     wait("the status line", Duration::from_secs(10), shown).await;
     tokio::time::sleep(QUIET).await;
     assert_eq!(b.started(), b.before, "a further turn has run");
+    b.assert_calls();
     let status = b.term().status_line();
     assert!(
         status.contains("ready") || status.contains("turn running"),
@@ -179,6 +182,7 @@ async fn refused(b: &mut Bench, text: String) {
         "{:?} does not name {text:?}",
         lines[0]
     );
+    tokio::time::sleep(QUIET).await;
     assert_eq!(b.started(), b.before, "a turn has run");
 }
 

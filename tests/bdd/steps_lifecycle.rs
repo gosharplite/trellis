@@ -30,7 +30,8 @@ async fn killed_with_job(b: &mut Bench, number: u32) {
     kill_process(trellis, Signal::KILL).unwrap();
     b.close_terminal().await;
     let job = Pid::from_raw(b.job_pid(number).await).unwrap();
-    kill_process(job, Signal::KILL).unwrap();
+    let _ = kill_process(job, Signal::KILL);
+    b.job_is_gone(number).await;
     b.arranged();
 }
 
@@ -88,7 +89,7 @@ async fn second_refused(b: &mut Bench) {
     b.start_trellis();
     let code = b.terminal_ends(Duration::from_secs(10)).await;
     assert_ne!(code, 0, "the second trellis was not refused");
-    b.terms.pop();
+    b.terms.pop().unwrap().close();
     b.arranged();
 }
 

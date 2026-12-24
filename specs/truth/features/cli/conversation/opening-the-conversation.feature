@@ -34,4 +34,4 @@ Feature: Opening the conversation
     Example: started from a script
       Given the operator has chosen the workspace "garden"
       When trellis is started without a terminal
-      Then the command is refused with a line that names "terminal"
+      Then the command is refused with a line that names "needs a terminal"

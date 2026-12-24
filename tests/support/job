@@ -1,8 +1,17 @@
 #!/usr/bin/env bash
 # A job the scenario controls: `job <id>` runs until $STANDIN_DIR/jobs/<id>/do exists, and then does what it says.
+# It has a child of its own (`left`), as a build or a test run would. Without its scenario it ends.
+[ -d "${STANDIN_DIR:-}" ] || exit 1
 j=$STANDIN_DIR/jobs/$1
 mkdir -p "$j"
+sleep 60 &
+child=$!
+echo $child >"$j/left"
 echo start >>"$j/starts"
 echo $$ >"$j/pid"
-while [ ! -e "$j/do" ]; do sleep 0.02; done
+while [ ! -e "$j/do" ]; do
+    [ -d "$STANDIN_DIR" ] || { kill $child; exit 1; }
+    sleep 0.02
+done
+kill $child
 . "$j/do"
