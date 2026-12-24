@@ -3,8 +3,8 @@ Project "trellis" {
   Note: '''
   What trellis keeps in the StateFolder, `<workspace>/.trellis/`: `state.json` holds the tables below,
   `jobs/<number>.log` the output of each job, `lock` marks the workspace as served.
-  `jobs/<number>.log.incomplete` is there when not all of a job's output could be written into its file; it holds the
-  reason, or nothing when not even that could be written. It goes away when a new job gets the number.
+  `jobs/<number>.log.incomplete` is left when a job's output could not be written into its file, if there is room for it;
+  it holds the reason, or nothing when not even that could be written. It goes away when a new job gets the number.
   There is one state per MainWorkspace.
   '''
 }

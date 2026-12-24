@@ -58,7 +58,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 ## Phase 4A: MODIFY Feature File - cli/jobs/reporting-a-job.feature
 
-**Goal**: `Feature: Reporting a job` holds, with its four new rules.
+**Goal**: `Feature: Reporting a job` holds, with its six new rules.
 
 **Shared Must Read**:
 
@@ -69,7 +69,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 **Boundary**:
 
-- Touches `src/process.rs` (the copying process, who listens to it, when the end of a job is told), `src/state.rs` (`create_log`, the field `incomplete`), `src/wake.rs`, `src/app.rs` (`JobEnded`), `src/main.rs` (the last words of a process nobody listens to).
+- Touches `src/process.rs` (the copying process, who listens to it, when the end of a job is told), `src/state.rs` (`create_log`, the field `incomplete`), `src/wake.rs`, `src/app.rs` (`JobOutput`, and the end of trellis), `src/main.rs` (the last words of a process nobody listens to).
 - `trellis copy-output <log>` keeps its meaning (`research.md`, Decision 7).
 
 **Test Scope**:
@@ -89,7 +89,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 - `specs/truth/features/cli/` — all 8 features
 
 - [X] T014 [REGRESSION] The whole Test Scope is green
-  - 96 scenarios, 326 steps
+  - 99 scenarios, 337 steps, with Phase 4R
 
 ## Phase 4W: Witness Pins
 
@@ -105,7 +105,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
   - Falsifier: a mark is left whatever the reason
 - [X] T016 [WITNESS] The end of a job is told when nothing answers, and lost output ends the waiting at once
   - Dependencies: T012
-  - Test Scope: unit tests of `src/process.rs` (`settles`)
+  - Test Scope: unit tests of `src/process.rs` (`await_output`)
   - Falsifier: no limit; a sign that output is lost is not heeded before the log has its size
 - [X] T017 [WITNESS] A copying process that is killed, or fails without a word, is noticed; its words come while it runs
   - Dependencies: T012
@@ -122,8 +122,8 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 - [X] T020 [WITNESS] With one repair taken away, a check of this round fails
   - Dependencies: T012, T015 to T019
   - Read: `spec.md` -> SC-004
-  - Test Scope: the eight new scenarios and the unit tests of T015 to T019
-  - 15 runs, each with a failure: `research.md`, Decision 9
+  - Test Scope: the eleven new scenarios and the unit tests of T015 to T019
+  - 20 runs after Phase 4R, each with a failure: `research.md`, Decision 9
 - [X] T021 1,200 starts that fail leave no mark, counted by hand on Linux with four trellises side by side
   - Dependencies: T012
   - Read: `spec.md` -> SC-001; `research.md` -> Decision 1
@@ -133,15 +133,33 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
   - Read: `spec.md` -> EC-003; `research.md` -> Decision 7
   - The program of `main` and this one, each running with the other installed over it, with room for the output and without: 8 of 8 as they should be
 
+## Phase 4R: What an independent reading found before the pull request
+
+**Goal**: The findings of a reviewer that was given the code and no conclusions are repaired in the round.
+
+**Shared Must Read**: `spec.md` -> EC-004 to EC-007, FR-008; `research.md` -> Decisions 3 to 6
+
+- [X] T029 [BDD-RED] Three scenarios and their rows: *the last words of a job that was cut off*; *the copying is slow*; *everything is asked to end*
+  - Against the first repair: the first and the third red on Linux, all three on the Mac
+- [X] T030 [BDD-GREEN] The Test Scope of Phase 4A is green with them
+- [X] T031 [WITNESS] Words that are not the copying's own are no lost output (EC-007)
+  - Test Scope: unit tests of `src/process.rs` (`listen`)
+  - Falsifier: any words count
+- [X] T032 [WITNESS] When the limit is reached, output is named as missing; until then nothing held that half of FR-008
+  - Test Scope: unit tests of `src/process.rs` (`await_output`)
+  - Falsifier: nothing is said when the limit is reached
+
 ## Phase 5: Delivery
 
 - [X] T023 The README says what holds when a job's output cannot all be written
   - Read: `README.md` -> *What stays*, *Limits*
-- [ ] T024 `make check` is green on Linux, 5 times one after another
+- [X] T024 `make check` is green on Linux, 5 times one after another
   - Read: `spec.md` -> NFR-001
-- [ ] T025 `make check` is green on the Mac at the same commit, 5 times one after another
+  - 5 of 5 at `4ddecc1`, 2026-12-25: 48 unit tests, 99 scenarios, 337 steps each time; no copying process left
+- [X] T025 `make check` is green on the Mac at the same commit, 5 times one after another
   - Read: `spec.md` -> NFR-001
-- [ ] T026 The scan for private names, secret shapes, home paths and e-mail addresses over the round's branch finds nothing
+  - 5 of 5 at `4ddecc1`, the same counts. What came after that commit are documents only
+- [X] T026 The scan for private names, secret shapes, home paths and e-mail addresses over the round's branch finds nothing
   - Read: `STATUS.md` -> T10
 - [ ] T027 The round's pull request is open
 
@@ -165,8 +183,12 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 | CLM-006 | FR-005 | and its report says that output is missing | `[BDD-GREEN]`: *nobody copies the output any more*; `[WITNESS]`: unit tests of `listen` | T012, T017 | how the copying process ended is not looked at | proven |
 | CLM-007 | FR-006; data model, `jobs.incomplete` | that output is missing is still known at the next start, also when the job was cut off | `[BDD-GREEN]`: *trellis was killed while the job was running*; `[WITNESS]`: unit tests of `src/state.rs` and `src/wake.rs` | T012, T019 | the reason is handed over only at the end of the job, or kept only then; the field is not kept | proven |
 | CLM-008 | FR-007, SC-003 | the end of a job is told within 5 seconds, although its log is full and a process holds its output open | `[BDD-GREEN]`: *a job that starts a server while the disk is full* | T012, T020 | what is told does not end the waiting | proven |
-| CLM-009 | FR-008, EC-001 | when nothing answers, the end of the job is told after the limit, and output is named as missing | `[WITNESS]`: unit test of `settles` | T016 | no limit | proven |
-| CLM-010 | FR-009, EC-002 | a job whose output can all be written is reported as before, also with a process left behind | `[REGRESSION]`: all 8 features; `[WITNESS]`: unit test of `settles` | T014, T016 | the end of the copying process is waited for in every case | proven |
+| CLM-009 | FR-008, EC-001 | when nothing answers, the end of the job is told after the limit, and output is named as missing | `[WITNESS]`: unit test of `await_output` | T016 | no limit | proven |
+| CLM-010 | FR-009, EC-002 | a job whose output can all be written is reported as before, also with a process left behind | `[REGRESSION]`: all 8 features; `[WITNESS]`: unit test of `await_output` | T014, T016 | the end of the copying process is waited for in every case | proven |
 | CLM-011 | EC-003 | a job keeps its output when another version of trellis was installed over the running one | `[REGRESSION]`: *a new version is installed while the conversation is open*, for one version; by hand for two | T014, T022 | `copy-output` gets another meaning | proven |
 | CLM-012 | SC-004 | each repair matters | `[WITNESS]`: runs, each with one repair undone | T020 | a check that passes without its repair | proven |
-| CLM-013 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T024, T025 | a red run | open |
+| CLM-014 | EC-004 | last words reach the log when everything is asked to end at once | `[BDD-GREEN]`: *everything is asked to end* | T030, T020 | the copying ends when it is asked to | proven |
+| CLM-015 | EC-005 | an ending trellis keeps that last words were lost | `[BDD-GREEN]`: *the last words of a job that was cut off* | T030, T020 | an ending trellis does not listen | proven |
+| CLM-016 | EC-006 | a report waits for slow output while nobody can add to it | `[BDD-GREEN]`: *the copying is slow* | T030, T020 | the size is asked also when nobody can write — on macOS only | proven on macOS; on Linux the scenario cannot fail |
+| CLM-017 | EC-007 | other words do not count as lost output | `[WITNESS]`: unit test of `listen` | T031 | any words count | proven |
+| CLM-013 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T024, T025 | a red run | proven |

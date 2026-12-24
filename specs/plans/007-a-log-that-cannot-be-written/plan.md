@@ -26,7 +26,7 @@ src/
 ├── process.rs         # the copying process says what is lost, and trellis listens; when the end of a job is told
 ├── state.rs           # a new log starts without a mark; why output is missing is kept with the job
 ├── wake.rs            # what the report says, and from where it knows it
-├── app.rs             # carries the reason from the end of a job to its kept state
+├── app.rs             # keeps the reason as soon as it is told, and listens for it when trellis ends
 └── main.rs            # the last words of the copying process, also when nobody listens
 tests/
 ├── bdd/harness.rs     # trellis under a limit on the size of files; a job's folder closed to new files

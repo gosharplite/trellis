@@ -41,22 +41,24 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 
 ## Decision 3: The copying process says at once that something is lost
 
-- **Decision**: As soon as something cannot be written, the copying process writes the reason to its standard error, and trellis listens there. It leaves its mark as before. When it ends badly without having said anything, how it ended is the reason. The first line that is not empty counts: the words about a panic begin with an empty one.
+- **Decision**: As soon as something cannot be written, the copying process writes the reason to its standard error, and trellis listens there. It leaves its mark as before. It begins that line with `lost: `, and only such a line counts while it runs. When it ends badly without having said it, how it ended is the reason, with the first other words there were: those about a panic, or the last words of an older version (Decision 7).
 - **Rationale**: the mark needs room on the disk that has just refused to take the output. Words between two processes need none. And they come while the copying process still runs, which it does for as long as a process that the job left behind keeps the output open.
 - The mark stays for a trellis that comes later: after the running one has ended or was killed, nobody listens. What is written then fails, and that is ignored; the job goes on and so does the copying.
 - **Alternatives considered**:
   - Only the exit status, as the review of round 006 proposed: it comes too late when a process is left behind, and it has no reason in it.
   - trellis looks for the mark while it waits: no answer when no mark could be made.
+  - Any words count: built first, green, and wrong. The system can write a warning at the start of every program. With one such on Linux (a library named in `LD_PRELOAD` that is not there) 30 of 30 whole outputs were called incomplete. An independent reading of the code before the pull request found it.
 
 ## Decision 4: When the end of a job is told
 
 - **Decision**: After the job's process has ended, trellis waits for the first of these:
   1. the copying process says that something is lost — the report says so;
   2. the copying process ends — then it has written everything, or it was 1;
-  3. a tenth of a second has passed, and the log has the size it should have: what it held at the job's end and what was still in the pipe — everything of the job is there, and somebody else keeps the output open;
+  3. a tenth of a second has passed, somebody else can still write into the pipe, and the log has the size it should have: what it held at the job's end and what was still in the pipe — as far as can be known, everything of the job is there;
   4. 10 seconds have passed — the report says that the last of the output was not there. When the copying process ends well after that and the report has not been made yet, nothing is missing any more, and that is what is then kept.
-- **Rationale**: before, only the size of the log and the end of the copying process counted, and with a log that cannot grow and a process left behind neither ever comes. The end of the copying process is the better answer whenever it comes, and as a rule it comes within milliseconds: nobody can write into the pipe any more. The size is an estimate, made from two measurements 5 ms apart (round 006, Decision 4), and is now asked only when somebody still holds the pipe. That is the tenth of a second such a report comes later than before.
-- **The 10 seconds** are for what cannot be foreseen: a copying process that was stopped from outside, a disk that does not answer. What is on its way when a job ends is at most what a pipe holds, 64 KiB as a rule. The number is this round's choice.
+- **Rationale**: before, only the size of the log and the end of the copying process counted, and with a log that cannot grow and a process left behind neither ever comes. The end of the copying process is the better answer whenever it comes, and as a rule it comes within milliseconds: nobody can write into the pipe any more. The size is an estimate, made from two measurements 5 ms apart (round 006, Decision 4), and is now asked only when somebody else still holds the pipe. The system says whether that is so. That is the tenth of a second such a report comes later than before.
+- **What this repairs besides**: output that the copying process has taken out of the pipe and not yet written is in neither place. Round 006 found that such output can be missing from a report on macOS, and that no check could hold it (its Decision 4). When nobody else can write, trellis now waits for the end of the copying, and the scenario *the copying is slow* holds it on macOS. On Linux it passes with this repair and without it. When something is left behind, the size stays an estimate: a write that takes longer than a tenth of a second can still be missed.
+- **The 10 seconds** are for what cannot be foreseen: a copying process that was stopped from outside, or that is very slow. What is on its way when a job ends is at most what a pipe holds, 64 KiB as a rule. The number is this round's choice.
 - **Alternatives considered**:
   - No limit: a report that never comes is the worst of the three things a report can do. The agent waits for it and does not know.
   - Only a limit, and nothing told: every job with a full log and a process left behind would be reported 10 seconds late.
@@ -65,7 +67,8 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 
 - **Decision**: When the copying process ends badly, trellis reads the rest of the job's output and drops it.
 - **Rationale**: round 006 says of a log that cannot be written that the job must not be held up or ended by it (FR-007 there). A dead copying process is another way to the same place. What was lost is told by the report.
-- It reads through the end of the pipe it holds already. Listening costs one more open file for every running job, two instead of one; a terminal of macOS allows 256.
+- It reads through the end of the pipe it holds already. Listening costs one more open file for every running job, two instead of one, and two for a job that has ended for as long as what it left behind runs; a terminal of macOS allows 256.
+- The copying process does not end when it is asked to (signals 1, 2 and 15), as at a logout, when everything gets that at once: it ends by itself when nobody can write any more, and until then it has the last words of the job to copy.
 - **Alternatives considered**:
   - trellis lets go of the pipe: the job is then ended by the system at its next write, although nothing is wrong with it.
   - trellis goes on with the copying itself: it would then write into the file that may just have been the reason. A file that may not grow is told to a process by a signal, and that signal ends trellis.
@@ -75,6 +78,7 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 - **Decision**: The reason is a field of the job in the kept state, written as soon as trellis is told, also while the job runs. The report is made from it, or else from the mark.
 - **Rationale**: a report can be made after the next start, because it had to wait or because the job was cut off, and then nobody is there who was told. Without the field it would depend on the mark alone, which is what Decision 3 is there to avoid.
 - The first form of this round handed the reason over at the end of the job. It was green, and wrong for a job that is cut off: the reason was then in nobody's hands.
+- An ending trellis listens for up to half a second after its jobs have ended, and keeps what it is told then: what a job wrote last may not have found room.
 - An older trellis that reads such a state ignores the field.
 - **Alternatives considered**:
   - Only in memory: loses it at the next start.
@@ -98,23 +102,28 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 
 ## Decision 9: Each repair is shown to matter
 
-- **Decision**: Every repair of this round was taken away once, alone, and the checks were run: the 24 scenarios of `reporting-a-job.feature` and the unit tests of the files that changed. On Linux, 2026-12-25. Every one of them made a check fail.
+- **Decision**: Every repair of this round was taken away once, alone, and the checks were run: the 27 scenarios of `reporting-a-job.feature` and the unit tests of the files that changed. On the Mac, 2026-12-25. Each of the 20 made a check fail.
 
   | Taken away | Scenarios that failed | Unit tests that failed |
   | --- | --- | --- |
   | a new log starts without an old mark | *a start that failed had left its mark* | 1 |
   | a log that is gone leaves no mark | — | 1 |
-  | the words of the copying process are heard | 5 of the 8 new ones | 2 |
+  | the words of the copying process are heard | 3 | 1 |
+  | only its own words count | — | 2 |
   | lost output ends the waiting | *a process left behind still holds the output open*; *a job that starts a server while the disk is full* | 2 |
   | the waiting has a limit | — | 1 |
-  | the size of the log counts, not only the end of the copying | — | 1 |
+  | the limit is a reason for missing output | — | 1 |
+  | the size of the log counts, not only the end of the copying | *somebody killed the job* | 1 |
+  | it counts only after a tenth of a second | — | 1 |
+  | it counts only while somebody can still write | *the copying is slow* — on macOS only, see Decision 4 | — |
   | the pipe is read on when the copying ends badly | *nobody copies the output any more*; *a job that prints more than a pipe holds* | — |
-  | a bad end without a word is told | *nobody copies the output any more* | 1 |
-  | the first line that is not empty counts | — | 1 |
-  | a good end after the limit is told | — | 1 |
-  | the reason is kept with the job | *trellis was killed while the job was running* | 1 |
+  | a bad end is told | *nobody copies the output any more* | 1 |
+  | a good end is told | — | 1 |
+  | the copying goes on when it is asked to end | *everything is asked to end* | — |
+  | an ending trellis listens | *the last words of a job that was cut off* | — |
+  | the reason is kept with the job | *trellis was killed while the job was running*; *the last words of a job that was cut off* | 1 |
   | it is kept at once | *trellis was killed while the job was running* | — |
-  | the report is made from what is kept | 3 of the 8 new ones | 1 |
+  | the report is made from what is kept | 4 | 1 |
   | the report looks for the mark too | — | 2 |
   | no empty brackets | — | 1 |
 
