@@ -16,40 +16,13 @@ found by following it). Append-only; the public-records rule of [README.md](READ
 |:---|:---|:---|:---|
 | F1 | SOP feedback — host profile files keyed by host name cannot be kept in a public repository | open | S1, in [docs/archives/messages/2026-12.md](docs/archives/messages/2026-12.md) |
 | F2 | A unit test of round 001 fails in bursts on the Mac — 7 of 13 runs of the gate on `main`: `a_turn_that_writes_without_end_waits_for_the_screen` | closed in S12 | S10, in [docs/archives/messages/2026-12.md](docs/archives/messages/2026-12.md); [issue #6](https://github.com/gosharplite/trellis/issues/6) |
-| F3 | The scenario *a tool that prints without end* failed once on the Mac: its last step found 2 recorded processes where it asks for 3 | closed in S12 | S11, below |
+| F3 | The scenario *a tool that prints without end* failed once on the Mac: its last step found 2 recorded processes where it asks for 3 | closed in S12 | S11, in [docs/archives/messages/2026-12.md](docs/archives/messages/2026-12.md) |
 | F4 | A unit test fails now and then when the test program is run by itself, not through cargo: `a_job_number_is_not_used_again_after_a_new_start` | open | S14, below |
 | F5 | On Linux the scenario *a terminal that reads slowly all the time* passes also without the repair it was written for | open | S15, below |
-| F6 | A job that could not be started can leave a mark that says the next job's output is incomplete | open | S15, below |
-| F7 | A log that cannot be written, together with a process a job left behind, can hold the job's report back | open | S15, below |
-| F8 | The reason in `output incomplete: … (…)` can be empty | open | S15, below |
-
-## S11 · 2026-12-24
-
-### F3 · A scenario that failed once on the Mac, in a count of its own step
-
-In the second of three runs of `make check` at the closeout of S11, on `main` at `d3d29d2`, one scenario failed:
-*a tool that prints without end* (`specs/truth/features/cli/lifecycle/ending-trellis.feature`, the step at line 27,
-`Then within 5 seconds nothing that trellis started is still running`). Its message: `too few processes were recorded`,
-with 2 process numbers.
-
-- **How often:** once. Not seen in about 35 earlier runs of the features on the Mac that day, nor in the run before and
-  the run after it. The unit test of finding F2 passed in all three runs.
-- **What the step does:** before it waits for the processes to be gone, it reads the process numbers the scenario
-  wrote down (the terminal's, each run's, and what a run left behind) and asks for at least 3. It reads them once.
-- **Reading, not proven:** the Given of the scenario lets the stand-in start `yes … &` and then write that process's
-  number into a file. The Given ends as soon as the screen shows the output. `yes` can be on the screen before the
-  shell has written the number, and the terminal may be closed in between. Then the file is missing when the Then
-  reads it: 2 numbers, not 3. That would be a fault of the step, which does not wait for what it counts, and not of
-  trellis.
-- **Reproduction:** none; `make check` three times gave it once.
-- **Not examined:** whether Linux can show it too. Nothing in the reading is special to macOS.
-- **Suggested:** the Given waits until the number is written. In a round: the steps belong to the tests of the
-  product. Named in the row of T3.
-- Status: `open`.
-- **Closed in S12** by round 003 ([pull request #7](https://github.com/gosharplite/trellis/pull/7)): the reading was proven —
-  with the number written half a second late the old step failed with the same message — and the Given now waits until
-  the number is written down. The reviewing session brought the same failure about on Linux: it was not special to
-  macOS.
+| F6 | A job that could not be started can leave a mark that says the next job's output is incomplete | closed in S16 | S15, below |
+| F7 | A log that cannot be written, together with a process a job left behind, can hold the job's report back | closed in S16 | S15, below |
+| F8 | The reason in `output incomplete: … (…)` can be empty | closed in S16 | S15, below |
+| F9 | The lines that end a turn are shown inside its reply | open | S16, below; [issue #14](https://github.com/gosharplite/trellis/issues/14) |
 
 ## S14 · 2026-12-24
 
@@ -104,6 +77,8 @@ removes the log; if the copying process only then comes to open it, the file is 
   to end before the error is returned; its pipe is at its end, so that is milliseconds. Removing the mark in
   `create_log` alone would leave a gap for a late copying process.
 - Status: `open`. The one to take first.
+- **Closed in S16** by round 007 ([pull request #15](https://github.com/gosharplite/trellis/pull/15)). The wrong report, only inferred above, was seen. A log that is gone leaves no mark, and a new
+  log starts without an old one: 0 marks after 1,200 failed starts, 7 and 8 before.
 
 ### F7 · A full log and a process left behind can hold a report back
 
@@ -115,6 +90,7 @@ the copying process does not end either. The report then comes only when that pr
   lifetime of a `sleep 25` left behind. Without forcing it, 40 of 40 such jobs were reported at once.
 - **Suggested, by the review:** let the waiting also end when the mark `<log>.incomplete` exists.
 - Status: `open`.
+- **Closed in S16** by round 007 ([pull request #15](https://github.com/gosharplite/trellis/pull/15)): lost output ends the waiting at once, and nothing is waited for longer than 10 seconds.
 
 ### F8 · The reason of an incomplete output can be empty
 
@@ -125,4 +101,19 @@ process limited to files of 0 bytes; a disk that is really full was not tried.
 - **Suggested, by the review:** leave the brackets out when the reason is empty. When not even an empty file can be
   created, nobody is told; passing on the exit status of the copying process would cover that when nothing was left
   behind.
+- Status: `open`.
+- **Closed in S16** by round 007 ([pull request #15](https://github.com/gosharplite/trellis/pull/15)): no empty brackets, and trellis is told of the loss directly, also when no mark can be made.
+
+## S16 · 2026-12-25
+
+### F9 · The end of a turn is shown inside its reply
+
+`tellme` writes its answer on standard output and the lines that end a turn on standard error. trellis reads the two with
+two threads and shows each line as it comes, so the ending can stand above the last lines of the answer. The operator saw
+it in ordinary use. No line is lost; the order is wrong.
+
+- **Measured** by another session, on the Mac, on `main` at `d1a55cf`, 111 turns of a stand-in: now and then with short
+  replies, in every run from 120 lines on; with 400 lines and more about 256 lines before the end of the reply.
+- **Not run again** by the session that parked it here. Round 007 changed nothing in this part.
+- **Reproduction, cause and what a round has to settle:** [issue #14](https://github.com/gosharplite/trellis/issues/14).
 - Status: `open`.

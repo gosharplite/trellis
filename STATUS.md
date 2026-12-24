@@ -1,8 +1,8 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S15) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-25 (S16) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
-> **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
+> **Today's summary**: [docs/archives/session-summary/2026-12-25.md](docs/archives/session-summary/2026-12-25.md)
 
 ## Focus
 
@@ -14,7 +14,8 @@ gives a turn its prompt on the standard input of `tellme` and is merged ([pull r
 what trellis does since round 001. Round 005 lets no line of a reply be lost, and trellis go on, while the terminal does
 not read or reads slowly ([pull request #11](https://github.com/gosharplite/trellis/pull/11)). Round 006 gives a job a pipe and a
 process of its own that copies it into the log, so that a job cannot wipe its log ([pull request #12](https://github.com/gosharplite/trellis/pull/12)).
-With these three, [issue #9](https://github.com/gosharplite/trellis/issues/9) is closed. Round 007 (T10) is running.
+With these three, [issue #9](https://github.com/gosharplite/trellis/issues/9) is closed. Round 007 makes a job's report say that
+output is missing when it is, only when it is, and in time ([pull request #15](https://github.com/gosharplite/trellis/pull/15)); with it [issue #13](https://github.com/gosharplite/trellis/issues/13) is closed. No round is running.
 
 Since S7 the Rust toolchain is on the Mac too, since S8 `uv`. Since round 002 every scenario passes on both
 machines; the two checks that failed now and then on the Mac (findings F2 and F3) were repaired in round 003.
@@ -26,8 +27,7 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T9 | Later rounds — what the reviews of rounds 004 and 005 left, none of it urgent; each is a finding in [MESSAGES.md](MESSAGES.md). On Linux the scenario of a slow terminal passes also without its repair (F5) · a unit test fails now and then when the test program is run by itself (F4). What the review of round 006 left, findings F6 to F8, was taken out as task T10 | OPEN |
-| T10 | Round 007 — a job's log that cannot be written: no report says that output is missing when none is (F6), none is held back (F7), and none keeps quiet about output that is missing (F8). [Issue #13](https://github.com/gosharplite/trellis/issues/13), taken out of T9. Done when its pull request to `main` is open with `make check` green on the Linux workstation and on the Mac, and the private-names scan has been run over the round's branch | 🔵 next |
+| T9 | Later rounds — each is a finding in [MESSAGES.md](MESSAGES.md). Seen by the operator in ordinary use, suggested first: the lines that end a turn are shown inside its reply (F9, [issue #14](https://github.com/gosharplite/trellis/issues/14)). From the reviews of rounds 004 and 005, not urgent: on Linux the scenario of a slow terminal passes also without its repair (F5) · a unit test fails now and then when the test program is run by itself (F4) | OPEN |
 
 ## Decisions Locked
 
@@ -61,7 +61,7 @@ One line per decision; the reasoning is in the plan or issue named.
 |:---|:---|:---|
 | Language toolchain | Rust stable — `rustc` 1.100.1, `cargo` 1.100.1, with `clippy` and `rustfmt` | measured — the Linux workstation (Ubuntu 24.04, x86_64), 2026-12-24 |
 | Toolchain on the Mac | Rust stable — `rustc` 1.100.1, `cargo` 1.100.1, with `clippy` and `rustfmt`; no shell profile edited, a session sources `~/.cargo/env` | measured — the Mac (macOS 27.2.1, arm64), 2026-12-24 |
-| Code gate on the Mac | `make check` passes since round 002, and 20 times in a row since round 003 repaired the two checks of findings F2 and F3: since round 006 37 unit tests, 88 scenarios, 298 steps; before round 002, 4 of the then 72 scenarios failed there ([the plan's record](docs/plans/2026-12-24-rust-toolchain-on-the-mac.md)) | measured — the Mac, 2026-12-24: after the merge of round 002, the 20 runs on the branch of round 003, 5 on that of round 004, twice 10 on that of round 005, and twice 5 on that of round 006 |
+| Code gate on the Mac | `make check` passes since round 002, and 20 times in a row since round 003 repaired the two checks of findings F2 and F3: since round 007 48 unit tests, 99 scenarios, 337 steps; before round 002, 4 of the then 72 scenarios failed there ([the plan's record](docs/plans/2026-12-24-rust-toolchain-on-the-mac.md)) | measured — the Mac, 2026-12-24: after the merge of round 002, the 20 runs on the branch of round 003, 5 on that of round 004, twice 10 on that of round 005, and twice 5 on that of round 006; 5 on that of round 007, 2026-12-25 |
 | `tellme` | runs a turn without its interactive interface and continues the workspace's history; the reply alone is on standard output | measured — two real runs, 2026-12-24; recorded in issue #216 |
 | Code gate | `make check`: format, `clippy`, unit tests, the features against the built program; about 30 s after the first build | measured — the Linux workstation, 2026-12-24 |
 | `modelith` | v0.4.1 | measured — the Linux workstation, 2026-12-24 |
@@ -85,16 +85,14 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S15 (2026-12-24).** Rounds 005 and 006 are merged (pull requests
-[#11](https://github.com/gosharplite/trellis/pull/11) and [#12](https://github.com/gosharplite/trellis/pull/12)), and with
-them [issue #9](https://github.com/gosharplite/trellis/issues/9) is closed: no issue is open. A terminal that does not
-read, or reads slowly, loses no line of a reply and does not stop trellis; a job writes into a pipe that a process of its
-own copies into the log, so it cannot wipe its log, and it still outlives a trellis that is killed — the operator's
-decision. What the two reviews left is task **T9**, five findings, none urgent. A session on the Mac still lacks the
-private-names pattern file; a round done on the Mac is scanned on the Linux workstation before its pull request is
-merged, as rounds 002 to 006 were. Three faults of these rounds could be seen on Linux only; a round done on the Mac
-needs the review there before it is believed. No task is active until the operator names the next one. The check that
-no task is active:
+**From S16 (2026-12-25).** Round 007 is merged ([pull request #15](https://github.com/gosharplite/trellis/pull/15)) and
+[issue #13](https://github.com/gosharplite/trellis/issues/13) is closed. A report says that output is missing when it is, only when
+it is, and why; the end of a job is told at most 10 seconds late, whatever became of its output. The rare cases that stay
+open are in `research.md` of the round, Decision 4 and *What is not known*. One issue is open:
+[#14](https://github.com/gosharplite/trellis/issues/14), finding F9, which a session on the Mac measured and the operator saw. It
+leads task **T9**, with F4 and F5. A session on the Linux workstation can run the gate on the Mac too, and did for this
+round; the private-names pattern file is on the Linux workstation only. No task is active until the operator names the
+next one. The check that no task is active:
 
 ```bash
 awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: nothing
