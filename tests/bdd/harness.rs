@@ -25,8 +25,8 @@ const HELPER: &str = "standin";
 
 /// The stand-ins are shell scripts, and two things they need are not the same in the shells of Linux and of macOS: a
 /// process in a session of its own, and the time in microseconds. The test program does both for them, as
-/// `$STANDIN_HELPER standin detach <program> [<argument>…]` and `$STANDIN_HELPER standin now`. Called in any other
-/// way it returns, and the features run.
+/// `$STANDIN_HELPER standin detach <program> [<argument>…]`, `$STANDIN_HELPER standin now` and
+/// `$STANDIN_HELPER standin empty-output`. Called in any other way it returns, and the features run.
 ///
 /// `detach` becomes the program instead of starting it, so that the process number its caller wrote down stays the
 /// right one. It can therefore not be used by a shell that has job control on (`set -m`): there it would lead its
@@ -51,6 +51,12 @@ pub fn helper() {
                 .expect("a time after 1970");
             println!("{}", now.as_micros());
             std::process::exit(0);
+        }
+        Some("empty-output") => {
+            // What `> /dev/stdout` does to a file on Linux, done the same way on every system: the file that is the
+            // standard output is cut to nothing. A pipe cannot be cut, and says so.
+            let cut = rustix::fs::ftruncate(std::io::stdout(), 0);
+            std::process::exit(i32::from(cut.is_err()));
         }
         other => panic!("the stand-ins' helper does not know {other:?}"),
     }

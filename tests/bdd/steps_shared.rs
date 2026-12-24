@@ -1,5 +1,6 @@
 //! The sentences of `specs/truth/features/cli/dsl.md`.
 
+use std::fs;
 use std::path::Path;
 use std::time::Duration;
 
@@ -122,6 +123,22 @@ async fn command_line_without(b: &mut Bench, text: String) {
     let line = b.command_line(run);
     assert!(line.contains("tellme"), "not the turn's process: {line:?}");
     assert!(!line.contains(&text), "the command line is {line:?}");
+}
+
+#[then(expr = "the output file of job {int} holds exactly these lines:")]
+async fn file_holds_exactly(b: &mut Bench, number: u32, step: &Step) {
+    let wanted: String = column(step)
+        .iter()
+        .map(|line| format!("{line}\n"))
+        .collect();
+    let file = b.workspace().join(format!(".trellis/jobs/{number}.log"));
+    let read = || String::from_utf8_lossy(&fs::read(&file).unwrap_or_default()).into_owned();
+    // What a job wrote last is still on its way into the file for a moment.
+    let end = std::time::Instant::now() + Duration::from_secs(5);
+    while read() != wanted && std::time::Instant::now() < end {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(read(), wanted);
 }
 
 #[then("turns run for these prompts, in this order:")]
