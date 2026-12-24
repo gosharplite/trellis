@@ -3,6 +3,8 @@ Project "trellis" {
   Note: '''
   What trellis keeps in the StateFolder, `<workspace>/.trellis/`: `state.json` holds the tables below,
   `jobs/<number>.log` the output of each job, `lock` marks the workspace as served.
+  `jobs/<number>.log.incomplete` is there when not all of a job's output could be written into its file; it holds the
+  reason, or nothing when not even that could be written. It goes away when a new job gets the number.
   There is one state per MainWorkspace.
   '''
 }
@@ -31,6 +33,7 @@ Table jobs {
   exit_code int [note: 'only when ended by itself']
   signal int [note: 'only when ended by a signal']
   trellis_killed boolean [note: 'only for cut_off: nobody ended the job, so it may still be running; left out when false']
+  incomplete text [note: 'why not all of its output is in its file, when trellis was told so while it ran; left out otherwise: then the file beside the output says it, or nobody knows of anything missing']
 
   Note: '''
   Life cycle: running -> ended, or running -> cut_off when its trellis ends.

@@ -15,19 +15,21 @@
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| {{TECHNICAL_RESEARCH_ACTION}} | `{{TECHNICAL_RESEARCH_TRUTH_SPEC}}` | {{TECHNICAL_RESEARCH_SUMMARY}} | {{TECHNICAL_RESEARCH_REASON}} |
+| MODIFY | `specs/truth/techstack.md` -> `Terminal program (cli)`, the row *Output of a job* | Why something could not be written goes to trellis on the standard error of the copying process; the mark beside the log is for a later trellis. | Decision 3 of `research.md`; FR-003, FR-005. |
+| MODIFY | `specs/truth/techstack.md` -> `Testing & Verification`, the row *Helper of the stand-ins* | The helper can also start a program under a limit on the size of files. | Decision 8. |
 
 ## /axb-api-plan
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| {{API_PLAN_ACTION}} | `{{API_PLAN_TRUTH_SPEC}}` | {{API_PLAN_SUMMARY}} | {{API_PLAN_REASON}} |
+| NOOP | `specs/truth/contracts/` -> (whole scope) | Not applicable this round: no API surface. | One terminal program; `/axb-api-plan` skipped by analysis decision. |
 
 ## /axb-data-plan
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| {{DATA_PLAN_ACTION}} | `{{DATA_PLAN_TRUTH_SPEC}}` | {{DATA_PLAN_SUMMARY}} | {{DATA_PLAN_REASON}} |
+| MODIFY | `specs/truth/data/data-model.dbml` -> `Table jobs`, the new field `incomplete` | What trellis was told about missing output is kept with the job. | FR-006; Decision 6 of `research.md`: a report can wait for the next start. A field more, left out when there is nothing to say: a state of an earlier trellis is read as before. |
+| MODIFY | `specs/truth/data/data-model.dbml` -> `Project "trellis"`, the note on the StateFolder | The file `jobs/<number>.log.incomplete` is named, with what it holds and when it goes away. | FR-001, FR-004. The file exists since round 006 and was missing in the note; that it goes away with a new job is new. |
 
 ## /axb-dsl-refine
 
