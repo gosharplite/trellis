@@ -12,6 +12,7 @@
 | Character width | `unicode-width` | Placing the cursor and cutting lines with wide characters |
 | Processes and signals | `rustix`, `signal-hook` | Sessions of their own for turns and jobs; ending them; noticing that the terminal closes |
 | Local connection | Unix domain socket (standard library) | `trellis bg` reaches the trellis that serves the turn |
+| Output of a job | A pipe; trellis started once more per job, as `trellis copy-output <log>`, in a session of its own, copies it into the log | A job cannot empty or cut its log; the copying outlives a trellis that is killed |
 | Agent program | `tellme`, found on `PATH`, unchanged; started as `tellme -r` with the prompt on its standard input, at most 1,048,576 bytes | Runs one turn |
 
 ### Data
@@ -31,7 +32,7 @@
 | Agent program in tests | A stand-in `tellme` script that takes exactly `tellme -r` and the prompt on standard input | Records each run and answers as the scenario says; any other call is recorded as refused |
 | Jobs in tests | A stand-in job script | A job the scenario controls |
 | Shell of the stand-ins | `bash`, the one the system brings: 3.2 on macOS, 5 on Linux | The stand-ins run on both without another tool |
-| Helper of the stand-ins | The test program `bdd` itself, called as `$STANDIN_HELPER standin …` | A process in a session of its own; the time in microseconds where the shell has none |
+| Helper of the stand-ins | The test program `bdd` itself, called as `$STANDIN_HELPER standin …` | A process in a session of its own; the time in microseconds where the shell has none; cutting its standard output to nothing |
 | Unit tests | `cargo test` | Claims that cannot be observed from outside |
 | Patience of a check | Seconds for what a process has to begin or to write down (10 s); a fraction of a second only for a silence that is itself the sign | A check is not red because a machine was busy |
 | Gate | `make check`: `rustfmt`, `clippy`, `cargo test` | Format, lint and tests in one command |
