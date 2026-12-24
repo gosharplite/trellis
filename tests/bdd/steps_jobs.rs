@@ -125,6 +125,21 @@ async fn killed_then_job_writes(b: &mut Bench, number: u32, first: String, secon
     b.job_is_gone(number).await;
 }
 
+#[given("the file of the program was replaced by a new one while the conversation is open")]
+async fn program_replaced(b: &mut Bench) {
+    let program = b.own_program();
+    fs::create_dir_all(program.parent().unwrap()).unwrap();
+    fs::copy(crate::harness::TRELLIS, &program).unwrap();
+    b.program = Some(program.clone());
+    b.ensure_conversation().await;
+    // As a program is installed: a new file is put beside the old one and renamed over it.
+    let new = program.with_extension("new");
+    fs::copy(crate::harness::TRELLIS, &new).unwrap();
+    fs::rename(&new, &program).unwrap();
+    b.hold_turn("check the pump").await;
+    b.arranged();
+}
+
 #[when(expr = "job {int} prints {int} lines and ends")]
 async fn job_prints_lines(b: &mut Bench, number: u32, count: u32) {
     b.job_does(

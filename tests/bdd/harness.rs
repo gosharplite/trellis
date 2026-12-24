@@ -140,7 +140,7 @@ pub struct Term {
 }
 
 impl Term {
-    fn open(env: &BTreeMap<String, String>, folder: &Path) -> Self {
+    fn open(program: &Path, env: &BTreeMap<String, String>, folder: &Path) -> Self {
         let size = PtySize {
             rows: ROWS,
             cols: COLS,
@@ -150,7 +150,7 @@ impl Term {
         let pair = native_pty_system()
             .openpty(size)
             .expect("a pseudo-terminal");
-        let mut command = CommandBuilder::new(TRELLIS);
+        let mut command = CommandBuilder::new(program);
         command.env_clear();
         command.env("TERM", "xterm-256color");
         command.cwd(folder);
@@ -390,6 +390,8 @@ pub struct Bench {
     pub held: Option<usize>,
     pub took: Duration,
     pub kept: Vec<u8>,
+    /// The file trellis is started from, when it is not the built one itself: a copy that a scenario can replace.
+    pub program: Option<PathBuf>,
     /// The text the scenario pasted, when it is too long to be written into a feature.
     pub pasted: String,
     commands: BTreeMap<usize, usize>,
@@ -455,6 +457,7 @@ impl Bench {
             held: None,
             took: Duration::ZERO,
             kept: Vec::new(),
+            program: None,
             pasted: String::new(),
             commands: BTreeMap::new(),
         }
@@ -497,7 +500,11 @@ impl Bench {
 
     pub fn start_trellis(&mut self) {
         let folder = self.root.path().to_path_buf();
-        self.terms.push(Term::open(&self.env, &folder));
+        let program = self
+            .program
+            .clone()
+            .unwrap_or_else(|| PathBuf::from(TRELLIS));
+        self.terms.push(Term::open(&program, &self.env, &folder));
         self.last = Some(Last::Terminal);
     }
 
@@ -834,6 +841,11 @@ impl Bench {
             }
         }
         pids
+    }
+
+    /// A place in the scenario's own folder for a copy of the built program.
+    pub fn own_program(&self) -> PathBuf {
+        self.root.path().join("installed/trellis")
     }
 
     /// Marks the end of the arrangement: later runs are "further turns".
