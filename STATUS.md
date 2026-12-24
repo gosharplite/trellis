@@ -1,6 +1,6 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S8) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S9) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
@@ -77,8 +77,9 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S8 (2026-12-24).** The Rust toolchain and `uv` are installed on the Mac (the two plans of 2026-12-24 in [docs/plans/](docs/plans/)).
-`make check` fails there in four scenarios, now named in **T3**; on the Linux workstation it was green at S6 and the
+**From S9 (2026-12-24).** The Rust toolchain and `uv` are installed on the Mac (the two plans of 2026-12-24 in [docs/plans/](docs/plans/)).
+`make check` fails there in four scenarios, named in **T3** and described in
+[issue #4](https://github.com/gosharplite/trellis/issues/4); on the Linux workstation it was green at S6 and the
 program has not changed since. A session on the Mac still lacks the private-names pattern file, so the closeout's scan for private names cannot run
 there: the commits of S7 and S8 were pushed without it, and a round done on the Mac is scanned on the Linux workstation
 before its pull request is merged. No task is active until the operator names the next one. The
