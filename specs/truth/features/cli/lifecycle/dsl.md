@@ -33,6 +33,7 @@ The end of trellis and the next start. Shared rows: [`../dsl.md`](../dsl.md).
 | --- | --- | --- | --- | --- |
 | `the terminal closes` | none | Not supported | none | `Invocation`: none; the terminal of trellis is closed. `Working state`: trellis is open. `Landing`: trellis is told by the system that its terminal is gone. `Captured outputs`: none. `No-check`: what ends. |
 | `the operator asks to leave` | none | Not supported | none | `Invocation`: Ctrl+D on an empty input line. `Working state`: trellis is open. `Landing`: none. `Captured outputs`: the screen, and the exit status when it has ended. `No-check`: whether it leaves. |
+| `trellis is told to end` | none | Not supported | `signal`: 15, to trellis alone. | `Invocation`: the signal. `Working state`: trellis runs. `Landing`: the signal is sent. `Captured outputs`: none. `No-check`: whether trellis has ended. |
 | `the operator starts a second trellis on the same workspace` | none | Not supported | none | `Invocation`: `trellis` with no arguments, in a second terminal, with the same `TELL_ME_HOME`. `Working state`: the workspace is served. `Landing`: none. `Captured outputs`: the second screen and the exit status. `No-check`: the refusal. |
 
 ## Then
@@ -43,6 +44,7 @@ The end of trellis and the next start. Shared rows: [`../dsl.md`](../dsl.md).
 | `the kept state lists job {number} as "{state}"` | `number`: integer; the job. `state`: string; a value of `job_state`. | Not supported | none | `Must-check`: `Filesystem State`: `state.json` lists the job with that state. |
 | `the kept state lists the prompt "{prompt}" as "{place}"` | `prompt`: string; what the operator sent. `place`: string; a value of `prompt_place`. | Not supported | none | `Must-check`: `Filesystem State`: when trellis has ended, `state.json` lists the prompt with that place. |
 | `trellis has ended with exit code {code}` | `code`: integer; the exit status. | Not supported | none | `Must-check`: `Exit Code`: `{code}`. `Stdout`: the terminal is back in its ordinary mode, with the cursor on a line of its own. |
+| `trellis ends within {seconds} seconds` | `seconds`: integer; the limit. | Not supported | none | `Must-check`: `Exit Code`: trellis has ended within `{seconds}` seconds, with whatever status. `No-check`: the terminal afterwards: nobody reads it. |
 | `trellis is still open` | none | Not supported | none | `Must-check`: `Stdout`: the status line is shown. `Should Not Happen`: the process has ended. |
 | `job {number} has not been started again` | `number`: integer; the job. | Not supported | none | `Must-check`: `Filesystem State`: the job's command has recorded one start only. `Should Not Happen`: the kept state lists a job as running. |
 | `the kept state is unchanged` | none | Not supported | none | `Must-check`: `Filesystem State`: `state.json` holds the same bytes as before the start. |

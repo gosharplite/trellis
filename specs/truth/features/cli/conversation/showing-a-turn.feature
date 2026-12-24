@@ -43,3 +43,15 @@ Feature: Showing a turn
       Given the turn for "start the helper" will leave a process behind that keeps its output open
       When the operator sends the prompt "start the helper"
       Then the turn ends although the process is still there
+
+  Rule: a reply is shown whole, also when the terminal does not read for a while
+
+    Example: a terminal that reads nothing for two seconds
+      Given the reply to "list everything" will have 600 lines
+      When the operator sends the prompt "list everything" to a terminal that does not read for 2 seconds
+      Then the screen shows all 600 lines of the reply, in their order
+
+    Example: a terminal that reads slowly all the time
+      Given the reply to "list everything" will have 600 lines
+      When the operator sends the prompt "list everything" to a terminal that reads 6000 bytes a second
+      Then the screen shows all 600 lines of the reply, in their order

@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | Language | Rust (stable, edition 2024) | The product and its tests |
 | Terminal | `crossterm` | Raw mode, keys, paste, cursor movement, clearing lines |
+| Writing to the terminal | A thread of its own (standard library), fed in order by the loop | The loop never waits for a terminal that does not read; a line of a turn counts as shown when the terminal has taken it |
 | Character width | `unicode-width` | Placing the cursor and cutting lines with wide characters |
 | Processes and signals | `rustix`, `signal-hook` | Sessions of their own for turns and jobs; ending them; noticing that the terminal closes |
 | Local connection | Unix domain socket (standard library) | `trellis bg` reaches the trellis that serves the turn |

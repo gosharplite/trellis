@@ -239,6 +239,84 @@ async fn sequences_without_effect(b: &mut Bench) {
     );
 }
 
+/// A line of a long reply, long enough that a few hundred of them are more than a terminal keeps unread.
+fn reply_line(n: usize) -> String {
+    format!(
+        "reply line {n:05} - what a terminal has to take in, also after it has not read for a while -"
+    )
+}
+
+#[given(expr = "the reply to {string} will have {int} lines")]
+async fn long_reply(b: &mut Bench, _prompt: String, lines: usize) {
+    b.ensure_conversation().await;
+    let line = reply_line(0).replace("00000", "%05d");
+    b.next_run_does(&format!(
+        "i=1; while [ $i -le {lines} ]; do printf '{line}\\n' $i; i=$((i + 1)); done; exit 0"
+    ));
+    b.arranged();
+}
+
+#[when(
+    expr = "the operator sends the prompt {string} to a terminal that does not read for {int} seconds"
+)]
+async fn sends_to_deaf(b: &mut Bench, prompt: String, seconds: u64) {
+    b.term().type_keys(&prompt);
+    b.input_holds(&prompt).await;
+    b.term().reads(false);
+    b.term().type_keys("\r");
+    tokio::time::sleep(Duration::from_secs(seconds)).await;
+    b.term().reads(true);
+}
+
+#[when(
+    expr = "the operator sends the prompt {string} to a terminal that reads {int} bytes a second"
+)]
+async fn sends_to_slow(b: &mut Bench, prompt: String, pace: usize) {
+    b.term().type_keys(&prompt);
+    b.input_holds(&prompt).await;
+    b.term().reads_at(pace);
+    b.term().type_keys("\r");
+}
+
+#[then(expr = "the screen shows all {int} lines of the reply, in their order")]
+async fn all_lines_shown(b: &mut Bench, lines: usize) {
+    b.run_ends(b.before + 1).await;
+    // The terminal has a lot to catch up with, and may be slow. The screen is judged when it has come to rest: the
+    // status line says `ready`, and nothing on it has changed for a second and a half. A minute is the most that is
+    // waited for that; a `ready` alone is not enough, there was one before the prompt.
+    let term = b.term();
+    let end = std::time::Instant::now() + Duration::from_secs(60);
+    let (mut before, mut since) = (String::new(), std::time::Instant::now());
+    while std::time::Instant::now() < end {
+        let now = term.text();
+        if now != before {
+            (before, since) = (now, std::time::Instant::now());
+        } else if since.elapsed() > Duration::from_millis(1500)
+            && term.status_line().contains("ready")
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let text = b.term().text();
+    let shown: Vec<&str> = text
+        .lines()
+        .filter(|l| l.starts_with("reply line "))
+        .collect();
+    let wanted: Vec<String> = (1..=lines).map(reply_line).collect();
+    let first_wrong = shown
+        .iter()
+        .zip(&wanted)
+        .position(|(a, b)| a.trim_end() != b)
+        .unwrap_or(shown.len().min(wanted.len()));
+    assert!(
+        shown.len() == lines && first_wrong == lines,
+        "{} of {lines} lines are on the screen; the first that is missing or wrong is line {}",
+        shown.len(),
+        first_wrong + 1
+    );
+}
+
 #[then("the turn ends although the process is still there")]
 async fn turn_ends_without_the_process(b: &mut Bench) {
     let run = b.before + 1;

@@ -3,11 +3,14 @@
 use std::ffi::OsString;
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, channel, sync_channel};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::mpsc::{
+    Receiver, RecvTimeoutError, Sender, SyncSender, TrySendError, channel, sync_channel,
+};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -22,8 +25,9 @@ use crate::bg::Request;
 /// After a turn has ended its output is read on until nothing has come for this long ...
 const LAST_OUTPUT: Duration = Duration::from_millis(500);
 
-/// ... but no longer than this: a process the turn left behind may go on writing.
-const LAST_OUTPUT_LIMIT: Duration = Duration::from_secs(5);
+/// ... but no longer than this: a process the turn left behind may go on writing. The unit tests wait for this limit
+/// more than once and have a shorter one; the scenarios run the program with the real one.
+const LAST_OUTPUT_LIMIT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 5 });
 
 /// The most `tellme` reads of a prompt on its standard input, in bytes. What comes after is dropped by it without a
 /// word, so a longer prompt is never given to it.
@@ -121,34 +125,69 @@ pub fn start_turn(
         let _ = input.write_all(text.as_bytes());
     });
     let (open, closed) = channel::<()>();
-    let lines = Arc::new(AtomicUsize::new(0));
+    let reading = Arc::new(Reading::default());
     let (room, shown) = sync_channel(WAITING_LINES);
     let reply = group.child.stdout.take().expect("a pipe");
     let progress = group.child.stderr.take().expect("a pipe");
+    let pipes = [Pipe::of(&reply), Pipe::of(&progress)];
     read_lines(
         reply,
         events.clone(),
-        (open.clone(), lines.clone(), room.clone()),
+        (
+            open.clone(),
+            reading.clone(),
+            room.clone(),
+            pipes[0].clone(),
+        ),
         move |line| Event::Reply { turn: id, line },
     );
     read_lines(
         progress,
         events.clone(),
-        (open, lines.clone(), room),
+        (open, reading.clone(), room, pipes[1].clone()),
         move |line| Event::Progress { turn: id, line },
     );
     let (pid, events) = (group.pid(), events.clone());
     thread::spawn(move || {
         watch(pid);
-        let end = Instant::now() + LAST_OUTPUT_LIMIT;
-        let mut seen = lines.load(Ordering::SeqCst);
+        // What the turn itself wrote is known now: what its readers have taken out of the two pipes, and what the
+        // pipes still hold. All of that is shown, however long it takes. The limit is for what comes after it, from
+        // a process the turn left behind. (Measured in this order a byte can be counted twice, never missed; too much
+        // is put right by the silence below.)
+        let owed = pipes.each_ref().map(|pipe| pipe.waiting() + pipe.taken());
+        let own_output_through = || {
+            pipes
+                .iter()
+                .zip(&owed)
+                .all(|(pipe, owed)| pipe.passed() >= *owed)
+        };
+        let mut end = None;
+        let mut seen = reading.lines.load(Ordering::SeqCst);
         // Nothing is ever sent: the channel closes when both readers have reached the end.
         while closed.recv_timeout(LAST_OUTPUT) == Err(RecvTimeoutError::Timeout) {
-            let now = lines.load(Ordering::SeqCst);
-            if now == seen || Instant::now() > end {
+            // In this order: a reader raises `lines` before it stops being held back, so a reader that has just got
+            // room is seen by one of the two.
+            let held_back = reading.held_back.load(Ordering::SeqCst) > 0;
+            let now = reading.lines.load(Ordering::SeqCst);
+            // No line was passed on, and no reader has one that waits for room: silence. Whoever still holds the
+            // pipes open writes nothing.
+            let moved = now != seen;
+            if !moved && !held_back {
                 break;
             }
             seen = now;
+            if !own_output_through() {
+                continue;
+            }
+            // From here on it is somebody else's output, and the limit is for that. A reader that is held back while
+            // no line is passed on has lines and a screen that takes none: that time is the screen's and is not
+            // counted.
+            let limit = end.get_or_insert_with(|| Instant::now() + LAST_OUTPUT_LIMIT);
+            if !moved {
+                *limit += LAST_OUTPUT;
+            } else if Instant::now() > *limit {
+                break;
+            }
         }
         let _ = events.send(Event::TurnEnded { turn: id });
     });
@@ -222,14 +261,77 @@ pub fn command_line(words: &[OsString]) -> String {
     quoted.collect::<Vec<_>>().join(" ")
 }
 
+/// What the readers of a turn tell the thread that decides when the turn's output is over.
+#[derive(Default)]
+struct Reading {
+    /// Lines passed on, by both readers.
+    lines: AtomicUsize,
+    /// Readers that stand still because all places for waiting lines are taken: they have output, and nowhere to put
+    /// it.
+    held_back: AtomicUsize,
+}
+
+/// One of the two pipes of a turn, counted in bytes.
+struct Pipe {
+    /// A second handle to the reading end, to ask how much the pipe holds.
+    end: Option<OwnedFd>,
+    /// Taken out of the pipe by its reader.
+    taken: AtomicU64,
+    /// Passed on as lines.
+    passed: AtomicU64,
+}
+
+impl Pipe {
+    fn of(end: &impl AsFd) -> Arc<Self> {
+        Arc::new(Pipe {
+            end: end.as_fd().try_clone_to_owned().ok(),
+            taken: AtomicU64::new(0),
+            passed: AtomicU64::new(0),
+        })
+    }
+
+    /// How much is in the pipe and not yet taken. Unknown counts as nothing.
+    fn waiting(&self) -> u64 {
+        self.end
+            .as_ref()
+            .and_then(|end| rustix::io::ioctl_fionread(end).ok())
+            .unwrap_or(0)
+    }
+
+    fn taken(&self) -> u64 {
+        self.taken.load(Ordering::SeqCst)
+    }
+
+    fn passed(&self) -> u64 {
+        self.passed.load(Ordering::SeqCst)
+    }
+}
+
+/// Counts what is read out of a pipe.
+struct Counted<R> {
+    from: R,
+    pipe: Arc<Pipe>,
+}
+
+impl<R: Read> Read for Counted<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let read = self.from.read(buffer)?;
+        self.pipe.taken.fetch_add(read as u64, Ordering::SeqCst);
+        Ok(read)
+    }
+}
+
 fn read_lines(
     from: impl Read + Send + 'static,
     events: Sender<Event>,
-    (open, lines, room): (Sender<()>, Arc<AtomicUsize>, SyncSender<()>),
+    (open, reading, room, pipe): (Sender<()>, Arc<Reading>, SyncSender<()>, Arc<Pipe>),
     event: impl Fn(String) -> Event + Send + 'static,
 ) {
     thread::spawn(move || {
-        let mut from = BufReader::new(from);
+        let mut from = BufReader::new(Counted {
+            from,
+            pipe: pipe.clone(),
+        });
         let mut line = Vec::new();
         while (&mut from)
             .take(LONGEST_LINE)
@@ -237,15 +339,34 @@ fn read_lines(
             .is_ok_and(|read| read > 0)
         {
             // Without a turn that wants them, lines are read and dropped, so that their writer does not get stuck.
-            if room.send(()).is_ok() {
+            let (wanted, held_back) = wait_for_room(&room, &reading.held_back);
+            if wanted {
                 let text = String::from_utf8_lossy(&line);
                 let _ = events.send(event(text.trim_end_matches(['\n', '\r']).to_string()));
             }
-            lines.fetch_add(1, Ordering::SeqCst);
+            pipe.passed.fetch_add(line.len() as u64, Ordering::SeqCst);
+            reading.lines.fetch_add(1, Ordering::SeqCst);
+            // Only now: whoever looks sees either a reader that is held back or a line that was passed on.
+            if held_back {
+                reading.held_back.fetch_sub(1, Ordering::SeqCst);
+            }
             line.clear();
         }
         drop(open);
     });
+}
+
+/// Takes a place among the lines that wait to be shown, waiting for one when all are taken. Says whether a turn still
+/// wants the line, and whether it had to wait: then `held_back` was raised and is still to be lowered by the caller.
+fn wait_for_room(room: &SyncSender<()>, held_back: &AtomicUsize) -> (bool, bool) {
+    match room.try_send(()) {
+        Ok(()) => (true, false),
+        Err(TrySendError::Disconnected(())) => (false, false),
+        Err(TrySendError::Full(())) => {
+            held_back.fetch_add(1, Ordering::SeqCst);
+            (room.send(()).is_ok(), true)
+        }
+    }
 }
 
 fn exists(group: Pid) -> bool {
@@ -541,6 +662,98 @@ mod tests {
         let ended = |event| matches!(event, Event::TurnEnded { .. });
         assert!(events.iter().any(ended), "the turn did not end");
         assert_eq!(group.collect().code(), Some(7));
+    }
+
+    #[test]
+    fn what_a_turn_left_behind_cannot_keep_it_open_by_writing_on() {
+        // The turn's own process ends at once; what it started writes without end, faster than its lines are taken
+        // here. So a reader is held back nearly all the time - and still the lines move, and the turn has to end by
+        // the limit: being held back keeps a turn open only while no line is taken at all.
+        let (sender, events) = channel();
+        let path = [stand_in("leaves-a-writer")];
+        let began = Instant::now();
+        let (group, shown) = start_turn(1, "x", &path, &sender).unwrap();
+        let mut ended = false;
+        while began.elapsed() < LAST_OUTPUT_LIMIT + Duration::from_secs(5) {
+            match events.recv_timeout(Duration::from_secs(1)) {
+                Ok(Event::TurnEnded { .. }) => {
+                    ended = true;
+                    break;
+                }
+                Ok(_) => {
+                    thread::sleep(Duration::from_millis(2));
+                    let _ = shown.try_recv();
+                }
+                Err(_) => {}
+            }
+        }
+        assert!(ended, "the turn was kept open by what it left behind");
+        assert!(began.elapsed() >= LAST_OUTPUT_LIMIT);
+        let mut left = Leftovers::default();
+        let mut group = group;
+        group.collect();
+        left.note(&group);
+        end(Vec::new(), &mut left, Duration::from_secs(2));
+    }
+
+    #[test]
+    fn a_turn_whose_lines_nobody_takes_is_not_ended_with_lines_unread() {
+        // 600 short lines and the end of the process: more than may wait, and nobody takes one for two seconds - four
+        // times the silence that ends a turn. Then they are taken, and every one has to come before the end.
+        let (sender, events) = channel();
+        let path = [stand_in("writes-600-lines")];
+        let (group, shown) = start_turn(1, "x", &path, &sender).unwrap();
+        thread::sleep(Duration::from_secs(2));
+        let mut lines = 0;
+        loop {
+            match events.recv_timeout(Duration::from_secs(10)) {
+                Ok(Event::TurnEnded { .. }) => break,
+                Ok(_) => {
+                    lines += 1;
+                    let _ = shown.try_recv();
+                }
+                Err(_) => panic!("the turn did not end"),
+            }
+        }
+        assert_eq!(lines, 600);
+        end(
+            vec![group],
+            &mut Leftovers::default(),
+            Duration::from_secs(2),
+        );
+    }
+
+    #[test]
+    fn a_turn_whose_lines_are_taken_slowly_is_not_ended_before_its_last_line() {
+        // 600 lines and the end of the process at once; then a line is taken every 5 ms. When the limit for what a
+        // turn left behind has passed, fewer than 500 of them have been taken or wait - but these lines are the turn's
+        // own, and every one has to come.
+        let (sender, events) = channel();
+        let path = [stand_in("writes-600-lines")];
+        let began = Instant::now();
+        let (group, shown) = start_turn(1, "x", &path, &sender).unwrap();
+        let mut lines = 0;
+        loop {
+            match events.recv_timeout(Duration::from_secs(10)) {
+                Ok(Event::TurnEnded { .. }) => break,
+                Ok(_) => {
+                    lines += 1;
+                    thread::sleep(Duration::from_millis(5));
+                    let _ = shown.try_recv();
+                }
+                Err(_) => panic!("the turn did not end"),
+            }
+        }
+        assert_eq!(lines, 600);
+        assert!(
+            began.elapsed() > LAST_OUTPUT_LIMIT,
+            "taken too fast to say anything"
+        );
+        end(
+            vec![group],
+            &mut Leftovers::default(),
+            Duration::from_secs(2),
+        );
     }
 
     #[test]

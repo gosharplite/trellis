@@ -42,3 +42,10 @@ Feature: Starting a job
       When somebody puts a command in the background with trellis
       Then the command is refused with a line that names "no trellis"
       And the command has not run
+
+  Rule: the background command is answered also when the terminal does not read
+
+    Example: a terminal that reads nothing
+      Given a turn is running whose progress the terminal does not read
+      When the agent puts a long command in the background
+      Then the agent gets the number 1 within 1 second, while the job is still running

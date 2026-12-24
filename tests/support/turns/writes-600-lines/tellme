@@ -1,0 +1,7 @@
+#!/bin/sh
+# A `tellme` for the unit tests of `src/process.rs`: writes 600 short lines and ends.
+i=1
+while [ $i -le 600 ]; do
+    echo "line $i"
+    i=$((i + 1))
+done

@@ -46,9 +46,10 @@ comes again after your next answered prompt; one whose turn was cut off is shown
 
 **Limits.** Turns and jobs have no terminal: a command that asks for a password there fails, and says so in its report.
 A process that has moved into a session of its own and lost its parent is not ended with trellis. When trellis itself is
-killed, turns and jobs may go on running; the next start says so. No key interrupts a running turn. Making the window
-narrower can leave an old status line in the scrollback. `tellme` has no security layer: whoever can start a job here
-can cause a turn.
+killed, turns and jobs may go on running; the next start says so. No key interrupts a running turn. A terminal that
+does not read for a while, or reads slowly, holds a turn's output back and loses none of it; trellis goes on with
+everything else meanwhile. Making the window narrower can leave an old status line in the scrollback. `tellme` has no
+security layer: whoever can start a job here can cause a turn.
 
 **Development.** Unit tests run one at a time ([.cargo/config.toml](.cargo/config.toml) says why). `make check` is the gate: format, lints, unit tests, and the features of `specs/truth/features/` against
 the built program in a pseudo-terminal, with a stand-in for `tellme` and no network. The stand-ins are `bash` scripts and

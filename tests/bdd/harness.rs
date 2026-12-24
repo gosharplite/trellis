@@ -8,7 +8,7 @@ use std::os::fd::BorrowedFd;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -125,6 +125,10 @@ pub struct Term {
     keys: Option<File>,
     child: Box<dyn Child + Send + Sync>,
     stop: Arc<AtomicBool>,
+    /// While this is set nobody reads what trellis writes, as when a terminal is busy with something else.
+    deaf: Arc<AtomicBool>,
+    /// How many bytes a second are read of what trellis writes; 0 for as fast as they come.
+    pace: Arc<AtomicUsize>,
     reader: Option<JoinHandle<()>>,
     pub pid: i32,
 }
@@ -152,20 +156,28 @@ impl Term {
         let emulator = Arc::new(Mutex::new(vt100::Parser::new_with_callbacks(
             NonZero::new(ROWS).unwrap(),
             NonZero::new(COLS).unwrap(),
-            2000,
+            // Room for a long reply: every line of it is looked for.
+            12000,
             Effects::default(),
         )));
         let stop = Arc::new(AtomicBool::new(false));
+        let deaf = Arc::new(AtomicBool::new(false));
+        let pace = Arc::new(AtomicUsize::new(0));
         let mut from = pair
             .master
             .try_clone_reader()
             .expect("the terminal's output");
         let fd = pair.master.as_raw_fd().expect("a file descriptor");
-        let (screen, stopped) = (emulator.clone(), stop.clone());
+        let (screen, stopped, unread) = (emulator.clone(), stop.clone(), deaf.clone());
+        let slow = pace.clone();
         // The thread looks before it reads, so that closing the terminal really closes the last handle to it.
         let reader = std::thread::spawn(move || {
             let mut buffer = [0u8; 8192];
             while !stopped.load(Ordering::SeqCst) {
+                if unread.load(Ordering::SeqCst) {
+                    std::thread::sleep(Duration::from_millis(10));
+                    continue;
+                }
                 // SAFETY: `close` joins this thread before it drops the master that owns `fd`.
                 let fd = unsafe { BorrowedFd::borrow_raw(fd) };
                 let mut poll = [rustix::event::PollFd::new(
@@ -179,9 +191,17 @@ impl Term {
                 if rustix::event::poll(&mut poll, Some(&pause)).unwrap_or(0) == 0 {
                     continue;
                 }
-                match from.read(&mut buffer) {
+                // A slow terminal takes a fiftieth of its second's share, and then rests for a fiftieth of a second.
+                let share = match slow.load(Ordering::SeqCst) {
+                    0 => buffer.len(),
+                    pace => (pace / 50).clamp(1, buffer.len()),
+                };
+                match from.read(&mut buffer[..share]) {
                     Ok(0) | Err(_) => break,
                     Ok(n) => screen.lock().unwrap().process(&buffer[..n]),
+                }
+                if share < buffer.len() {
+                    std::thread::sleep(Duration::from_millis(20));
                 }
             }
         });
@@ -197,6 +217,8 @@ impl Term {
             keys: Some(File::from(keys)),
             child,
             stop,
+            deaf,
+            pace,
             reader: Some(reader),
             pid,
         }
@@ -206,6 +228,18 @@ impl Term {
         let to = self.keys.as_mut().expect("the terminal is open");
         to.write_all(keys.as_bytes()).expect("typing");
         to.flush().expect("typing");
+    }
+
+    /// Stops, or goes on, reading what trellis writes. What it writes meanwhile waits in the terminal, as far as there
+    /// is room, and then trellis has to wait.
+    pub fn reads(&self, reading: bool) {
+        self.deaf.store(!reading, Ordering::SeqCst);
+    }
+
+    /// Reads no more than so many bytes a second of what trellis writes, as over a slow connection; 0 for as fast as
+    /// they come.
+    pub fn reads_at(&self, bytes_a_second: usize) {
+        self.pace.store(bytes_a_second, Ordering::SeqCst);
     }
 
     /// Closes the terminal as a closed window does: the last handle goes away.
