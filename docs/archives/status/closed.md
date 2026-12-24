@@ -13,3 +13,9 @@ Rows moved verbatim from the queue of [STATUS.md](../../../STATUS.md) at a close
 | Task | What | Status |
 |:---|:---|:---|
 | T2 | Round 001 — the conversation screen plus one background job that reports (the first slice of `gosharplite/tellme` issue #216); scope, acceptance criteria and open questions in [issue #1](https://github.com/gosharplite/trellis/issues/1). Done when its pull request to `main` is open with `make check` green: [pull request #2](https://github.com/gosharplite/trellis/pull/2) | DONE |
+
+## Moved in S10 · 2026-12-24
+
+| Task | What | Status |
+|:---|:---|:---|
+| T4 | Round 002 — `make check` passes on macOS: the four scenarios that fail there, taken out of T3; scope and findings in [issue #4](https://github.com/gosharplite/trellis/issues/4). Done when its pull request to `main` is open with `make check` green on the Mac; before the merge the gate and the private-names scan are run on the Linux workstation, over the round's branch | DONE |

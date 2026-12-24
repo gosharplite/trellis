@@ -1,16 +1,17 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S9) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S10) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
 ## Focus
 
 Round 001 built the first slice of trellis, the conversation screen and background jobs that report, and is merged. Its
-choices are [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Accepted*). Round 002 (T4) is running.
+choices are [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Accepted*). Round 002 made the gate pass on
+macOS and is merged ([pull request #5](https://github.com/gosharplite/trellis/pull/5)); it changed no behaviour of trellis. No round is running.
 
-Since S7 the Rust toolchain is on the Mac too, since S8 `uv`. `make check` is green on the Linux workstation and red on macOS, in four
-scenarios that are part of task T3.
+Since S7 the Rust toolchain is on the Mac too, since S8 `uv`. Since round 002 every scenario passes on both
+machines; on the Mac one unit test fails in bursts (finding F2).
 
 ## Queue
 
@@ -19,8 +20,7 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T3 | A later round — what the [first](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6491594608) and the [second review](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6492288418) of round 001 left. First review, by its item numbers: give the prompt to `tellme` on standard input, suggested first (4) · a job can wipe its own log (3) · a terminal that stops reading loses text and blocks trellis (6) · end what a killed trellis left running (5) · `ESC b` and `ESC f` type a letter, an unreadable log is reported as `output: none`, an ignored `SIGHUP` hides the end of the terminal (8). Second review: a limit for a report whose turn always fails (3); from [its addition](https://github.com/gosharplite/trellis/pull/2#issuecomment-8023962376), a prompt answered just before the closing can look cut off (2), and saving before showing needs a reliable test (4). Seen at the closeout of S5: a trellis ended by `SIGKILL` leaves its socket folder `trellis-*` in the temporary directory, and nothing removes it later (after `SIGHUP` it is gone). The four scenarios that fail on macOS are task T4 | OPEN |
-| T4 | Round 002 — `make check` passes on macOS: the four scenarios that fail there, taken out of T3; scope and findings in [issue #4](https://github.com/gosharplite/trellis/issues/4). Done when its pull request to `main` is open with `make check` green on the Mac; before the merge the gate and the private-names scan are run on the Linux workstation, over the round's branch | 🔵 next |
+| T3 | A later round — what the [first](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6491594608) and the [second review](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6492288418) of round 001 left. First review, by its item numbers: give the prompt to `tellme` on standard input, suggested first (4) · a job can wipe its own log (3) · a terminal that stops reading loses text and blocks trellis (6) · end what a killed trellis left running (5) · `ESC b` and `ESC f` type a letter, an unreadable log is reported as `output: none`, an ignored `SIGHUP` hides the end of the terminal (8). Second review: a limit for a report whose turn always fails (3); from [its addition](https://github.com/gosharplite/trellis/pull/2#issuecomment-8023962376), a prompt answered just before the closing can look cut off (2), and saving before showing needs a reliable test (4). Seen at the closeout of S5: a trellis ended by `SIGKILL` leaves its socket folder `trellis-*` in the temporary directory, and nothing removes it later (after `SIGHUP` it is gone). The four scenarios that failed on macOS were task T4, round 002, closed in S10. Seen in S10: a unit test of round 001 fails in bursts on the Mac, 7 of 13 runs of the gate (finding F2 in [MESSAGES.md](MESSAGES.md)) | OPEN |
 
 ## Decisions Locked
 
@@ -54,7 +54,7 @@ One line per decision; the reasoning is in the plan or issue named.
 |:---|:---|:---|
 | Language toolchain | Rust stable — `rustc` 1.100.1, `cargo` 1.100.1, with `clippy` and `rustfmt` | measured — the Linux workstation (Ubuntu 24.04, x86_64), 2026-12-24 |
 | Toolchain on the Mac | Rust stable — `rustc` 1.100.1, `cargo` 1.100.1, with `clippy` and `rustfmt`; no shell profile edited, a session sources `~/.cargo/env` | measured — the Mac (macOS 27.2.1, arm64), 2026-12-24 |
-| Code gate on the Mac | `make check` passes since round 002: 25 unit tests, 72 scenarios, 247 steps; before it, 4 of the 72 scenarios failed there ([the plan's record](docs/plans/2026-12-24-rust-toolchain-on-the-mac.md)) | measured — the Mac, 2026-12-24, on the round's branch |
+| Code gate on the Mac | `make check` passes since round 002, when finding F2 does not strike: 25 unit tests, 72 scenarios, 247 steps; before it, 4 of the 72 scenarios failed there ([the plan's record](docs/plans/2026-12-24-rust-toolchain-on-the-mac.md)) | measured — the Mac, 2026-12-24, after the merge of round 002 |
 | `tellme` | runs a turn without its interactive interface and continues the workspace's history; the reply alone is on standard output | measured — two real runs, 2026-12-24; recorded in issue #216 |
 | Code gate | `make check`: format, `clippy`, unit tests, the features against the built program; about 30 s after the first build | measured — the Linux workstation, 2026-12-24 |
 | `modelith` | v0.4.1 | measured — the Linux workstation, 2026-12-24 |
@@ -78,14 +78,13 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S9 (2026-12-24).** The Rust toolchain and `uv` are installed on the Mac (the two plans of 2026-12-24 in [docs/plans/](docs/plans/)).
-`make check` fails there in four scenarios, named in **T3** and described in
-[issue #4](https://github.com/gosharplite/trellis/issues/4); on the Linux workstation it was green at S6 and the
-program has not changed since. A session on the Mac still lacks the private-names pattern file, so the closeout's scan for private names cannot run
-there: the commits of S7 and S8 were pushed without it, and a round done on the Mac is scanned on the Linux workstation
-before its pull request is merged. No task is active until the operator names the next one. The
-operator was advised to repair the four scenarios in a round of its own, in a new session on the Mac, with `make check`
-run on both machines before its pull request. The check that no task is active:
+**From S10 (2026-12-24).** Round 002 is merged ([pull request #5](https://github.com/gosharplite/trellis/pull/5)) and
+issue #4 is closed: `make check` passes on the Mac and on the Linux workstation, 72 of 72 scenarios. Both machines have
+the Rust toolchain and `uv`. A session on the Mac still lacks the private-names pattern file, so the closeout's scan
+for private names cannot run there; a round done on the Mac is scanned on the Linux workstation before its pull request
+is merged, as round 002 was. One unit test of round 001 fails in bursts on the Mac and is parked as finding F2: a red gate there that shows only
+that test is run again before it is believed. No task is active until
+the operator names the next one; the one that waits is **T3**. The check that no task is active:
 
 ```bash
 awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: nothing

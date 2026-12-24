@@ -15,6 +15,7 @@ found by following it). Append-only; the public-records rule of [README.md](READ
 | # | Finding | Status | Body |
 |:---|:---|:---|:---|
 | F1 | SOP feedback — host profile files keyed by host name cannot be kept in a public repository | open | S1, below |
+| F2 | A unit test of round 001 fails in bursts on the Mac — 7 of 13 runs of the gate on `main`: `a_turn_that_writes_without_end_waits_for_the_screen` | open | S10, below |
 
 ## S1 · 2026-12-24
 
@@ -33,3 +34,26 @@ the step as written would publish host names.
 - **Suggested wording for the SOP:** a note that a public repository may attribute measurements to a role name it
   defines in its `README.md` ("the Linux workstation") in place of a hostname pattern.
 - Status: `open` — for the SOP's maintainer to collect.
+
+## S10 · 2026-12-24
+
+### F2 · A unit test that fails in bursts on the Mac
+
+`process::tests::a_turn_that_writes_without_end_waits_for_the_screen` (`src/process.rs`) fails now and then on the Mac
+since the merge of round 002: it counts 0 lines of a started turn where it expects 256. Always this test, always 0.
+
+- **How often, on `main` on the Mac, 2026-12-24:** of 13 runs of the whole gate (`make check`), 7 were red and 6 green.
+  The red ones came in bursts: the first run after the pull; one run during the closeout; then 5 of 6 runs one after
+  another; then 3 green runs in a row. In between, the unit tests run without the rest of the gate passed every time:
+  the test alone 50 times, all unit tests 16 times, `cargo test --locked` 4 times, `make test` 4 times, and three other
+  orders of the gate's parts 4 times each.
+- **Before the merge** the gate passed on the round's branch in every run of the day, about twelve.
+- **Reading, not proven:** the test waits at most 300 ms for the first line of a turn it has just started. Measured
+  outside the test on a quiet Mac, a script written a moment before gives its first line after about 30 ms. Something
+  on the machine makes a start slow for a while; what, is not found. The load was about 8 at the first failure and
+  about 2.5 during the burst.
+- **Not from round 002:** that round changed no file under `src/`, and the failing test is of round 001.
+- **Reproduction:** `for i in 1 2 3 4 5 6; do make check; done` — not reliable: 5 red of 6 once, 0 red of 3 right after.
+- **Suggested:** a longer wait for the first line only, in a round (the test belongs to the product's code). Named in
+  the row of T3. Until then a red gate on the Mac that shows only this test is run again before it is believed.
+- Status: `open`.
