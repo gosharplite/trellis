@@ -154,7 +154,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 - [X] T025 The built program with the real `tellme`, and a local stand-in for the provider
   - Read: `spec.md` -> FR-008
   - Written down in `research.md`: a short prompt and one of 300,000 bytes arrived whole; one of 1,048,577 bytes was refused and not sent
-- [ ] T024 The round's pull request is open
+- [X] T024 The round's pull request is open — pull request #10
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
 
