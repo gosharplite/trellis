@@ -5,7 +5,7 @@ use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -363,9 +363,7 @@ pub const COPY: &str = "copy-output";
 /// by itself when nobody can write any more, and it outlives trellis, whether that is killed or ends: what a job
 /// wrote last still reaches its file. The receiver closes when it has ended.
 fn copy_to_log(from: impl Into<Stdio>, log: &Path) -> Result<Receiver<()>, String> {
-    let trellis = std::env::current_exe()
-        .map_err(|error| format!("the job's output cannot be kept: {error}"))?;
-    let mut command = Command::new(trellis);
+    let mut command = Command::new(this_program()?);
     command
         .arg(COPY)
         .arg(log)
@@ -385,27 +383,63 @@ fn copy_to_log(from: impl Into<Stdio>, log: &Path) -> Result<Receiver<()>, Strin
     Ok(closed)
 }
 
-/// What `trellis copy-output <file>` does: everything from standard input goes to the end of the file. It never stops
-/// reading, also when the file cannot be written: the job must not get stuck on that.
+/// The program that is running, to start it once more. Not by the name it was started from where the system has
+/// something better: when a new trellis has been installed over the old file, that name leads nowhere, or to the new
+/// one, and a trellis that is still running could start no job any more.
+fn this_program() -> Result<PathBuf, String> {
+    let running = Path::new("/proc/self/exe");
+    if cfg!(target_os = "linux") && running.exists() {
+        return Ok(running.to_path_buf());
+    }
+    std::env::current_exe().map_err(|error| format!("the job's output cannot be kept: {error}"))
+}
+
+/// The file beside a job's output file that says that not all of the output is in it, and why.
+pub fn incomplete_mark(log: &Path) -> PathBuf {
+    let mut name = log.as_os_str().to_owned();
+    name.push(".incomplete");
+    PathBuf::from(name)
+}
+
+/// What `trellis copy-output <file>` does: everything from standard input goes to the end of the file.
 pub fn copy_output(log: &Path) -> Result<(), String> {
-    let mut from = std::io::stdin().lock();
-    let file = fs::OpenOptions::new().append(true).open(log);
-    let mut file = file.map_err(|error| format!("{}: {error}", log.display()))?;
+    // A file that may not grow any more is told by a signal that would end this process, and with it the job at its
+    // next write. Taken, it becomes an error of the write like any other.
+    let _ = signal_hook::flag::register(
+        signal_hook::consts::SIGXFSZ,
+        Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    copy_into(std::io::stdin().lock(), log)
+}
+
+/// Copies `from` to the end of the file, to the end of `from`. It never stops reading, also when the file cannot be
+/// opened or written: the job must not be held up by that, nor ended by a pipe that nobody reads. What could not be
+/// written is lost, and a file beside the output file says so, for the report.
+fn copy_into(mut from: impl Read, log: &Path) -> Result<(), String> {
+    let mut file = fs::OpenOptions::new().append(true).open(log);
+    let mut failed = file.as_ref().err().map(ToString::to_string);
+    let mut marked = false;
     let mut buffer = [0u8; 8192];
-    let mut failed = None;
     loop {
+        if let (Some(reason), false) = (&failed, marked) {
+            let _ = fs::write(incomplete_mark(log), format!("{reason}\n"));
+            marked = true;
+        }
         match from.read(&mut buffer) {
             Ok(0) => break,
             Ok(read) => {
-                if failed.is_none() {
-                    failed = file.write_all(&buffer[..read]).err();
+                if let (Ok(file), None) = (&mut file, &failed) {
+                    failed = file
+                        .write_all(&buffer[..read])
+                        .err()
+                        .map(|error| error.to_string());
                 }
             }
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
             Err(error) => return Err(error.to_string()),
         }
     }
-    failed.map_or(Ok(()), |error| Err(format!("{}: {error}", log.display())))
+    failed.map_or(Ok(()), |reason| Err(format!("{}: {reason}", log.display())))
 }
 
 fn read_lines(
@@ -841,6 +875,43 @@ mod tests {
             &mut Leftovers::default(),
             Duration::from_secs(2),
         );
+    }
+
+    /// Says how much was read of it.
+    struct Read12k(usize);
+
+    impl Read for Read12k {
+        fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+            let read = buffer.len().min(12_000 - self.0);
+            buffer[..read].fill(b'x');
+            self.0 += read;
+            Ok(read)
+        }
+    }
+
+    #[test]
+    fn output_is_copied_to_the_end_of_the_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let log = folder.path().join("1.log");
+        std::fs::write(&log, "before\n").unwrap();
+        let mut from = Read12k(0);
+        assert_eq!(copy_into(&mut from, &log), Ok(()));
+        assert_eq!(std::fs::read(&log).unwrap().len(), 7 + 12_000);
+        assert!(!incomplete_mark(&log).exists());
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_written_does_not_stop_the_reading_and_is_marked() {
+        // The output file is a folder: it cannot be opened for writing. Everything is still read, so that the job is
+        // not held up, and the file beside it says why the output is not there.
+        let folder = tempfile::tempdir().unwrap();
+        let log = folder.path().join("1.log");
+        std::fs::create_dir(&log).unwrap();
+        let mut from = Read12k(0);
+        assert!(copy_into(&mut from, &log).is_err());
+        assert_eq!(from.0, 12_000, "the reading stopped");
+        let reason = std::fs::read_to_string(incomplete_mark(&log)).unwrap();
+        assert!(!reason.trim().is_empty());
     }
 
     #[test]

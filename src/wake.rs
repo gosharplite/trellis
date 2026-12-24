@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::Path;
 
+use crate::process;
 use crate::state::Job;
 use crate::text;
 
@@ -29,8 +30,16 @@ pub fn prompt(job: &Job, log: &Path) -> String {
         ),
         format!("result: {}", job.result()),
         format!("output file: {}", log.display()),
-        output(log),
     ];
+    let mut lines = lines.to_vec();
+    // Said before the output, so that nobody takes what follows for all of it.
+    if let Ok(reason) = fs::read_to_string(process::incomplete_mark(log)) {
+        lines.push(format!(
+            "output incomplete: not all of it could be written to the output file ({})",
+            text::one_line(reason.trim())
+        ));
+    }
+    lines.push(output(log));
     lines.join("\n")
 }
 
@@ -87,6 +96,33 @@ output:
 | 
 | end";
         assert_eq!(report(output), expected);
+    }
+
+    #[test]
+    fn a_report_says_when_not_all_of_the_output_is_in_its_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let log = folder.path().join("1.log");
+        fs::write(&log, "what was written\n").unwrap();
+        let job = Job {
+            number: 1,
+            command: "make".into(),
+            state: JobState::Ended,
+            exit_code: Some(0),
+            signal: None,
+            trellis_killed: false,
+        };
+        assert!(!prompt(&job, &log).contains("output incomplete"));
+        fs::write(process::incomplete_mark(&log), "No space left\non device\n").unwrap();
+        let report = prompt(&job, &log);
+        let lines: Vec<&str> = report.lines().collect();
+        let at = lines
+            .iter()
+            .position(|line| line.starts_with("output incomplete: "))
+            .unwrap();
+        assert!(lines[at].ends_with("(No space left↵on device)"), "{report}");
+        // Before the output, and after the line that names the file.
+        assert!(lines[at - 1].starts_with("output file: "));
+        assert_eq!(lines[at + 1], "output:");
     }
 
     #[test]
