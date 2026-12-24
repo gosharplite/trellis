@@ -1,0 +1,87 @@
+# ADR 0002 — What trellis is built on
+
+- **Status**: Proposed — a record of a discussion; nothing in it is decided except what is quoted from the operator
+- **Date**: 2026-12-25
+- **Deciders**: the operator; drafted by an agent
+- **Supersedes**: — (accepted, it would change D7 and D15 of *Decisions Locked* in [STATUS.md](../../STATUS.md), and D3 of [ADR 0001](0001-first-slice-choices.md))
+- **Related**: [issue #14](https://github.com/gosharplite/trellis/issues/14) · `gosharplite/tellme` issue #216
+
+## Context
+
+trellis starts `tellme` once for every turn and reads what it prints. After seven rounds the operator stopped to look at
+the whole:
+
+- "I think we are building castles in the sand."
+- "The wrong foundation and too much polish are bad. trellis is worth it."
+- "tellme might not be good for trellis."
+- "tellme has user interaction (UI) and AI calling (agent loop), it conflict with trellis."
+
+**Too much polish.** Only round 001 built something new. Rounds 002 to 007 were repairs, most of them of faults that
+reviews and tests had found and nobody had met in use. Watches, timers, sub-agents and workflows are still not built.
+
+**The wrong foundation.** Two programs each have a user interface, and trellis has to read the one to draw the other. It
+infers from printed text what `tellme` knows: which line is the reply, what ends a turn. Issue #14, where the end of a turn
+stands inside its reply, follows from that. And `tellme` answers one prompt and exits, while trellis is to live on:
+
+| trellis would need | `tellme` today |
+|:---|:---|
+| To stop a turn, or add something to it, while it runs | One prompt goes in, nothing more until it exits |
+| To show an answer while it is written | The whole answer at the end; the models are not asked for a stream |
+| Sub-agents with their own task, tools and limits | One run on one workspace |
+| To ask before something risky | No permission layer |
+
+## What was found in the code
+
+Read in `tellme` at `8ea9cb3`; nothing was run.
+
+- **The engine and the user interface are already apart.** Command line and interface are about 5,100 lines without tests;
+  the rest (agent loop, models, tools, history, configuration) about 10,800, and nothing in it refers to the interface.
+- The loop takes a prompt and the earlier conversation, returns a result, and can be cancelled by its caller. It tells an
+  observer about every call of a model and every use of tools.
+- Adding something to a running turn, and showing an answer while it is written, are not there. They would be new work.
+- The engine is Go, in packages that another repository cannot import as they are.
+
+## Decision
+
+None yet. **Proposed: one engine, two fronts.** The agent loop with its models, tools and history is the engine. `tellme`
+stays one front, one prompt and exit, and behaves as today. trellis is the other: long-lived, with the screen, the jobs and
+their reports. It calls the engine and never reads `tellme`'s screen.
+
+How trellis reaches the engine is open:
+
+| | A — trellis in Go (the agent's recommendation) | B — trellis stays in Rust |
+|:---|:---|:---|
+| How | Uses the engine directly, in the repository of `tellme` or with the engine as a library | Talks to the engine as a second long-lived process |
+| For | One language, one process, nothing to translate | The Rust program is kept |
+| Against | About 3,400 lines of Rust, unit tests included, are replaced; the scenarios, which describe behaviour, can be carried over | A protocol to design and keep, and two programs that have to match: a new wall where the wall is the problem |
+
+## Alternatives considered
+
+- **Leave it as it is** and keep trellis small, a front for prompts and background jobs. The cheapest, and enough if jobs
+  that report are all that is wanted. The four needs above stay unmet.
+- **An option `--events` in `tellme`**, one line for each event on one pipe. It would settle issue #14 and the end of a turn,
+  and none of the four needs. The agent proposed it first; the two user interfaces would remain.
+- **An agent engine of trellis's own.** Full freedom, and models, tools, history and costs to be built again. The likeliest
+  to become the next castle.
+
+## Open questions, for the operator
+
+1. **What is trellis to do** on an ordinary day that `tellme` alone, or another agent program, does not? One or two real
+   situations decide more than anything above.
+2. **How firm is Rust?** It was the operator's choice, against the agent's recommendation of Go.
+3. **May `tellme` be changed** so that its engine can be used by trellis, with its own behaviour untouched? D7 says it stays
+   unchanged ("讓 tellme 單純的做現在的功能，不需變動").
+
+## Proposed next steps
+
+1. **A trial to be thrown away**, in neither repository: a small Go program that uses the engine to hold a conversation,
+   stop a turn halfway and take the report of one background job. It answers whether A is as simple as it looks.
+2. **No more repair rounds until this is decided.** Issue #14 and findings F4 and F5 wait.
+3. **Afterwards, a repair needs a fault met in real use**, or one that loses data in ordinary use. Small repairs would not go
+   through a whole AixBDD round; that needs a change of the rules in [README.md](../../README.md).
+
+## Consequences, if A is accepted
+
+- Issue #14 is settled by the design. The code that reads and times `tellme`'s output goes away.
+- What rounds 006 and 007 made for the output of jobs is still needed, because trellis starts the jobs itself.
+- Not known: how much of the scenarios can be used unchanged, and what the change to `tellme` costs.
