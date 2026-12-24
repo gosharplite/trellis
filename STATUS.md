@@ -1,7 +1,7 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S1) · **Branch**: `main` · **Active plan**:
-> [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) ·
+> **Last updated**: 2026-12-24 (S2) · **Branch**: `main` · **Active plan**: none — the setup plan
+> [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
 ## Focus
@@ -40,6 +40,7 @@ One line per decision; the reasoning is in the plan or issue named.
 | D14 | The workspace set-up command stays as it is; `trellis` is started after it, on the workspace it chose | before S1 | issue #216 |
 | D15 | A repository of its own, written in Rust | before S1 | issue #216 |
 | D16 | The first slice is the conversation screen plus one background job that reports | before S1 | issue #216 |
+| D17 | A Claude session gets the `axb-*` skills as an index at session start and reads a skill in full when it is used; a tellme agent gets them from its workspace template | S2 | summary S2 |
 
 ## Environment & Tooling
 
@@ -68,8 +69,9 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S1 (2026-12-24).** Branch `main`. The bootstrap is complete and pushed. The next session starts at task **T1**
-— *write the constitution*. The check that it is still the active task:
+**From S2 (2026-12-24).** Branch `main`. The bootstrap is complete and pushed, and nothing blocks **T1** any more. The
+next session starts at task **T1** — *write the constitution*: in a new session, check that the skill index arrived at
+session start, then the operator invokes `/axb-constitution`. The check that T1 is still the active task:
 
 ```bash
 awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: " T1 "
