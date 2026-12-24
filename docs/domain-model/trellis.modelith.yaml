@@ -1,0 +1,220 @@
+# yaml-language-server: $schema=https://modelith.sh/schema/domain-model/v1.json
+kind: DomainModel
+version: v1
+title: trellis — the long-lived process around tellme turns
+description: >
+  What trellis **is**, in its own words: the long-lived process that sits above `tellme`. It owns
+  the terminal as the `ConversationScreen`, takes every `Prompt` for one `MainWorkspace` — the
+  `Operator`'s typing and the `Report`s of background `Job`s — and starts one `Turn` at a time.
+  This model fixes the vocabulary and the rules the `Operator` has decided. It is **canonical
+  vocabulary until `specs/truth/` exists**; from then on it is descriptive and subordinate to
+  truth, and is updated in the same change when the two differ. Nothing here is built yet: the
+  model describes the design recorded in `gosharplite/tellme` issue #216. Things that are still
+  open (the wake prompt's wording, limits, watches, timers, sub-agents) are named only as far as
+  they are decided.
+
+glossary:
+  Operator: >
+    The person trellis works for. They type `Prompt`s into the `ConversationScreen`, read every
+    reply there, and are the only one who merges work into this repository.
+  Agent: >
+    The AI that works inside a `Turn`: the model `tellme` talks to, running tellme's agent loop
+    with tellme's tools. It reaches trellis only by running a `TrellisCommand`.
+  Tellme: >
+    The existing agent command-line program trellis is built against. One run of it is one
+    `Turn`: prompt in, agent loop, reply, exit. It keeps the conversation's history in the
+    workspace folder. trellis does not change it.
+  ConversationScreen: >
+    The terminal trellis owns while it runs: the conversation scrolls, the `Operator` types on
+    an input line, and the reply of every `Turn` and a notice for every `Report` appear in order.
+  StateFolder: >
+    The folder on disk where trellis writes what it holds — `Job`s and waiting `Prompt`s — so the
+    last state can be found again after trellis is gone.
+  TrellisCommand: >
+    A small `trellis …` command (the first is `trellis bg <command>`) that an `Agent` runs with
+    tellme's command tool. It hands a request to the running `Trellis` and returns at once.
+
+enums:
+  PromptSource:
+    description: Where a `Prompt` comes from.
+    values:
+      - name: operator
+        definition: Typed by the `Operator` into the `ConversationScreen`.
+      - name: report
+        definition: A `WakePrompt` written by trellis for a `Report`.
+
+  JobState:
+    description: Where a `Job` is.
+    values:
+      - name: running
+        definition: Started by a `TrellisCommand` and not yet ended.
+      - name: ended
+        definition: Finished by itself, with an exit code; its `Report` is queued or already handled.
+      - name: cut-off
+        definition: Was running when its `Trellis` ended (the terminal was closed); it was ended with it and is not run again by trellis.
+
+entities:
+  Trellis:
+    definition: >
+      The long-lived process. It is started in a shell after the `Operator`'s workspace set-up
+      has chosen workspace and provider, owns that terminal as the `ConversationScreen`, serves
+      one `MainWorkspace`, holds the `Queue` and the `Job`s, starts every `Turn`, and writes
+      what it holds to the `StateFolder`. It ends when its terminal closes. One `Trellis` is one
+      conversation.
+    relationships:
+      - entity: MainWorkspace
+        cardinality: "1:1"
+        ownership: referenced
+        role: Served
+      - entity: Queue
+        cardinality: "1:1"
+        ownership: owned
+        role: Order
+      - entity: Job
+        cardinality: "1:n"
+        ownership: owned
+        role: Background
+      - entity: Turn
+        cardinality: "1:n"
+        ownership: owned
+        role: Started
+    invariants:
+      - id: tellme-unchanged
+        statement: "trellis is built against `Tellme`'s command line and history files as they are; no feature of trellis requires a change to `Tellme`."
+      - id: one-turn-at-a-time
+        statement: "A `Trellis` runs at most one `Turn` on its `MainWorkspace` at any moment; the next starts only after the one before has ended."
+      - id: owns-the-terminal
+        statement: "The `Operator`'s `Prompt`s reach `Tellme` only through `Trellis`, and every reply is shown on its `ConversationScreen`; a `Trellis` is started after the workspace set-up and does not choose workspace or provider itself."
+      - id: ends-with-terminal
+        statement: "When its terminal closes, a `Trellis` ends and every running `Job` ends with it; the `StateFolder` keeps what was running, and nothing is run again automatically."
+      - id: one-trellis-per-workspace
+        statement: "A `MainWorkspace` is served by at most one live `Trellis`."
+
+  MainWorkspace:
+    definition: >
+      The tellme workspace folder a `Trellis` serves. Every `Prompt` — the `Operator`'s and every
+      `Report`'s — becomes a `Turn` on it, so its history is the one conversation.
+    invariants:
+      - id: all-reports-to-main
+        statement: "Every `Report` of a `Job` is delivered as a `Turn` on the `MainWorkspace` of the `Trellis` that holds the `Job`."
+
+  Turn:
+    definition: >
+      One whole run of `Tellme` started by `Trellis` on the `MainWorkspace`: one `Prompt` in,
+      tellme's agent loop, one reply out, exit. **Not** what tellme's own log numbers as a
+      "Turn" — that is a single model call, and one `Turn` here may hold several of those.
+    relationships:
+      - entity: Prompt
+        cardinality: "1:1"
+        ownership: referenced
+        role: Input
+    invariants:
+      - id: turn-not-interrupted
+        statement: "Nothing enters a running `Turn`: a `Prompt` that arrives while a `Turn` runs waits in the `Queue` until that `Turn` has ended."
+
+  Prompt:
+    definition: >
+      The input of one `Turn`: either what the `Operator` typed, or a `WakePrompt`.
+    attributes:
+      - name: source
+        type: PromptSource
+        description: Who it comes from; it decides its place in the `Queue`.
+    invariants:
+      - id: prompt-has-one-source
+        statement: "Every `Prompt` has exactly one source, the `Operator` or a `Report`, and keeps it: a `WakePrompt` is never queued or shown as the `Operator`'s."
+
+  Queue:
+    definition: >
+      The `Prompt`s waiting for a `Turn` on the `MainWorkspace`, in the order trellis will run
+      them.
+    relationships:
+      - entity: Prompt
+        cardinality: "1:n"
+        ownership: owned
+        role: Waiting
+    invariants:
+      - id: operator-prompt-goes-ahead
+        statement: "When a `Turn` ends, the next `Prompt` taken is the oldest waiting one from the `Operator`; only when none is waiting is the oldest waiting `WakePrompt` taken."
+      - id: one-report-one-turn
+        statement: "Each `Report` gets a `Turn` of its own; waiting `Report`s are never merged into one `Turn`."
+
+  Job:
+    definition: >
+      A command an `Agent` put in the background with a `TrellisCommand` during a `Turn`. The
+      command returns to the `Agent` at once with the job's number; trellis runs the job, keeps
+      its output in a file, and makes a `Report` when it ends.
+    attributes:
+      - name: number
+        type: integer
+        description: Given when the job is started; names it in its `Report`.
+      - name: state
+        type: JobState
+    relationships:
+      - entity: Report
+        cardinality: "1:n"
+        ownership: owned
+        role: Outcome
+        note: In the first slice a job reports once, at its end. Work that reports many times while it runs is named in the design but not yet decided.
+    invariants:
+      - id: job-returns-at-once
+        statement: "Starting a `Job` never makes the `Turn` that started it wait: the `TrellisCommand` returns with the job's number while the job runs."
+      - id: only-reporting-work-is-a-job
+        statement: "Background work with nothing to report needs no `Job`: an `Agent` may detach it with the shell alone. A `Job` is for work whose result must come back."
+
+  Report:
+    definition: >
+      What a `Job` has to tell: in the first slice, that it ended, with its exit code and where
+      its output is. A report is what trellis is woken for.
+    relationships:
+      - entity: WakePrompt
+        cardinality: "1:1"
+        ownership: owned
+        role: Delivery
+    invariants:
+      - id: report-from-own-job
+        statement: "In the first slice a `Report` comes only from a `Job` that this `Trellis` holds; nothing outside it can make one."
+
+  WakePrompt:
+    definition: >
+      The `Prompt` trellis writes for a `Report` and gives to a `Turn`. Its exact wording is not
+      decided yet.
+    invariants:
+      - id: wake-prompt-not-user-input
+        statement: "A `WakePrompt` says, in its first line, that it is the report of a named `Job` and not the `Operator`'s input, so that an `Agent` cannot take it for the `Operator`'s words or consent."
+
+invariants:
+  - id: licence-needs-operator
+    statement: "No licence term is written into this model or this repository unless the `Operator` has decided it."
+
+scenarios:
+  - name: A prompt, a turn, a reply
+    actors: [Operator]
+    steps:
+      - "The `Operator` runs the workspace set-up, then starts `Trellis` in that shell; it takes the terminal as the `ConversationScreen`."
+      - "The `Operator` types a `Prompt`; `Trellis` starts one `Turn` on the `MainWorkspace` with it."
+      - "`Tellme` runs its agent loop and prints the reply; `Trellis` shows it on the `ConversationScreen`."
+    invariants_touched: [owns-the-terminal, one-turn-at-a-time, tellme-unchanged]
+
+  - name: A background job that reports
+    actors: [Operator]
+    steps:
+      - "In a `Turn` the `Agent` runs the `TrellisCommand` `trellis bg <command>`; it gets a job number at once and the `Turn` ends with its reply."
+      - "`Trellis` runs the `Job` and keeps its output; when it ends, `Trellis` makes a `Report` and queues its `WakePrompt`."
+      - "No `Turn` is running, so `Trellis` starts a `Turn` with the `WakePrompt`; the reply appears on the `ConversationScreen` without the `Operator` typing."
+    invariants_touched: [job-returns-at-once, all-reports-to-main, wake-prompt-not-user-input, one-report-one-turn]
+
+  - name: The operator types while reports wait
+    actors: [Operator]
+    steps:
+      - "A `Turn` is running; two `Job`s end and their `WakePrompt`s wait in the `Queue`."
+      - "The `Operator` types a `Prompt`; it does not interrupt the running `Turn`."
+      - "The `Turn` ends; `Trellis` takes the `Operator`'s `Prompt` first, then each `WakePrompt` in the order it arrived — three more `Turn`s."
+    invariants_touched: [turn-not-interrupted, operator-prompt-goes-ahead, one-report-one-turn, one-turn-at-a-time]
+
+  - name: The terminal is closed with a job running
+    actors: [Operator]
+    steps:
+      - "A `Job` is running when the `Operator` closes the terminal; `Trellis` ends and the `Job` ends with it."
+      - "The `StateFolder` keeps the `Job` as `cut-off`."
+      - "The `Operator` starts `Trellis` again on the same `MainWorkspace`; the cut-off `Job` is not run again by trellis."
+    invariants_touched: [ends-with-terminal, one-trellis-per-workspace]
