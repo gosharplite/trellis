@@ -9,7 +9,8 @@ use crate::text;
 /// Output of at most this many bytes is part of the wake prompt.
 const SHORT: u64 = 2000;
 
-/// As much of a command as the wake prompt repeats. A prompt is an argument of `tellme`, and those are limited.
+/// As much of a command as the wake prompt repeats. With this and `SHORT` a wake prompt stays far below what `tellme`
+/// reads of a prompt.
 const COMMAND: usize = 2000;
 
 /// The prompt for the report of a job. Its first line says what it is, and every line of the job's own output is

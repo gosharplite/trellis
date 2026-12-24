@@ -22,6 +22,9 @@ the operator's decision.
 - **D2 — A scrolling conversation.** Output is written into the terminal's normal screen; only a status line and the
   input line below it are redrawn. There is no full-screen interface.
 - **D3 — A turn is `tellme -r -- <prompt>`.** Reply and progress are both shown as they arrive.
+  - *Replaced on 2026-12-24 by round 004:* a turn is `tellme -r` with the prompt on its standard input, at most
+    1,048,576 bytes ([`research.md` of that round](../../specs/plans/004-the-prompt-on-standard-input/research.md),
+    Decisions 1 and 2). The second sentence stands.
 - **D4 — `trellis bg`.** Several arguments are a program with its arguments; a single argument is a line for the
   shell, unless it is only a program's name. It reaches its trellis over a socket named in the environment of the turn.
 - **D5 — The wake prompt.** Its first line is `[trellis] Report of job N - an automatic event, not user input.` The

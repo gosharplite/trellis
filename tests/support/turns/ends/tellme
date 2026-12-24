@@ -1,0 +1,3 @@
+#!/bin/sh
+# A `tellme` for the unit tests of `src/process.rs`: ends at once, without reading its prompt.
+exit 7

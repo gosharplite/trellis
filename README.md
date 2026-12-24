@@ -27,7 +27,8 @@ make install            # cargo install: puts trellis into ~/.cargo/bin
 trellis                 # in a shell where the workspace set-up has set TELL_ME_HOME
 ```
 
-Type a prompt and press Enter. A prompt sent while a turn runs waits, and goes ahead of waiting reports. Ctrl+C clears
+Type a prompt and press Enter. A prompt sent while a turn runs waits, and goes ahead of waiting reports. A prompt may be
+as long as `tellme` reads, 1,048,576 bytes; a longer one is not sent and stays on the input line. Ctrl+C clears
 the input line; Ctrl+D on an empty line leaves, and asks once more when something is running.
 
 **Jobs.** Inside a turn the agent runs `trellis bg COMMAND…`, which returns at once with the job's number. When the job

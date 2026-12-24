@@ -74,3 +74,9 @@ Feature: Reporting a job
         | prompt          |
         | are you back?   |
         | report of job 1 |
+
+  Rule: a wake prompt cannot be read in the list of processes
+
+    Example: the report of a job
+      Given a turn is running for the report of job 1
+      Then the command line of the running turn does not hold "Report of job 1"

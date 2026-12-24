@@ -1,0 +1,3 @@
+#!/bin/sh
+# A `tellme` for the unit tests of `src/process.rs`: reads nothing and stays.
+exec /bin/sleep 30

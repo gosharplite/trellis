@@ -40,6 +40,13 @@ async fn turn_running(b: &mut Bench, prompt: String) {
     b.arranged();
 }
 
+#[given(expr = "a turn is running for the report of job {int}")]
+async fn report_turn_running(b: &mut Bench, number: u32) {
+    b.job_is_running(number).await;
+    b.report_turn_is_held(number).await;
+    b.arranged();
+}
+
 #[given(expr = "job {int} is running")]
 async fn job_running(b: &mut Bench, number: u32) {
     b.job_is_running(number).await;
@@ -85,6 +92,19 @@ async fn job_ends(b: &mut Bench, number: u32, code: i32) {
 #[then(expr = "the screen shows {string}")]
 async fn screen_shows(b: &mut Bench, text: String) {
     b.screen_shows(&text).await;
+}
+
+#[then(expr = "the command line of the running turn does not hold {string}")]
+async fn command_line_without(b: &mut Bench, text: String) {
+    let run = b.held.expect("a held run");
+    // The prompt of this run does hold the text: it is not looked for in the wrong place.
+    assert!(
+        b.prompt(run).contains(&text),
+        "the prompt holds no {text:?}"
+    );
+    let line = b.command_line(run);
+    assert!(line.contains("tellme"), "not the turn's process: {line:?}");
+    assert!(!line.contains(&text), "the command line is {line:?}");
 }
 
 #[then("turns run for these prompts, in this order:")]

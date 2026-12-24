@@ -5,7 +5,7 @@ use std::time::Duration;
 use cucumber::gherkin::Step;
 use cucumber::{given, then, when};
 
-use crate::harness::{Bench, alive, wait};
+use crate::harness::{Bench, alive, assert_same_text, long_text, wait};
 use crate::steps_shared::{QUIET, column};
 
 #[given(expr = "the operator has chosen the workspace {string}")]
@@ -121,6 +121,70 @@ async fn adds_and_sends(b: &mut Bench, text: String) {
 #[when(expr = "the agent reports the progress {string}")]
 async fn agent_reports(b: &mut Bench, text: String) {
     b.agent_runs(&format!("echo '{text}' >&3")).await;
+}
+
+/// Pastes a text of `length` characters as a terminal does and waits until its end is on the input line.
+async fn paste_long(b: &mut Bench, length: usize) {
+    assert!(
+        b.term().bracketed_paste(),
+        "trellis has not asked the terminal to mark a paste"
+    );
+    b.pasted = long_text(length);
+    let keys = format!("\x1b[200~{}\x1b[201~", b.pasted);
+    b.term().type_keys(&keys);
+    let end = b.pasted[length - 40..].to_string();
+    let term = b.term();
+    wait(
+        "the end of the pasted text on the input line",
+        Duration::from_secs(60),
+        || term.cursor_line().0.contains(&end).then_some(()),
+    )
+    .await;
+}
+
+#[when(expr = "the operator pastes a text of {int} characters and sends it")]
+async fn pastes_long(b: &mut Bench, length: usize) {
+    paste_long(b, length).await;
+    b.term().type_keys("\r");
+}
+
+#[given(expr = "a pasted text of {int} characters was not sent because it is too long")]
+async fn long_text_refused(b: &mut Bench, length: usize) {
+    b.ensure_conversation().await;
+    paste_long(b, length).await;
+    b.term().type_keys("\r");
+    b.screen_shows("the prompt is too long").await;
+    b.arranged();
+}
+
+#[when("the operator deletes the last character and sends the line")]
+async fn deletes_one_and_sends(b: &mut Bench) {
+    // Backspace, then Enter.
+    b.term().type_keys("\x7f\r");
+}
+
+#[then("one turn runs with exactly the pasted text")]
+async fn one_turn_with_pasted(b: &mut Bench) {
+    b.run_ends(b.before + 1).await;
+    tokio::time::sleep(QUIET).await;
+    assert_eq!(b.started(), b.before + 1, "more than one turn has run");
+    assert_same_text(&b.prompt(b.before + 1), &b.pasted);
+}
+
+#[then(expr = "one turn runs with exactly the first {int} characters of the pasted text")]
+async fn one_turn_with_first(b: &mut Bench, length: usize) {
+    b.run_ends(b.before + 1).await;
+    tokio::time::sleep(QUIET).await;
+    assert_eq!(b.started(), b.before + 1, "more than one turn has run");
+    assert_same_text(&b.prompt(b.before + 1), &b.pasted[..length]);
+}
+
+#[then("the input line still holds the end of the pasted text")]
+async fn input_holds_pasted_end(b: &mut Bench) {
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let end = b.pasted[b.pasted.len() - 40..].to_string();
+    let line = b.term().cursor_line().0;
+    assert!(line.contains(&end), "the input line holds {line:?}");
 }
 
 #[then("one turn runs with exactly these lines:")]

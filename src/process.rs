@@ -2,7 +2,7 @@
 
 use std::ffi::OsString;
 use std::fs::File;
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Arc;
@@ -24,6 +24,10 @@ const LAST_OUTPUT: Duration = Duration::from_millis(500);
 
 /// ... but no longer than this: a process the turn left behind may go on writing.
 const LAST_OUTPUT_LIMIT: Duration = Duration::from_secs(5);
+
+/// The most `tellme` reads of a prompt on its standard input, in bytes. What comes after is dropped by it without a
+/// word, so a longer prompt is never given to it.
+pub const PROMPT_LIMIT: usize = 1 << 20;
 
 /// How many lines of a turn may wait for the loop. The limit slows a turn that writes faster than the screen shows, so
 /// that keys and the end of the terminal never wait behind more than this.
@@ -48,11 +52,11 @@ pub struct Group {
 }
 
 impl Group {
-    fn spawn(command: &mut Command) -> Result<Self, String> {
+    fn spawn(command: &mut Command, input: Stdio) -> Result<Self, String> {
         let program = command.get_program().to_string_lossy().into_owned();
         // SAFETY: `setsid` may be called between fork and exec: it is a bare system call and touches no memory.
         unsafe { command.pre_exec(|| Ok(setsid().map(drop)?)) };
-        let child = command.stdin(Stdio::null()).spawn();
+        let child = command.stdin(input).spawn();
         child
             .map(|child| Group { child })
             .map_err(|error| format!("cannot start {program}: {error}"))
@@ -91,6 +95,8 @@ fn watch(pid: Pid) {
 }
 
 /// Runs a prompt as one turn: `tellme` with the environment of trellis and `extra`, its output sent line by line.
+/// The prompt goes to its standard input, never into its arguments: there it would be limited to what one argument may
+/// hold, and every user of the machine could read it in the list of processes.
 /// The receiver is to be read once for every line that has been shown.
 pub fn start_turn(
     id: u64,
@@ -100,9 +106,20 @@ pub fn start_turn(
 ) -> Result<(Group, Receiver<()>), String> {
     let mut command = Command::new("tellme");
     command
-        .args(["-r", "--", prompt])
+        .arg("-r")
         .envs(extra.iter().map(|(name, value)| (name, value)));
-    let mut group = Group::spawn(command.stdout(Stdio::piped()).stderr(Stdio::piped()))?;
+    let mut group = Group::spawn(
+        command.stdout(Stdio::piped()).stderr(Stdio::piped()),
+        Stdio::piped(),
+    )?;
+    // Written by a thread of its own: a pipe takes little before its reader has to read, and the loop must not wait
+    // for that. The end of the writing closes the pipe, which is how `tellme` knows the prompt is whole. A `tellme`
+    // that has ended before it read everything gives an error here, and its end is what the loop acts on.
+    let mut input = group.child.stdin.take().expect("a pipe");
+    let text = prompt.to_owned();
+    thread::spawn(move || {
+        let _ = input.write_all(text.as_bytes());
+    });
     let (open, closed) = channel::<()>();
     let lines = Arc::new(AtomicUsize::new(0));
     let (room, shown) = sync_channel(WAITING_LINES);
@@ -178,6 +195,7 @@ pub fn start_job(
             .current_dir(&request.folder)
             .stdout(log)
             .stderr(errors),
+        Stdio::null(),
     )?;
     let (pid, events) = (group.pid(), events.clone());
     thread::spawn(move || {
@@ -393,6 +411,7 @@ mod tests {
                 .arg("-c")
                 .arg(line)
                 .stdout(Stdio::piped()),
+            Stdio::null(),
         )
         .unwrap();
         let mut number = String::new();
@@ -462,15 +481,72 @@ mod tests {
         assert!(!is_alive(inner));
     }
 
+    /// The search path that finds one of the `tellme` scripts of `tests/support/turns/`. They are files of the
+    /// repository on purpose: a script written just before it is started can still be open in a process that another
+    /// test has forked, and Linux then refuses to start it ("Text file busy").
+    fn stand_in(kind: &str) -> (&'static str, OsString) {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/support/turns")
+            .join(kind);
+        ("PATH", folder.into())
+    }
+
+    #[test]
+    fn a_turn_gets_its_prompt_on_standard_input_and_nothing_of_it_as_an_argument() {
+        let folder = tempfile::tempdir().unwrap();
+        let environment = [stand_in("records"), ("STAND_IN_OUT", folder.path().into())];
+        let (sender, events) = channel();
+        let prompt = "--new\nthe key is under the third stone";
+        let (group, _shown) = start_turn(1, prompt, &environment, &sender).unwrap();
+        let ended = |event| matches!(event, Event::TurnEnded { .. });
+        assert!(events.iter().any(ended), "the turn did not end");
+        let read = |name: &str| std::fs::read_to_string(folder.path().join(name)).unwrap();
+        assert_eq!(read("arguments"), "1\n-r\n");
+        assert_eq!(read("prompt"), prompt);
+        end(
+            vec![group],
+            &mut Leftovers::default(),
+            Duration::from_secs(2),
+        );
+    }
+
+    #[test]
+    fn a_long_prompt_does_not_hold_up_the_start_of_its_turn() {
+        // Nobody reads. Were the prompt written by the caller, `start_turn` would not return before the end of the
+        // stand-in; so it is called from a thread, and the test waits for it only so long.
+        let path = [stand_in("sleeps")];
+        let (sender, _events) = channel();
+        let (done, started) = channel();
+        thread::spawn(move || {
+            let prompt = "x".repeat(PROMPT_LIMIT);
+            let _ = done.send(start_turn(1, &prompt, &path, &sender));
+        });
+        let (group, _shown) = started
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the start of the turn waited for its prompt to be read")
+            .unwrap();
+        end(
+            vec![group],
+            &mut Leftovers::default(),
+            Duration::from_secs(2),
+        );
+    }
+
+    #[test]
+    fn a_turn_that_ends_without_reading_its_prompt_is_a_turn_that_ended() {
+        let path = [stand_in("ends")];
+        let (sender, events) = channel();
+        let prompt = "x".repeat(PROMPT_LIMIT);
+        let (mut group, _shown) = start_turn(1, &prompt, &path, &sender).unwrap();
+        let ended = |event| matches!(event, Event::TurnEnded { .. });
+        assert!(events.iter().any(ended), "the turn did not end");
+        assert_eq!(group.collect().code(), Some(7));
+    }
+
     #[test]
     fn a_turn_that_writes_without_end_waits_for_the_screen() {
-        use std::os::unix::fs::PermissionsExt;
-        let folder = tempfile::tempdir().unwrap();
-        let program = folder.path().join("tellme");
-        std::fs::write(&program, "#!/bin/sh\nexec /usr/bin/yes\n").unwrap();
-        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
         let (sender, events) = channel();
-        let path = [("PATH", folder.path().into())];
+        let path = [stand_in("writes-without-end")];
         let (group, shown) = start_turn(1, "x", &path, &sender).unwrap();
         // Two waits, not one. That the turn has begun to write may take as long as a process takes to start on a busy
         // machine; that no more lines are coming shows in a short silence.

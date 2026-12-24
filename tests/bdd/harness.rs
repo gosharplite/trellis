@@ -78,6 +78,31 @@ pub fn alive(pid: i32) -> bool {
     !state.is_empty() && !state.starts_with('Z')
 }
 
+/// A text of `length` characters of one byte each, in which no stretch is like the one before: a part that is
+/// missing, doubled or out of place shows when two such texts are compared.
+pub fn long_text(length: usize) -> String {
+    (0..length)
+        .map(|i| char::from(b'a' + ((i * 7 + i / 26 + i / 1000) % 26) as u8))
+        .collect()
+}
+
+/// Says where two long texts differ, without printing a million characters.
+pub fn assert_same_text(got: &str, wanted: &str) {
+    if got == wanted {
+        return;
+    }
+    let at = got
+        .bytes()
+        .zip(wanted.bytes())
+        .position(|(a, b)| a != b)
+        .unwrap_or(got.len().min(wanted.len()));
+    panic!(
+        "the prompt has {} bytes, {} were sent; they differ from byte {at} on",
+        got.len(),
+        wanted.len()
+    );
+}
+
 /// What a terminal does besides showing text.
 #[derive(Default)]
 pub struct Effects {
@@ -325,6 +350,8 @@ pub struct Bench {
     pub held: Option<usize>,
     pub took: Duration,
     pub kept: Vec<u8>,
+    /// The text the scenario pasted, when it is too long to be written into a feature.
+    pub pasted: String,
     commands: BTreeMap<usize, usize>,
 }
 
@@ -388,6 +415,7 @@ impl Bench {
             held: None,
             took: Duration::ZERO,
             kept: Vec::new(),
+            pasted: String::new(),
             commands: BTreeMap::new(),
         }
     }
@@ -537,6 +565,16 @@ impl Bench {
 
     pub fn prompt(&self, run: usize) -> String {
         fs::read_to_string(self.run_file(run, "prompt")).expect("a recorded prompt")
+    }
+
+    /// The command line of a run's process, as every user of the machine can read it.
+    pub fn command_line(&self, run: usize) -> String {
+        let pid = fs::read_to_string(self.run_file(run, "pid")).expect("a recorded process");
+        let listing = Command::new("ps")
+            .args(["-ww", "-o", "args=", "-p", pid.trim()])
+            .output()
+            .expect("ps");
+        String::from_utf8_lossy(&listing.stdout).trim().to_string()
     }
 
     /// No call of `tellme` was another than the one agreed.
