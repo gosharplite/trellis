@@ -1,0 +1,178 @@
+# Tasks: The prompt on standard input
+
+**Plan Package**: `specs/plans/004-the-prompt-on-standard-input`
+
+**Core Inputs**: `spec.md`, `plan.md`, `research.md`, `truth-delta.md`, `ui/**`, `specs/truth/techstack.md`, `specs/truth/features/cli/**`
+
+## Task Binding Contract
+
+- Every development task corresponds to an `ADD` or a `MODIFY` of `truth-delta.md`, or to a Decision of `research.md`; the `NOOP` rows contribute no task.
+- A task is checked off only after its own verification. Truth is referenced as `specs/truth/**`.
+
+There is no Phase 1 (Setup): the round adds no technology and no package.
+
+## Phase 2: Foundational
+
+**Goal**: What every later step needs: a stand-in that takes a prompt as `tellme` does, and the parts of the harness for a long text.
+
+- [ ] T001 The stand-in for `tellme` takes exactly `tellme -r` and reads the prompt from standard input
+  - Read: `specs/truth/techstack.md` -> `Testing & Verification`, the row *Agent program in tests*; `research.md` -> Decisions 1, 3, 6
+  - Only do: `tests/support/tellme` — the one accepted call; the prompt recorded byte for byte; every other call noted as refused; a long prompt named by its size in the reply
+  - Do not: cut the prompt at the limit; change what a scenario's script or a held run does
+- [ ] T002 The harness makes a long text, compares two, and reads the command line of a run
+  - Read: `research.md` -> Decision 7
+  - Only do: `tests/bdd/harness.rs` — `long_text`, `assert_same_text`, `command_line`, and the place for the pasted text
+  - Do not: write a step
+
+## Phase 3: Test Alignment & Implementation
+
+**Goal**: Every sentence of this round has a step definition that runs. No product behaviour.
+
+**DSL Reference**:
+
+- Shared rows: `specs/truth/features/cli/dsl.md`. Module rows: `specs/truth/features/cli/conversation/dsl.md`.
+- The column `cucumber Implementation Semantics` is the meaning of the step: `Invocation`, `Working state`, `Landing`, `Captured outputs`, `No-check` for Given and When; after `Must-check` the channels for Then.
+
+**Markers**: `[BDD-RED]` — `ADD`; when done, the sentence runs and fails only by an assertion or missing product behaviour. `[BDD-ALIGN]` — the row moved; its step moves with it and does the same.
+
+**Shared Must Read**: the DSL files above; `truth-delta.md` -> `/axb-dsl-refine`
+
+**Boundary**:
+
+- One sentence per task; only the test layer.
+- The tasks of one file run one after another. There is no Parallel Hint.
+
+### `specs/truth/features/cli/dsl.md` → `tests/bdd/steps_shared.rs`
+
+- [ ] T003 [BDD-ALIGN] `Given: a turn is running for the report of job {number}` — moved from `tests/bdd/steps_queue.rs`, unchanged
+- [ ] T004 [BDD-RED] `Then: the command line of the running turn does not hold "{text}"`
+
+### `specs/truth/features/cli/conversation/dsl.md` → `tests/bdd/steps_conversation.rs`
+
+- [ ] T005 [BDD-RED] `Given: a pasted text of {length} characters was not sent because it is too long`
+- [ ] T006 [BDD-RED] `When: the operator pastes a text of {length} characters and sends it`
+- [ ] T007 [BDD-RED] `When: the operator deletes the last character and sends the line`
+- [ ] T008 [BDD-RED] `Then: one turn runs with exactly the pasted text`
+- [ ] T009 [BDD-RED] `Then: one turn runs with exactly the first {length} characters of the pasted text`
+- [ ] T010 [BDD-RED] `Then: the input line still holds the end of the pasted text`
+
+## Phase 4A: MODIFY Feature File - cli/conversation/sending-a-prompt.feature
+
+**Goal**: `Feature: Sending a prompt` holds, with its three new rules.
+
+**Shared Must Read**:
+
+- `specs/truth/features/cli/conversation/sending-a-prompt.feature` -> `Feature: Sending a prompt`
+- `specs/truth/features/cli/conversation/dsl.md`, `specs/truth/features/cli/dsl.md` -> the rows the feature uses
+- `truth-delta.md` -> the `MODIFY` of this feature; `research.md` -> Decisions 1, 2, 4; `ui/ui-plan.md` -> `The notice`
+
+**Boundary**:
+
+- Touches `src/process.rs` (`start_turn`, the limit), `src/app.rs` (Enter, the notice), `src/input.rs` (the size), `src/text.rs` (a number with its thousands apart).
+
+**Test Scope**:
+
+- `specs/truth/features/cli/conversation/sending-a-prompt.feature`
+
+- [ ] T011 [BDD-GREEN] Make the Test Scope all green
+- [ ] T012 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+
+## Phase 4B: MODIFY Feature File - cli/jobs/reporting-a-job.feature
+
+**Goal**: `Feature: Reporting a job` holds, with its new rule.
+
+**Shared Must Read**:
+
+- `specs/truth/features/cli/jobs/reporting-a-job.feature` -> `Rule: a wake prompt cannot be read in the list of processes`
+- `specs/truth/features/cli/dsl.md` -> the two rows the rule uses
+- `truth-delta.md` -> the `MODIFY` of this feature
+
+**Boundary**:
+
+- Nothing beyond 4A: a wake prompt goes the way of every prompt. `src/wake.rs` gets a corrected comment only.
+
+**Test Scope**:
+
+- `specs/truth/features/cli/jobs/reporting-a-job.feature`
+
+- [ ] T013 [BDD-GREEN] Make the Test Scope all green
+- [ ] T014 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+
+## Phase 4C: Every other feature, with the new stand-in
+
+**Goal**: The six features this round does not change hold with a `tellme` that takes its prompt on standard input.
+
+**Test Scope**:
+
+- `specs/truth/features/cli/` — all 8 features
+
+- [ ] T015 [REGRESSION] The whole Test Scope is green
+
+## Phase 4W: Witness Pins - what cannot be seen from outside
+
+**Goal**: Each claim below has a test that turns red when its mechanism is broken.
+
+**Shared Must Read**: `spec.md` -> FR-001, EC-002, EC-003, EC-004; `research.md` -> Decisions 1, 4
+
+**Boundary**: unit tests beside the code; no change of behaviour.
+
+- [ ] T016 [WITNESS] A turn gets its prompt on standard input, and nothing of it as an argument
+  - Dependencies: T011
+  - Test Scope: unit tests of `src/process.rs`
+  - Falsifier: give the prompt as an argument again
+- [ ] T017 [WITNESS] A long prompt does not hold up the start of its turn
+  - Dependencies: T011
+  - Read: `spec.md` -> EC-004; `research.md` -> Decision 4
+  - Test Scope: unit tests of `src/process.rs`
+  - Falsifier: write the prompt in the caller, without a thread
+- [ ] T018 [WITNESS] A turn that ends without reading its prompt is a turn that ended
+  - Dependencies: T011
+  - Read: `spec.md` -> EC-003
+  - Test Scope: unit tests of `src/process.rs`
+  - Falsifier: a write that ends trellis, or a turn whose end is not reported
+- [ ] T019 [WITNESS] A prompt is measured in bytes, not in characters
+  - Dependencies: T011
+  - Read: `spec.md` -> EC-002
+  - Test Scope: unit tests of `src/input.rs`
+  - Falsifier: count the characters
+- [ ] T020 [WITNESS] Each new scenario fails when its rule is broken
+  - Dependencies: T011, T013
+  - Test Scope: the five new scenarios
+  - Falsifier: no limit; the limit one too low; the text taken from the input line before it is refused; the prompt among the arguments, with a stand-in that would take it
+
+## Phase 5: Delivery
+
+- [ ] T021 The README says how long a prompt may be
+  - Read: `README.md` -> *Using it*
+- [ ] T022 `make check` is green on the Mac
+  - Read: `spec.md` -> NFR-001
+- [ ] T023 `make check` is green on Linux on the same commit
+  - Read: `spec.md` -> NFR-001; `STATUS.md` -> T6
+- [ ] T024 The round's pull request is open
+
+## Pre-Delivery Inventory & Coverage Cross-Reference
+
+### 1. Pre-Delivery Orphan Coverage Sweep
+
+- `truth-delta.md`: 2 `MODIFY` rows of the tech stack → T001, T011, T016; 2 `MODIFY` rows of features → T011 to T014; 7 `ADD` DSL rows → T004 to T010; 1 moved DSL row → T003; 3 `NOOP` rows → none.
+- `research.md`: Decision 1 → T011, T016; 2 → T011, T019, T020; 3 → T001 (the stand-in is never started without a prompt; unchanged in trellis); 4 → T017, T018; 5 → none (nothing changes on purpose); 6 → T001, T015; 7 → T002, T005 to T010.
+- `ui/ui-plan.md`: the notice → T011.
+- Orphaned artifacts: 0.
+
+### 2. Claim→Witness Ledger
+
+| Claim ID | Source Spec / Truth Anchor | Claimed Effect (Atomic Effect Claim) | Witness Type | Bound Task / Decision Record | Discriminating Falsifier | Status |
+|---|---|---|---|---|---|---|
+| CLM-001 | FR-001, SC-003; techstack *Agent program* | the prompt goes to standard input, nothing of it into the arguments | `[BDD-GREEN]`: every scenario, by the stand-in that refuses another call; `[WITNESS]` | T011, T015, T016 | the prompt as an argument | pending |
+| CLM-002 | FR-002, SC-001 | 300,000 characters arrive whole | `[BDD-GREEN]`: *a pasted log of 300,000 characters* | T011 | the prompt as an argument, on Linux; a cut text anywhere | pending |
+| CLM-003 | FR-003 | a wake prompt goes the same way | `[BDD-GREEN]`: every scenario with a report | T013, T015 | another way for reports | pending |
+| CLM-004 | FR-004, EC-005, SC-002 | a prompt of 1,048,577 bytes starts no turn | `[BDD-GREEN]`: *one character too many* | T011, T020 | no limit | pending |
+| CLM-005 | FR-005 | the notice gives the size and the limit | `[BDD-GREEN]`: *one character too many* | T011, T020 | no notice | pending |
+| CLM-006 | FR-006, SC-002 | the whole text stays on the input line | `[BDD-GREEN]`: *one character too many*, *shortened by one character…* | T011, T020 | the text taken before it is refused | pending |
+| CLM-007 | EC-001, SC-001 | exactly 1,048,576 bytes are sent, whole | `[BDD-GREEN]`: *shortened by one character…* | T011, T020 | the limit one too low | pending |
+| CLM-008 | FR-007 | a prompt is not in the command line of its turn | `[BDD-GREEN]`: *the operator's prompt*, *the report of a job* | T011, T013, T020 | the prompt among the arguments, with a stand-in that would take it | pending |
+| CLM-009 | EC-002 | the limit counts bytes | `[WITNESS]`: unit test of `src/input.rs` | T019 | count the characters | pending |
+| CLM-010 | EC-003 | a turn that ends without reading is a turn that ended | `[WITNESS]`: unit test of `src/process.rs` | T018 | a write that ends trellis | pending |
+| CLM-011 | EC-004 | a long prompt does not hold up the start of its turn | `[WITNESS]`: unit test of `src/process.rs` | T017 | write the prompt in the caller | pending |
+| CLM-012 | FR-008 | trellis works with `tellme` as it is | the measurement in `research.md`, and a stand-in that takes the prompt the same way | T001 | a `tellme` that does not read standard input | pending |
+| CLM-013 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T022, T023 | a red run | pending |
