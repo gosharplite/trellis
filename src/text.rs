@@ -119,9 +119,31 @@ pub fn count(n: usize, name: &str) -> String {
     }
 }
 
+/// A number with its thousands apart, as a size is easier to read.
+pub fn grouped(n: usize) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(digit);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_size_is_shown_with_its_thousands_apart() {
+        assert_eq!(grouped(0), "0");
+        assert_eq!(grouped(999), "999");
+        assert_eq!(grouped(1000), "1,000");
+        assert_eq!(grouped(1_048_576), "1,048,576");
+        assert_eq!(grouped(12_345_678), "12,345,678");
+    }
 
     #[test]
     fn sequences_are_taken_out_and_their_text_is_kept() {

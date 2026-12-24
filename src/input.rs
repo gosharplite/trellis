@@ -26,6 +26,11 @@ impl Input {
         self.text.is_empty()
     }
 
+    /// How long the text is as a prompt: in bytes, as `tellme` counts what it reads.
+    pub fn bytes(&self) -> usize {
+        self.text.iter().map(|c| c.len_utf8()).sum()
+    }
+
     /// Takes the text away for sending. Nothing but blanks is not a prompt.
     pub fn take(&mut self) -> Option<String> {
         self.cursor = 0;
@@ -118,6 +123,16 @@ impl Input {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_prompt_is_measured_in_bytes_not_in_characters() {
+        let mut input = Input::default();
+        input.insert("pump 池塘");
+        // Five of one byte, two of three.
+        assert_eq!(input.bytes(), 11);
+        input.insert("\n");
+        assert_eq!(input.bytes(), 12);
+    }
 
     fn typed(text: &str) -> Input {
         let mut input = Input::default();

@@ -21,7 +21,7 @@ use crate::process::{self, Group, Leftovers};
 use crate::queue::{Prompt, Queue};
 use crate::screen::{Entry, Screen};
 use crate::state::{Folder, Job, JobState, Pending, Place, State};
-use crate::text::{count, shorten};
+use crate::text::{count, grouped, shorten};
 use crate::wake;
 
 /// How long what is running may take to end when it is asked to.
@@ -303,15 +303,28 @@ impl App {
             (KeyCode::Left, _) => self.input.left(),
             (KeyCode::Right, _) => self.input.right(),
             (KeyCode::Char(c), false) => self.input.insert(c.encode_utf8(&mut [0; 4])),
-            (KeyCode::Enter, _) => {
-                if let Some(text) = self.input.take() {
-                    self.send(text);
-                }
-            }
+            (KeyCode::Enter, _) => self.enter(),
             _ => {}
         }
         self.write(&[]);
         true
+    }
+
+    /// Sends what is on the input line. A prompt longer than `tellme` reads stays there, and the operator is told: sent,
+    /// its end would be dropped without anybody knowing.
+    fn enter(&mut self) {
+        let size = self.input.bytes();
+        if size > process::PROMPT_LIMIT {
+            self.write(&[Entry::Notice(&format!(
+                "the prompt is too long: {} bytes, at most {}. It was not sent and is still on the input line.",
+                grouped(size),
+                grouped(process::PROMPT_LIMIT)
+            ))]);
+            return;
+        }
+        if let Some(text) = self.input.take() {
+            self.send(text);
+        }
     }
 
     /// Whether trellis may end now. What is running is named first, and ended only when asked again.
