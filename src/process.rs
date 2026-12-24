@@ -472,11 +472,18 @@ mod tests {
         let (sender, events) = channel();
         let path = [("PATH", folder.path().into())];
         let (group, shown) = start_turn(1, "x", &path, &sender).unwrap();
+        // Two waits, not one. That the turn has begun to write may take as long as a process takes to start on a busy
+        // machine; that no more lines are coming shows in a short silence.
+        let first = events.recv_timeout(Duration::from_secs(10));
+        assert!(first.is_ok(), "no line came from the turn");
         let next = || events.recv_timeout(Duration::from_millis(300)).ok();
         let arrived = || std::iter::from_fn(next).take(1000).count();
-        assert_eq!(arrived(), WAITING_LINES);
+        assert_eq!(1 + arrived(), WAITING_LINES);
+        // One line was shown, so one more may come: an arrival again, with the long wait, and then silence.
         shown.recv().unwrap();
-        assert_eq!(arrived(), 1);
+        let more = events.recv_timeout(Duration::from_secs(10));
+        assert!(more.is_ok(), "no further line came after one was shown");
+        assert_eq!(arrived(), 0);
         end(
             vec![group],
             &mut Leftovers::default(),

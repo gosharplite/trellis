@@ -77,6 +77,15 @@ async fn turn_prints_without_end(b: &mut Bench) {
     b.next_run_does("yes 'more and more' >&2 & echo $! >\"$run/left\"; wait");
     b.send("print it").await;
     b.screen_shows("more and more").await;
+    // The process can be on the screen before the stand-in has written its number down, and the terminal may be closed
+    // next: what the scenario counts later has to be there first.
+    let left = b.run_file(1, "left");
+    wait(
+        "the number of the process that prints",
+        Duration::from_secs(10),
+        || fs::read_to_string(&left).ok()?.trim().parse::<i32>().ok(),
+    )
+    .await;
     b.arranged();
 }
 
