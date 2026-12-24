@@ -43,6 +43,10 @@ pub enum Event {
         turn: u64,
         line: String,
     },
+    /// The terminal has taken a line of a turn.
+    Shown {
+        turn: u64,
+    },
     TurnEnded {
         turn: u64,
     },
@@ -253,6 +257,7 @@ impl App {
             Event::Terminal(_) => {}
             Event::Progress { turn, line } => self.output(turn, &Entry::Progress(&line)),
             Event::Reply { turn, line } => self.output(turn, &Entry::Reply(&line)),
+            Event::Shown { turn } => self.shown(turn),
             Event::TurnEnded { turn } => {
                 if self.is_running(turn) {
                     self.turn_ended();
@@ -274,10 +279,28 @@ impl App {
     /// Shows a line of the running turn and lets its reader go on. A process that an ended turn left behind is not shown.
     fn output(&mut self, turn: u64, entry: &Entry) {
         if self.is_running(turn) {
-            self.write(std::slice::from_ref(entry));
-            if let Some((_, shown)) = self.turn.as_ref().and_then(|turn| turn.running.as_ref()) {
-                let _ = shown.try_recv();
-            }
+            let status = self.status();
+            let events = self.events.clone();
+            // Room for the next line is made when the terminal has taken this one, not when it is handed over: a
+            // terminal that does not read would otherwise let a turn fill trellis with what it writes.
+            self.screen.write_then(
+                std::slice::from_ref(entry),
+                &status,
+                &self.input,
+                move || {
+                    let _ = events.send(Event::Shown { turn });
+                },
+            );
+        }
+    }
+
+    /// Lets the reader of the running turn go on by one line.
+    fn shown(&mut self, turn: u64) {
+        if !self.is_running(turn) {
+            return;
+        }
+        if let Some((_, shown)) = self.turn.as_ref().and_then(|turn| turn.running.as_ref()) {
+            let _ = shown.try_recv();
         }
     }
 

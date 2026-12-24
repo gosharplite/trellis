@@ -2,8 +2,14 @@
 //!
 //! The conversation is written once and then belongs to the terminal's own scrollback. Only the last two rows, the
 //! status line and the input line, are taken away and drawn again.
+//!
+//! Nothing here waits for the terminal. What is to be shown is handed to a thread that does the writing, so that a
+//! terminal which does not read for a while holds up that thread and nobody else.
 
 use std::io::{self, Write};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::thread;
+use std::time::Duration;
 
 use crossterm::style::{Attribute, Color, Stylize};
 use crossterm::{cursor, event, execute, queue, terminal};
@@ -26,21 +32,79 @@ pub enum Entry<'a> {
     Gap,
 }
 
+/// How long the end of trellis waits for a terminal to take what is still to be shown.
+const LAST_WORDS: Duration = Duration::from_secs(2);
+
+/// What the terminal is to get next, and what to do when it has taken it.
+struct Piece {
+    bytes: Vec<u8>,
+    then: Option<Box<dyn FnOnce() + Send>>,
+}
+
 pub struct Screen {
     drawn: bool,
+    /// To the thread that writes; closed to let it finish.
+    pieces: Option<Sender<Piece>>,
+    /// Closed by that thread when it has written everything it was given.
+    written: Receiver<()>,
 }
 
 impl Screen {
     /// Takes the terminal over: keys come one by one, and pasted text comes marked.
     pub fn open() -> io::Result<Self> {
         terminal::enable_raw_mode()?;
-        let screen = Screen { drawn: false };
+        let screen = Self::onto(io::stdout());
         execute!(io::stdout(), event::EnableBracketedPaste)?;
         Ok(screen)
     }
 
-    /// Writes entries above the two rows. A terminal that is gone cannot be written to; its end arrives as an event.
+    /// A screen on whatever takes the bytes of a terminal.
+    fn onto(mut terminal: impl Write + Send + 'static) -> Self {
+        let (pieces, waiting) = channel::<Piece>();
+        let (done, written) = channel();
+        thread::spawn(move || {
+            for piece in waiting {
+                // A terminal that is gone cannot be written to; its end arrives as an event.
+                let _ = terminal
+                    .write_all(&piece.bytes)
+                    .and_then(|()| terminal.flush());
+                if let Some(then) = piece.then {
+                    then();
+                }
+            }
+            drop(done);
+        });
+        Screen {
+            drawn: false,
+            pieces: Some(pieces),
+            written,
+        }
+    }
+
+    /// Writes entries above the two rows.
     pub fn write(&mut self, entries: &[Entry], status: &str, input: &Input) {
+        self.show(entries, status, input, None);
+    }
+
+    /// Writes entries above the two rows and does `then` when the terminal has taken them. This is how a line of a
+    /// turn makes room for the next: not when it is handed over here, but when it is really on the screen.
+    pub fn write_then(
+        &mut self,
+        entries: &[Entry],
+        status: &str,
+        input: &Input,
+        then: impl FnOnce() + Send + 'static,
+    ) {
+        self.show(entries, status, input, Some(Box::new(then)));
+    }
+
+    fn show(
+        &mut self,
+        entries: &[Entry],
+        status: &str,
+        input: &Input,
+        then: Option<Box<dyn FnOnce() + Send>>,
+    ) {
         let mut out = Vec::new();
         let _ = self.erase(&mut out);
         for entry in entries {
@@ -48,9 +112,13 @@ impl Screen {
             out.extend_from_slice(b"\r\n");
         }
         let _ = self.draw(&mut out, status, input);
-        let _ = io::stdout()
-            .write_all(&out)
-            .and_then(|()| io::stdout().flush());
+        self.hand_over(out, then);
+    }
+
+    fn hand_over(&mut self, bytes: Vec<u8>, then: Option<Box<dyn FnOnce() + Send>>) {
+        if let Some(pieces) = &self.pieces {
+            let _ = pieces.send(Piece { bytes, then });
+        }
     }
 
     fn erase(&mut self, out: &mut Vec<u8>) -> io::Result<()> {
@@ -84,9 +152,11 @@ impl Drop for Screen {
         let mut out = Vec::new();
         let _ = self.erase(&mut out);
         let _ = queue!(out, event::DisableBracketedPaste);
-        let _ = io::stdout()
-            .write_all(&out)
-            .and_then(|()| io::stdout().flush());
+        self.hand_over(out, None);
+        // The end waits for the terminal to take what was to be shown, but not for ever: a terminal that does not read
+        // must not keep trellis from ending.
+        drop(self.pieces.take());
+        let _ = self.written.recv_timeout(LAST_WORDS);
         let _ = terminal::disable_raw_mode();
     }
 }
@@ -116,5 +186,61 @@ fn render(entry: &Entry) -> String {
         Entry::Notice(line) => format!("{} {}", "◆".with(Color::Cyan), text::one_line(line)),
         Entry::Failure(line) => format!("{} {}", "✗".with(Color::Red), text::one_line(line)),
         Entry::Gap => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::mpsc::{SyncSender, sync_channel};
+
+    use super::*;
+
+    /// A terminal that takes nothing until somebody reads.
+    struct Slow(SyncSender<Vec<u8>>);
+
+    impl Write for Slow {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            let _ = self.0.send(bytes.to_vec());
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_line_counts_as_shown_when_the_terminal_has_taken_it_and_nobody_waits_for_that() {
+        let (terminal, read) = sync_channel(0);
+        let mut screen = Screen::onto(Slow(terminal));
+        let shown = Arc::new(AtomicBool::new(false));
+        let flag = shown.clone();
+        // Returns although the terminal takes nothing: the caller is not held up.
+        screen.write_then(
+            &[Entry::Reply("a line")],
+            "ready",
+            &Input::default(),
+            move || {
+                flag.store(true, Ordering::SeqCst);
+            },
+        );
+        thread::sleep(Duration::from_millis(300));
+        assert!(!shown.load(Ordering::SeqCst), "shown before it was taken");
+        let taken = read.recv_timeout(Duration::from_secs(2)).unwrap();
+        assert!(String::from_utf8_lossy(&taken).contains("a line"));
+        for _ in 0..100 {
+            if shown.load(Ordering::SeqCst) {
+                break;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(shown.load(Ordering::SeqCst), "not shown after it was taken");
+        // The end does not wait for ever for a terminal that takes nothing more.
+        let began = std::time::Instant::now();
+        drop(read);
+        drop(screen);
+        assert!(began.elapsed() < LAST_WORDS + Duration::from_secs(1));
     }
 }
