@@ -23,4 +23,4 @@ witness).
 
 | ADR | Title | Status | Date |
 |:---|:---|:---|:---|
-| — | *(none yet)* | | |
+| [0001](0001-first-slice-choices.md) | How the first slice of trellis is built | Proposed | 2026-12-24 |

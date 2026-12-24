@@ -344,10 +344,10 @@
 
 ## Phase 5: Delivery
 
-- [ ] T095 Check with the real `tellme` and a real model: a prompt, a job started by the agent, its report taken as an event, `tellme -l` afterwards
+- [X] T095 Check with the real `tellme` and a real model: a prompt, a job started by the agent, its report taken as an event, `tellme -l` afterwards
   - Read: `research.md` -> Decisions 6, 11; `spec.md` -> FR-010, FR-011, FR-026
   - Written down in `research.md` with command, result and commit
-- [ ] T096 Describe installing and using trellis in `README.md`; bring the domain model level with truth
+- [X] T096 Describe installing and using trellis in `README.md`; bring the domain model level with truth
   - Read: `README.md` -> *The domain model's authority*
 - [ ] T097 `make check` is green on the whole; the round's pull request is open
 
