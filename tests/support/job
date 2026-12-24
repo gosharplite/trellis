@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# A job the scenario controls: `job <id>` runs until $STANDIN_DIR/jobs/<id>/do exists, and then does what it says.
+j=$STANDIN_DIR/jobs/$1
+mkdir -p "$j"
+echo start >>"$j/starts"
+echo $$ >"$j/pid"
+while [ ! -e "$j/do" ]; do sleep 0.02; done
+. "$j/do"

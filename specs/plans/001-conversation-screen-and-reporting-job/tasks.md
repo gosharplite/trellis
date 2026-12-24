@@ -29,15 +29,15 @@
 
 **Goal**: What every later step needs: the stand-in, the harness, and module shells.
 
-- [ ] T004 The stand-in `tellme`: `tests/support/tellme`
+- [X] T004 The stand-in `tellme`: `tests/support/tellme`
   - Read: `research.md` -> Decisions 3, 6; `specs/truth/features/cli/dsl.md` -> preamble
   - Only do: record prompt, start, end and environment of a run; print, hold, fail or run a command as the scenario says
   - Do not: decide anything about trellis's behaviour
-- [ ] T005 The harness: `tests/bdd/harness.rs`
+- [X] T005 The harness: `tests/bdd/harness.rs`
   - Read: `research.md` -> Decision 3
   - Only do: workspace, pseudo-terminal, screen, typing, waiting, processes
   - Do not: steps of the DSL
-- [ ] T006 Module shells of the product as in `plan.md` -> `Source Structure`
+- [X] T006 Module shells of the product as in `plan.md` -> `Source Structure`
   - Read: `research.md` -> Decision 5; `specs/truth/data/data-model.dbml`
   - Only do: argument parsing and the types for jobs and prompts
   - Do not: product behaviour of a feature
@@ -62,86 +62,86 @@
 
 ### `specs/truth/features/cli/dsl.md` → `tests/bdd/steps_shared.rs`
 
-- [ ] T007 [BDD-RED] `Given: a conversation is open on the workspace "{workspace}"`
-- [ ] T008 [BDD-RED] `Given: a turn is running for the prompt "{prompt}"`
-- [ ] T009 [BDD-RED] `Given: job {number} is running`
-- [ ] T010 [BDD-RED] `Given: a turn is running while job {number} is running`
-- [ ] T011 [BDD-RED] `When: the operator starts trellis`
-- [ ] T012 [BDD-RED] `When: the operator sends the prompt "{prompt}"`
-- [ ] T013 [BDD-RED] `When: the running turn ends`
-- [ ] T014 [BDD-RED] `When: job {number} ends with exit code {code}`
-- [ ] T015 [BDD-RED] `Then: the screen shows "{text}"`
-- [ ] T016 [BDD-RED] `Then: turns run for these prompts, in this order:`
-- [ ] T017 [BDD-RED] `Then: no further turn runs`
-- [ ] T018 [BDD-RED] `Then: the turn is still running`
-- [ ] T019 [BDD-RED] `Then: the reply to "{prompt}" appears after the prompt`
-- [ ] T020 [BDD-RED] `Then: the command is refused with a line that names "{text}"`
-- [ ] T021 [BDD-RED] `Then: the report gives the command of job {number}, the result "{result}" and the file with its output`
+- [X] T007 [BDD-RED] `Given: a conversation is open on the workspace "{workspace}"`
+- [X] T008 [BDD-RED] `Given: a turn is running for the prompt "{prompt}"`
+- [X] T009 [BDD-RED] `Given: job {number} is running`
+- [X] T010 [BDD-RED] `Given: a turn is running while job {number} is running`
+- [X] T011 [BDD-RED] `When: the operator starts trellis`
+- [X] T012 [BDD-RED] `When: the operator sends the prompt "{prompt}"`
+- [X] T013 [BDD-RED] `When: the running turn ends`
+- [X] T014 [BDD-RED] `When: job {number} ends with exit code {code}`
+- [X] T015 [BDD-RED] `Then: the screen shows "{text}"`
+- [X] T016 [BDD-RED] `Then: turns run for these prompts, in this order:`
+- [X] T017 [BDD-RED] `Then: no further turn runs`
+- [X] T018 [BDD-RED] `Then: the turn is still running`
+- [X] T019 [BDD-RED] `Then: the reply to "{prompt}" appears after the prompt`
+- [X] T020 [BDD-RED] `Then: the command is refused with a line that names "{text}"`
+- [X] T021 [BDD-RED] `Then: the report gives the command of job {number}, the result "{result}" and the file with its output`
 
 ### `specs/truth/features/cli/conversation/dsl.md` → `tests/bdd/steps_conversation.rs`
 
-- [ ] T022 [BDD-RED] `Given: the operator has chosen the workspace "{workspace}"`
-- [ ] T023 [BDD-RED] `Given: no workspace is chosen`
-- [ ] T024 [BDD-RED] `Given: the chosen workspace is not a folder`
-- [ ] T025 [BDD-RED] `Given: the operator has typed "{text}" without sending it`
-- [ ] T026 [BDD-RED] `Given: a reply has appeared after the operator typed "{text}"`
-- [ ] T027 [BDD-RED] `Given: the turn for "{prompt}" will fail with exit code {code}, saying "{reason}"`
-- [ ] T028 [BDD-RED] `Given: a turn has failed in the open conversation`
-- [ ] T029 [BDD-RED] `Given: the reply to "{prompt}" will hold sequences that clear the screen and rename the window`
-- [ ] T030 [BDD-RED] `Given: the turn for "{prompt}" will leave a process behind that keeps its output open`
-- [ ] T031 [BDD-RED] `When: trellis is started without a terminal`
-- [ ] T032 [BDD-RED] `When: the operator sends an empty line`
-- [ ] T033 [BDD-RED] `When: the operator pastes these lines and sends them:`
-- [ ] T034 [BDD-RED] `When: the operator adds "{text}" and sends the line`
-- [ ] T035 [BDD-RED] `When: the agent reports the progress "{text}"`
-- [ ] T036 [BDD-RED] `Then: one turn runs with exactly these lines:`
-- [ ] T037 [BDD-RED] `Then: the input line still holds "{text}"`
-- [ ] T038 [BDD-RED] `Then: the control sequences have had no effect`
-- [ ] T039 [BDD-RED] `Then: the turn ends although the process is still there`
+- [X] T022 [BDD-RED] `Given: the operator has chosen the workspace "{workspace}"`
+- [X] T023 [BDD-RED] `Given: no workspace is chosen`
+- [X] T024 [BDD-RED] `Given: the chosen workspace is not a folder`
+- [X] T025 [BDD-RED] `Given: the operator has typed "{text}" without sending it`
+- [X] T026 [BDD-RED] `Given: a reply has appeared after the operator typed "{text}"`
+- [X] T027 [BDD-RED] `Given: the turn for "{prompt}" will fail with exit code {code}, saying "{reason}"`
+- [X] T028 [BDD-RED] `Given: a turn has failed in the open conversation`
+- [X] T029 [BDD-RED] `Given: the reply to "{prompt}" will hold sequences that clear the screen and rename the window`
+- [X] T030 [BDD-RED] `Given: the turn for "{prompt}" will leave a process behind that keeps its output open`
+- [X] T031 [BDD-RED] `When: trellis is started without a terminal`
+- [X] T032 [BDD-RED] `When: the operator sends an empty line`
+- [X] T033 [BDD-RED] `When: the operator pastes these lines and sends them:`
+- [X] T034 [BDD-RED] `When: the operator adds "{text}" and sends the line`
+- [X] T035 [BDD-RED] `When: the agent reports the progress "{text}"`
+- [X] T036 [BDD-RED] `Then: one turn runs with exactly these lines:`
+- [X] T037 [BDD-RED] `Then: the input line still holds "{text}"`
+- [X] T038 [BDD-RED] `Then: the control sequences have had no effect`
+- [X] T039 [BDD-RED] `Then: the turn ends although the process is still there`
 
 ### `specs/truth/features/cli/jobs/dsl.md` → `tests/bdd/steps_jobs.rs`
 
-- [ ] T040 [BDD-RED] `Given: no trellis can be reached`
-- [ ] T041 [BDD-RED] `When: the agent puts a long command in the background`
-- [ ] T042 [BDD-RED] `When: the agent, in the folder "{folder}" with "{name}" set to "{value}", puts a command in the background that prints both`
-- [ ] T043 [BDD-RED] `When: the agent puts a program that does not exist in the background`
-- [ ] T044 [BDD-RED] `When: somebody puts a command in the background with trellis`
-- [ ] T045 [BDD-RED] `When: job {number} is ended by signal {signal}`
-- [ ] T046 [BDD-RED] `When: job {number} prints "{text}" and ends`
-- [ ] T047 [BDD-RED] `When: job {number} prints {count} lines and ends`
-- [ ] T048 [BDD-RED] `Then: the agent gets the number {number} within {seconds} second, while the job is still running`
-- [ ] T049 [BDD-RED] `Then: the output of job {number} names the folder "{folder}" and "{value}"`
-- [ ] T050 [BDD-RED] `Then: no job has been started`
-- [ ] T051 [BDD-RED] `Then: the command has not run`
-- [ ] T052 [BDD-RED] `Then: the first line of the report names job {number} and says that it is not user input`
-- [ ] T053 [BDD-RED] `Then: the report holds the output "{text}"`
-- [ ] T054 [BDD-RED] `Then: the report leaves the output out, and its file holds all {count} lines`
+- [X] T040 [BDD-RED] `Given: no trellis can be reached`
+- [X] T041 [BDD-RED] `When: the agent puts a long command in the background`
+- [X] T042 [BDD-RED] `When: the agent, in the folder "{folder}" with "{name}" set to "{value}", puts a command in the background that prints both`
+- [X] T043 [BDD-RED] `When: the agent puts a program that does not exist in the background`
+- [X] T044 [BDD-RED] `When: somebody puts a command in the background with trellis`
+- [X] T045 [BDD-RED] `When: job {number} is ended by signal {signal}`
+- [X] T046 [BDD-RED] `When: job {number} prints "{text}" and ends`
+- [X] T047 [BDD-RED] `When: job {number} prints {count} lines and ends`
+- [X] T048 [BDD-RED] `Then: the agent gets the number {number} within {seconds} second, while the job is still running`
+- [X] T049 [BDD-RED] `Then: the output of job {number} names the folder "{folder}" and "{value}"`
+- [X] T050 [BDD-RED] `Then: no job has been started`
+- [X] T051 [BDD-RED] `Then: the command has not run`
+- [X] T052 [BDD-RED] `Then: the first line of the report names job {number} and says that it is not user input`
+- [X] T053 [BDD-RED] `Then: the report holds the output "{text}"`
+- [X] T054 [BDD-RED] `Then: the report leaves the output out, and its file holds all {count} lines`
 
 ### `specs/truth/features/cli/queue/dsl.md` → `tests/bdd/steps_queue.rs`
 
-- [ ] T055 [BDD-RED] `Given: these are waiting, in the order they came:`
-- [ ] T056 [BDD-RED] `Given: a turn is running for the report of job {number}`
+- [X] T055 [BDD-RED] `Given: these are waiting, in the order they came:`
+- [X] T056 [BDD-RED] `Given: a turn is running for the report of job {number}`
 
 ### `specs/truth/features/cli/lifecycle/dsl.md` → `tests/bdd/steps_lifecycle.rs`
 
-- [ ] T057 [BDD-RED] `Given: the operator has asked to leave once`
-- [ ] T058 [BDD-RED] `Given: the terminal closed while job {number} was running`
-- [ ] T059 [BDD-RED] `Given: trellis was killed while job {number} was running`
-- [ ] T060 [BDD-RED] `Given: trellis is open again after job {number} was cut off`
-- [ ] T061 [BDD-RED] `Given: trellis is open again after the terminal closed on the waiting report of job {number}`
-- [ ] T062 [BDD-RED] `Given: the terminal closed while the prompt "{prompt}" was waiting`
-- [ ] T063 [BDD-RED] `Given: the terminal closed while the prompt "{prompt}" was running`
-- [ ] T064 [BDD-RED] `Given: the kept state of the chosen workspace is damaged`
-- [ ] T065 [BDD-RED] `Given: a second trellis has been refused on the workspace of the open conversation`
-- [ ] T066 [BDD-RED] `When: the terminal closes`
-- [ ] T067 [BDD-RED] `When: the operator asks to leave`
-- [ ] T068 [BDD-RED] `When: the operator starts a second trellis on the same workspace`
-- [ ] T069 [BDD-RED] `Then: within {seconds} seconds nothing that trellis started is still running`
-- [ ] T070 [BDD-RED] `Then: the kept state lists job {number} as "{state}"`
-- [ ] T071 [BDD-RED] `Then: trellis has ended with exit code {code}`
-- [ ] T072 [BDD-RED] `Then: trellis is still open`
-- [ ] T073 [BDD-RED] `Then: job {number} has not been started again`
-- [ ] T074 [BDD-RED] `Then: the kept state is unchanged`
+- [X] T057 [BDD-RED] `Given: the operator has asked to leave once`
+- [X] T058 [BDD-RED] `Given: the terminal closed while job {number} was running`
+- [X] T059 [BDD-RED] `Given: trellis was killed while job {number} was running`
+- [X] T060 [BDD-RED] `Given: trellis is open again after job {number} was cut off`
+- [X] T061 [BDD-RED] `Given: trellis is open again after the terminal closed on the waiting report of job {number}`
+- [X] T062 [BDD-RED] `Given: the terminal closed while the prompt "{prompt}" was waiting`
+- [X] T063 [BDD-RED] `Given: the terminal closed while the prompt "{prompt}" was running`
+- [X] T064 [BDD-RED] `Given: the kept state of the chosen workspace is damaged`
+- [X] T065 [BDD-RED] `Given: a second trellis has been refused on the workspace of the open conversation`
+- [X] T066 [BDD-RED] `When: the terminal closes`
+- [X] T067 [BDD-RED] `When: the operator asks to leave`
+- [X] T068 [BDD-RED] `When: the operator starts a second trellis on the same workspace`
+- [X] T069 [BDD-RED] `Then: within {seconds} seconds nothing that trellis started is still running`
+- [X] T070 [BDD-RED] `Then: the kept state lists job {number} as "{state}"`
+- [X] T071 [BDD-RED] `Then: trellis has ended with exit code {code}`
+- [X] T072 [BDD-RED] `Then: trellis is still open`
+- [X] T073 [BDD-RED] `Then: job {number} has not been started again`
+- [X] T074 [BDD-RED] `Then: the kept state is unchanged`
 
 - [ ] T075 subagent review (phase quality gate): no undefined or ambiguous step in any Test Scope; every step means what its row says
 
