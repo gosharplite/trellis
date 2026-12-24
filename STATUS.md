@@ -1,6 +1,6 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S6) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S7) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
@@ -9,6 +9,9 @@
 Round 001 built the first slice of trellis, the conversation screen and background jobs that report, and is merged. Its
 choices are [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Accepted*). No round is running.
 
+Since S7 the Rust toolchain is on the Mac too. `make check` is green on the Linux workstation and red on macOS, in four
+scenarios that are part of task T3.
+
 ## Queue
 
 One flat list of tasks, one at a time; closed rows are in [docs/archives/status/closed.md](docs/archives/status/closed.md). Statuses: `OPEN`, `next`, `DONE`, `REJECTED`. `next` is the single active task
@@ -16,7 +19,7 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T3 | A later round — what the [first](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6491594608) and the [second review](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6492288418) of round 001 left. First review, by its item numbers: give the prompt to `tellme` on standard input, suggested first (4) · a job can wipe its own log (3) · a terminal that stops reading loses text and blocks trellis (6) · end what a killed trellis left running (5) · `ESC b` and `ESC f` type a letter, an unreadable log is reported as `output: none`, an ignored `SIGHUP` hides the end of the terminal (8). Second review: a limit for a report whose turn always fails (3); from [its addition](https://github.com/gosharplite/trellis/pull/2#issuecomment-8023962376), a prompt answered just before the closing can look cut off (2), and saving before showing needs a reliable test (4). Seen at the closeout of S5: a trellis ended by `SIGKILL` leaves its socket folder `trellis-*` in the temporary directory, and nothing removes it later (after `SIGHUP` it is gone). Seen on the Mac, 2026-12-24: `make check` fails on macOS in four scenarios, the same four in two runs — a process left behind by a turn is gone (`showing-a-turn.feature`:45), the output file of a job that prints 1000 lines holds 1002 (`reporting-a-job.feature`:59), the folder and environment of a job's caller do not appear in its output (`starting-a-job.feature`:22), a number cannot be parsed when trellis is killed by the first act of a job (`starting-again.feature`:16); whether the program or the test steps are at fault is not examined ([the record](docs/plans/2026-12-24-rust-toolchain-on-the-mac.md)) | OPEN |
+| T3 | A later round — what the [first](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6491594608) and the [second review](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6492288418) of round 001 left. First review, by its item numbers: give the prompt to `tellme` on standard input, suggested first (4) · a job can wipe its own log (3) · a terminal that stops reading loses text and blocks trellis (6) · end what a killed trellis left running (5) · `ESC b` and `ESC f` type a letter, an unreadable log is reported as `output: none`, an ignored `SIGHUP` hides the end of the terminal (8). Second review: a limit for a report whose turn always fails (3); from [its addition](https://github.com/gosharplite/trellis/pull/2#issuecomment-8023962376), a prompt answered just before the closing can look cut off (2), and saving before showing needs a reliable test (4). Seen at the closeout of S5: a trellis ended by `SIGKILL` leaves its socket folder `trellis-*` in the temporary directory, and nothing removes it later (after `SIGHUP` it is gone). Seen on the Mac, 2026-12-24: `make check` fails on macOS in four scenarios, the same four in two runs — a process left behind by a turn is gone (`showing-a-turn.feature`:45), the output file of a job that prints 1000 lines holds 1002 (`reporting-a-job.feature`:59), the folder and environment of a job's caller do not appear in its output (`starting-a-job.feature`:22), a number cannot be parsed when trellis is killed by the first act of a job (`starting-again.feature`:16); read in S7 and not yet proven by a run: the first uses the command `setsid`, which macOS does not have, and the third compares a resolved path with an unresolved one — both in the test steps; the cause of the second and the fourth is not found ([the record](docs/plans/2026-12-24-rust-toolchain-on-the-mac.md)) | OPEN |
 
 ## Decisions Locked
 
@@ -73,10 +76,12 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S6 (2026-12-24).** Round 001 is merged ([pull request #2](https://github.com/gosharplite/trellis/pull/2)), issue
-#1 and `gosharplite/tellme` issue #216 are closed. No task is active until the operator names the next one; the one
-that waits is **T3**, what the reviews left for a later round. Every change of behaviour now needs a round of its own.
-The check that no task is active:
+**From S7 (2026-12-24).** The Rust toolchain is installed on the Mac ([the plan](docs/plans/2026-12-24-rust-toolchain-on-the-mac.md)).
+`make check` fails there in four scenarios, now named in **T3**; on the Linux workstation it was green at S6 and the
+program has not changed since. A session on the Mac still lacks `uv` and the private-names pattern file, so the
+closeout's scan for private names cannot run there. No task is active until the operator names the next one. The
+operator was advised to repair the four scenarios in a round of its own, in a new session on the Mac, with `make check`
+run on both machines before its pull request. The check that no task is active:
 
 ```bash
 awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: nothing
