@@ -14,7 +14,7 @@ gives a turn its prompt on the standard input of `tellme` and is merged ([pull r
 what trellis does since round 001. Round 005 lets no line of a reply be lost, and trellis go on, while the terminal does
 not read or reads slowly ([pull request #11](https://github.com/gosharplite/trellis/pull/11)). Round 006 gives a job a pipe and a
 process of its own that copies it into the log, so that a job cannot wipe its log ([pull request #12](https://github.com/gosharplite/trellis/pull/12)).
-With these three, [issue #9](https://github.com/gosharplite/trellis/issues/9) is closed. No round is running.
+With these three, [issue #9](https://github.com/gosharplite/trellis/issues/9) is closed. Round 007 (T10) is running.
 
 Since S7 the Rust toolchain is on the Mac too, since S8 `uv`. Since round 002 every scenario passes on both
 machines; the two checks that failed now and then on the Mac (findings F2 and F3) were repaired in round 003.
@@ -26,7 +26,8 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T9 | Later rounds — what the reviews of rounds 005 and 006 left, none of it urgent; each is a finding in [MESSAGES.md](MESSAGES.md). From round 006, in the handling of a log that cannot be written: a failed start can leave a false mark for the next job, suggested first (F6) · a full log together with a process left behind can hold a report back (F7) · the reason in the report can be empty (F8). From round 005: on Linux the scenario of a slow terminal passes also without its repair (F5). Older: a unit test fails now and then when the test program is run by itself (F4) | OPEN |
+| T9 | Later rounds — what the reviews of rounds 004 and 005 left, none of it urgent; each is a finding in [MESSAGES.md](MESSAGES.md). On Linux the scenario of a slow terminal passes also without its repair (F5) · a unit test fails now and then when the test program is run by itself (F4). What the review of round 006 left, findings F6 to F8, was taken out as task T10 | OPEN |
+| T10 | Round 007 — a job's log that cannot be written: no report says that output is missing when none is (F6), none is held back (F7), and none keeps quiet about output that is missing (F8). [Issue #13](https://github.com/gosharplite/trellis/issues/13), taken out of T9. Done when its pull request to `main` is open with `make check` green on the Linux workstation and on the Mac, and the private-names scan has been run over the round's branch | 🔵 next |
 
 ## Decisions Locked
 
