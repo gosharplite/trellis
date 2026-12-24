@@ -1,13 +1,13 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S5) · **Branch**: `main`, with round 001 in its pull request · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S5) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
 ## Focus
 
-Round 001 built the first slice of trellis: the conversation screen and background jobs that report. Its pull request
-to `main` waits for the operator. Its choices are [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Accepted*).
+Round 001 built the first slice of trellis, the conversation screen and background jobs that report, and is merged. Its
+choices are [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Accepted*). No round is running.
 
 ## Queue
 
@@ -16,7 +16,6 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T2 | Round 001 — the conversation screen plus one background job that reports (the first slice of `gosharplite/tellme` issue #216); scope, acceptance criteria and open questions in [issue #1](https://github.com/gosharplite/trellis/issues/1). Done when its pull request to `main` is open with `make check` green: [pull request #2](https://github.com/gosharplite/trellis/pull/2) | DONE |
 | T3 | A later round — what the [first](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6491594608) and the [second review](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6492288418) of round 001 left. First review, by its item numbers: give the prompt to `tellme` on standard input, suggested first (4) · a job can wipe its own log (3) · a terminal that stops reading loses text and blocks trellis (6) · end what a killed trellis left running (5) · `ESC b` and `ESC f` type a letter, an unreadable log is reported as `output: none`, an ignored `SIGHUP` hides the end of the terminal (8). Second review: a limit for a report whose turn always fails (3); from [its addition](https://github.com/gosharplite/trellis/pull/2#issuecomment-8023962376), a prompt answered just before the closing can look cut off (2), and saving before showing needs a reliable test (4) | OPEN |
 
 ## Decisions Locked
@@ -73,11 +72,10 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S5 (2026-12-24).** Round 001 is delivered on the branch `001-conversation-screen-and-reporting-job` as
-[pull request #2](https://github.com/gosharplite/trellis/pull/2); its three reviews are worked in. The
-operator has accepted [ADR 0001](docs/decisions/0001-first-slice-choices.md); merging is theirs too. No task is active until
-the operator names the next one; what the review left for a later round is **T3**. The check that no
-task is active:
+**From S5 (2026-12-24).** Round 001 is merged ([pull request #2](https://github.com/gosharplite/trellis/pull/2)), issue
+#1 and `gosharplite/tellme` issue #216 are closed. No task is active until the operator names the next one; the one
+that waits is **T3**, what the reviews left for a later round. Every change of behaviour now needs a round of its own.
+The check that no task is active:
 
 ```bash
 awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: nothing
