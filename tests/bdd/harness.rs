@@ -27,6 +27,10 @@ const HELPER: &str = "standin";
 /// process in a session of its own, and the time in microseconds. The test program does both for them, as
 /// `$STANDIN_HELPER standin detach <program> [<argument>…]` and `$STANDIN_HELPER standin now`. Called in any other
 /// way it returns, and the features run.
+///
+/// `detach` becomes the program instead of starting it, so that the process number its caller wrote down stays the
+/// right one. It can therefore not be used by a shell that has job control on (`set -m`): there it would lead its
+/// process group, and such a process is refused a session of its own.
 pub fn helper() {
     let mut arguments = std::env::args_os().skip(1);
     if arguments.next().as_deref() != Some(std::ffi::OsStr::new(HELPER)) {
@@ -35,7 +39,9 @@ pub fn helper() {
     let act = arguments.next().and_then(|act| act.into_string().ok());
     match act.as_deref() {
         Some("detach") => {
-            rustix::process::setsid().expect("a session of its own");
+            rustix::process::setsid().expect(
+                "a session of its own; is job control on (`set -m`) in the shell that called?",
+            );
             let mut command = Command::new(arguments.next().expect("a program"));
             panic!("{}", command.args(arguments).exec());
         }
