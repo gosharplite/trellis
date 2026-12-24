@@ -69,7 +69,7 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 ## Decision 7: The limit is tried at its edge, through the terminal
 
 - **Decision**: one scenario pastes 1,048,577 characters, sees the refusal, deletes one character and sends 1,048,576. It runs through the pseudo-terminal like every other scenario.
-- **Rationale**: it is the only way to see all three things at once — nothing is sent, the text is kept whole, and exactly the limit passes. The cost was measured before it was chosen: see `tasks.md`, T-numbers of Phase 3.
+- **Rationale**: it is the only way to see all three things at once — nothing is sent, the text is kept whole, and exactly the limit passes. The cost was measured before it was chosen: with the two scenarios of the limit and the one of 300,000 characters, the features take about 19 s on the Mac where they took about 13 s.
 - **Alternatives considered**:
   - A smaller limit in a test build: the limit tried would not be the limit shipped.
 

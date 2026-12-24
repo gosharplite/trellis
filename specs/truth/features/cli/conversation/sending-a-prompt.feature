@@ -62,3 +62,30 @@ Feature: Sending a prompt
       Then turns run for these prompts, in this order:
         | prompt                      |
         | please also water the roses |
+
+  Rule: a long prompt is sent whole
+
+    Example: a pasted log of 300,000 characters
+      Given a conversation is open on the workspace "garden"
+      When the operator pastes a text of 300000 characters and sends it
+      Then one turn runs with exactly the pasted text
+
+  Rule: a prompt longer than tellme reads is not sent and stays on the input line
+
+    Example: one character too many
+      Given a conversation is open on the workspace "garden"
+      When the operator pastes a text of 1048577 characters and sends it
+      Then the screen shows "the prompt is too long: 1,048,577 bytes, at most 1,048,576. It was not sent"
+      And no further turn runs
+      And the input line still holds the end of the pasted text
+
+    Example: shortened by one character it is sent, and nothing of it was lost
+      Given a pasted text of 1048577 characters was not sent because it is too long
+      When the operator deletes the last character and sends the line
+      Then one turn runs with exactly the first 1048576 characters of the pasted text
+
+  Rule: a prompt cannot be read in the list of processes
+
+    Example: the operator's prompt
+      Given a turn is running for the prompt "the key is under the third stone"
+      Then the command line of the running turn does not hold "third stone"
