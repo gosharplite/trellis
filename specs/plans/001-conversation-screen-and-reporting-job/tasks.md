@@ -143,7 +143,7 @@
 - [X] T073 [BDD-RED] `Then: job {number} has not been started again`
 - [X] T074 [BDD-RED] `Then: the kept state is unchanged`
 
-- [ ] T075 subagent review (phase quality gate): no undefined or ambiguous step in any Test Scope; every step means what its row says
+- [X] T075 subagent review (phase quality gate): no undefined or ambiguous step in any Test Scope; every step means what its row says
 
 ## Phase 4A: ADD Feature File - cli/conversation/opening-the-conversation.feature
 
@@ -226,8 +226,8 @@
 
 - `specs/truth/features/cli/jobs/starting-a-job.feature`
 
-- [ ] T082 [BDD-GREEN] Make the Test Scope all green
-- [ ] T083 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T082 [BDD-GREEN] Make the Test Scope all green
+- [X] T083 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4E: ADD Feature File - cli/jobs/reporting-a-job.feature
 
@@ -247,8 +247,8 @@
 
 - `specs/truth/features/cli/jobs/reporting-a-job.feature`
 
-- [ ] T084 [BDD-GREEN] Make the Test Scope all green
-- [ ] T085 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T084 [BDD-GREEN] Make the Test Scope all green
+- [X] T085 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4F: ADD Feature File - cli/queue/ordering-the-turns.feature
 
@@ -268,8 +268,8 @@
 
 - `specs/truth/features/cli/queue/ordering-the-turns.feature`
 
-- [ ] T086 [BDD-GREEN] Make the Test Scope all green
-- [ ] T087 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T086 [BDD-GREEN] Make the Test Scope all green
+- [X] T087 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4G: ADD Feature File - cli/lifecycle/ending-trellis.feature
 
@@ -290,8 +290,8 @@
 
 - `specs/truth/features/cli/lifecycle/ending-trellis.feature`
 
-- [ ] T088 [BDD-GREEN] Make the Test Scope all green
-- [ ] T089 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T088 [BDD-GREEN] Make the Test Scope all green
+- [X] T089 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4H: ADD Feature File - cli/lifecycle/starting-again.feature
 
@@ -312,8 +312,8 @@
 
 - `specs/truth/features/cli/lifecycle/starting-again.feature`
 
-- [ ] T090 [BDD-GREEN] Make the Test Scope all green
-- [ ] T091 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T090 [BDD-GREEN] Make the Test Scope all green
+- [X] T091 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4W: Witness Pins - what cannot be seen from outside
 
@@ -323,19 +323,19 @@
 
 **Boundary**: unit tests beside the code; no change of behaviour.
 
-- [ ] T092 [WITNESS] A line of a job's output cannot pose as a line of the wake prompt
+- [X] T092 [WITNESS] A line of a job's output cannot pose as a line of the wake prompt
   - Dependencies: T084
   - Read: `spec.md` -> EC-010; `research.md` -> Decision 11
   - Test Scope: unit tests of `src/wake.rs`
   - Falsifier: output lines are written without their `| ` prefix
   - Target: `src/wake.rs`
-- [ ] T093 [WITNESS] The StateFolder, its files and the socket's folder are closed to other users
+- [X] T093 [WITNESS] The StateFolder, its files and the socket's folder are closed to other users
   - Dependencies: T088
   - Read: `spec.md` -> NFR-002; `research.md` -> Decisions 7, 9
   - Test Scope: unit tests of `src/state.rs` and `src/bg.rs`
   - Falsifier: the folder is created, or a file is opened, with the default mode
   - Target: `src/state.rs`, `src/bg.rs`
-- [ ] T094 [WITNESS] A job's number is never used twice in a workspace
+- [X] T094 [WITNESS] A job's number is never used twice in a workspace
   - Dependencies: T090
   - Read: `specs/truth/data/data-model.dbml` -> `jobs.number`
   - Test Scope: unit tests of `src/state.rs`
@@ -363,41 +363,41 @@
 
 | Claim ID | Source Spec / Truth Anchor | Claimed Effect (Atomic Effect Claim) | Witness Type | Bound Task / Decision Record | Discriminating Falsifier | Status |
 |---|---|---|---|---|---|---|
-| CLM-001 | FR-001 | opens on the workspace, runs nothing | `[BDD-GREEN]` | T076 | start a turn at the opening | open |
-| CLM-002 | FR-002, SC-001 | one turn per prompt, exact text | `[BDD-GREEN]`; blanks at the ends: unit test of `src/input.rs` | T078 | trim or split the text | open |
-| CLM-003 | FR-003 | reply below its prompt | `[BDD-GREEN]` | T078 | drop the reply | open |
-| CLM-004 | FR-004 | progress before the end | `[BDD-GREEN]` | T080 | show output only at the end | open |
-| CLM-005 | FR-005 | failure, reason, go on | `[BDD-GREEN]` | T080 | ignore the exit code | open |
-| CLM-006 | FR-006 | typed text survives arrivals | `[BDD-GREEN]` | T078 | clear the line at a reply | open |
-| CLM-007 | FR-007 | three refusals | `[BDD-GREEN]` | T076 | open anyway | open |
-| CLM-008 | FR-008, NFR-001 | number at once | `[BDD-GREEN]` | T082 | answer when the job ends | open |
-| CLM-009 | FR-009 | folder, environment, whole output | `[BDD-GREEN]` | T082 | run in trellis's folder | open |
-| CLM-010 | FR-010, SC-002 | report starts a turn, reply shown | `[BDD-GREEN]` | T084 | wait for a key | open |
-| CLM-011 | FR-011 | first line | `[BDD-GREEN]` | T084 | move the line down | open |
-| CLM-012 | FR-012 | content of the report | `[BDD-GREEN]` | T084 | leave the exit code out | open |
-| CLM-013 | FR-013 | notices of start and end | `[BDD-GREEN]` | T082 | no notice | open |
-| CLM-014 | FR-014 | refused without a trellis | `[BDD-GREEN]` | T082 | run the command alone | open |
-| CLM-015 | FR-015, SC-003 | no overlap | `[BDD-GREEN]` | T086 | start at once | open |
-| CLM-016 | FR-016 | prompts first | `[BDD-GREEN]` | T086 | plain order of arrival | open |
-| CLM-017 | FR-017 | one turn per report | `[BDD-GREEN]` | T086 | merge reports | open |
-| CLM-018 | FR-018 | no interruption | `[BDD-GREEN]` | T086 | end the turn at a prompt | open |
-| CLM-019 | FR-019 | what is waiting | `[BDD-GREEN]` | T086 | no counts | open |
-| CLM-020 | FR-020, SC-004 | everything ends | `[BDD-GREEN]` | T088 | leave the job | open |
-| CLM-021 | FR-021 | kept as cut off | `[BDD-GREEN]` | T088 | do not write at the end | open |
-| CLM-022 | FR-022 | shown, not run again | `[BDD-GREEN]` | T090 | start the job again | open |
-| CLM-023 | FR-023 | report after the first prompt | `[BDD-GREEN]` | T090 | deliver at the start | open |
-| CLM-024 | FR-024 | shown, not run | `[BDD-GREEN]` | T090 | put the prompt back | open |
-| CLM-025 | FR-025 | one live trellis | `[BDD-GREEN]` | T090 | no lock | open |
-| CLM-026 | FR-026 | `tellme` by its command line | `[BDD-GREEN]` | T078 | any other call fails in the stand-in | open |
-| CLM-027 | EC-001, EC-002 | empty line; paste | `[BDD-GREEN]` | T078 | send at the first line break | open |
-| CLM-028 | EC-003, EC-004 | sequences; process left behind | `[BDD-GREEN]` | T080 | print raw; wait for the end of the output | open |
-| CLM-029 | EC-005 | cannot be started | `[BDD-GREEN]` | T082 | make a job anyway | open |
-| CLM-030 | EC-006 | ended by a signal | `[BDD-GREEN]` | T084 | report exit code 0 | open |
-| CLM-031 | EC-007, EC-009 | killed; damaged state | `[BDD-GREEN]` | T090 | believe the state; start empty | open |
-| CLM-032 | EC-008 | asked twice | `[BDD-GREEN]` | T088 | leave at once | open |
-| CLM-033 | NFR-003 | stand-in only | `[BDD-GREEN]` | T078 | `tellme` of the machine on `PATH` first | open |
-| CLM-034 | EC-010 | output cannot pose as the report | `[WITNESS]` | T092 | no prefix | open |
-| CLM-035 | NFR-002 | closed to other users | `[WITNESS]` | T093 | default modes | open |
-| CLM-036 | `jobs.number` | never used twice | `[WITNESS]` | T094 | count from 1 at every start | open |
+| CLM-001 | FR-001 | opens on the workspace, runs nothing | `[BDD-GREEN]` | T076 | start a turn at the opening | proven |
+| CLM-002 | FR-002, SC-001 | one turn per prompt, exact text | `[BDD-GREEN]`; blanks at the ends: unit test of `src/input.rs` | T078 | trim or split the text | proven |
+| CLM-003 | FR-003 | reply below its prompt | `[BDD-GREEN]` | T078 | drop the reply | proven |
+| CLM-004 | FR-004 | progress before the end | `[BDD-GREEN]` | T080 | show output only at the end | proven |
+| CLM-005 | FR-005 | failure, reason, go on | `[BDD-GREEN]` | T080 | ignore the exit code | proven |
+| CLM-006 | FR-006 | typed text survives arrivals | `[BDD-GREEN]` | T078 | clear the line at a reply | proven |
+| CLM-007 | FR-007 | three refusals | `[BDD-GREEN]` | T076 | open anyway | proven |
+| CLM-008 | FR-008, NFR-001 | number at once | `[BDD-GREEN]` | T082 | answer when the job ends | proven |
+| CLM-009 | FR-009 | folder, environment, whole output | `[BDD-GREEN]` | T082 | run in trellis's folder | proven |
+| CLM-010 | FR-010, SC-002 | report starts a turn, reply shown | `[BDD-GREEN]` | T084 | wait for a key | proven |
+| CLM-011 | FR-011 | first line | `[BDD-GREEN]` | T084 | move the line down | proven |
+| CLM-012 | FR-012 | content of the report | `[BDD-GREEN]` | T084 | leave the exit code out | proven |
+| CLM-013 | FR-013 | notices of start and end | `[BDD-GREEN]` | T082 | no notice | proven |
+| CLM-014 | FR-014 | refused without a trellis | `[BDD-GREEN]` | T082 | run the command alone | proven |
+| CLM-015 | FR-015, SC-003 | no overlap | `[BDD-GREEN]` | T086 | start at once | proven |
+| CLM-016 | FR-016 | prompts first | `[BDD-GREEN]` | T086 | plain order of arrival | proven |
+| CLM-017 | FR-017 | one turn per report | `[BDD-GREEN]` | T086 | merge reports | proven |
+| CLM-018 | FR-018 | no interruption | `[BDD-GREEN]` | T086 | end the turn at a prompt | proven |
+| CLM-019 | FR-019 | what is waiting | `[BDD-GREEN]` | T086 | no counts | proven |
+| CLM-020 | FR-020, SC-004 | everything ends | `[BDD-GREEN]` | T088 | leave the job | proven |
+| CLM-021 | FR-021 | kept as cut off | `[BDD-GREEN]` | T088 | do not write at the end | proven |
+| CLM-022 | FR-022 | shown, not run again | `[BDD-GREEN]` | T090 | start the job again | proven |
+| CLM-023 | FR-023 | report after the first prompt | `[BDD-GREEN]` | T090 | deliver at the start | proven |
+| CLM-024 | FR-024 | shown, not run | `[BDD-GREEN]` | T090 | put the prompt back | proven |
+| CLM-025 | FR-025 | one live trellis | `[BDD-GREEN]` | T090 | no lock | proven |
+| CLM-026 | FR-026 | `tellme` by its command line | `[BDD-GREEN]` | T078 | any other call fails in the stand-in | proven |
+| CLM-027 | EC-001, EC-002 | empty line; paste | `[BDD-GREEN]` | T078 | send at the first line break | proven |
+| CLM-028 | EC-003, EC-004 | sequences; process left behind | `[BDD-GREEN]` | T080 | print raw; wait for the end of the output | proven |
+| CLM-029 | EC-005 | cannot be started | `[BDD-GREEN]` | T082 | make a job anyway | proven |
+| CLM-030 | EC-006 | ended by a signal | `[BDD-GREEN]` | T084 | report exit code 0 | proven |
+| CLM-031 | EC-007, EC-009 | killed; damaged state | `[BDD-GREEN]` | T090 | believe the state; start empty | proven |
+| CLM-032 | EC-008 | asked twice | `[BDD-GREEN]` | T088 | leave at once | proven |
+| CLM-033 | NFR-003 | stand-in only | `[BDD-GREEN]` | T078 | `tellme` of the machine on `PATH` first | proven |
+| CLM-034 | EC-010 | output cannot pose as the report | `[WITNESS]` | T092 | no prefix | proven |
+| CLM-035 | NFR-002 | closed to other users | `[WITNESS]` | T093 | default modes | proven |
+| CLM-036 | `jobs.number` | never used twice | `[WITNESS]` | T094 | count from 1 at every start | proven |
 
 Unwitnessed and unapproved claims: 0.
