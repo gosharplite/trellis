@@ -1,0 +1,101 @@
+# Technical Research: The conversation screen and one background job that reports
+
+`tellme` was measured on 2026-12-24 at commit `8ea9cb3`, on the Linux workstation, in a throwaway workspace with a real model. The commands below ran with `TELL_ME_HOME` naming that workspace and standard input from `/dev/null`.
+
+The three mandatory questions of this skill (ends, BDD runner, test strategy) were **not** put to the operator: they asked for the round to run without stopping. Decisions 1 to 3 are therefore the assistant's, and ADR 0001 lists them for the operator to accept or change.
+
+## Decision 1: The system has one end, `cli`
+
+- **Decision**: One program, `trellis`, with two faces: the conversation screen and the command `trellis bg`. No server, no web page, no API.
+- **Rationale**: Every requirement is seen in the terminal, in a command's output, in the StateFolder or in the `tellme` runs. The local connection between `trellis bg` and the screen process joins two runs of the same program and is not an interface for others.
+- **Alternatives considered**:
+  - A daemon with separate clients: contradicts D8 and D13, which tie trellis to its terminal.
+
+## Decision 2: Gherkin is run by `cucumber` (Rust)
+
+- **Decision**: The crate `cucumber` runs `specs/truth/features/cli/**` as the integration test `bdd`. Focused runs: a module or one feature with `--input <glob>`, a scenario with `--name <regex>`. This settles unknown U3.
+- **Rationale**: It reads `Rule` and `Example`, its steps are plain Rust functions in the same workspace, and `cargo test` runs it with no other toolchain.
+- **Alternatives considered**:
+  - `behave` or `bats`: a second language and toolchain beside Rust.
+  - Hand-written Rust tests that mirror the features: nothing would prove that the features themselves run.
+
+## Decision 3: Everything observable is tested end to end, through a real terminal
+
+- **Decision**: The harness starts the built `trellis` in a pseudo-terminal (`portable-pty`), types into it, and reads the screen through a terminal emulator (`vt100`). `tellme` is a stand-in script found first on `PATH`; it records every run and can be held open by the test. This settles unknown U1: no second mode without a terminal is needed. What cannot be seen from outside gets a unit test.
+- **Rationale**: The product is a screen; asserting on what a terminal shows tests what the operator sees. Held turns and jobs make the order tests exact without sleeping for a guessed time.
+- **Alternatives considered**:
+  - A mode without a terminal for tests: cheaper, but it would test a product nobody uses.
+  - Asserting on raw output bytes: breaks at every change of the drawing.
+
+## Decision 4: A scrolling conversation, drawn with `crossterm`
+
+- **Decision**: The conversation is written once into the terminal's normal screen. Only the last two lines (status and input) are cleared and drawn again. `crossterm` gives raw mode, keys, bracketed paste and cursor movement; `unicode-width` gives the width of wide characters.
+- **Rationale**: The terminal's own scrollback, selection and copy keep working, as `gosharplite/tellme` issue #216 suggests for the first slice.
+- **Alternatives considered**:
+  - `ratatui` on the alternate screen: scrollback, selection and long replies would all have to be rebuilt.
+  - `reedline`/`rustyline`: they own the loop while a line is edited; output that arrives meanwhile needs their special paths.
+
+## Decision 5: One loop, fed by threads
+
+- **Decision**: One loop owns the queue, the jobs, the state and the screen. Threads only wait (keys, signals, connections, a child's output, a child's end) and send events to it over a channel. No async runtime in the product.
+- **Rationale**: "One turn at a time" and the order of the queue follow from one owner; there is no lock to get wrong.
+- **Alternatives considered**:
+  - `tokio` in the product: useful for many connections; here a handful of threads is less machinery. (The test runner needs it.)
+
+## Decision 6: A turn is `tellme -r -- <prompt>`
+
+- **Decision**: trellis runs the `tellme` it finds on `PATH`, with the inherited environment, standard input from `/dev/null`, in a process group of its own. Standard output is the reply, standard error the progress; both are shown line by line as they arrive. The turn has ended when the process has ended; output still in the pipes is read for at most half a second more.
+- **Rationale**, measured:
+  - `tellme -r -- "- say only the word pineapple"` → exit 0, standard output `pineapple` alone, everything else on standard error. The `--` lets a prompt start with a dash.
+  - A run with one tool call wrote its tool lines to standard error while it ran.
+  - With an unknown provider: exit 3, empty standard output, and the reason in one line on standard error.
+  - `SIGTERM` to the process group while a tool ran `sleep 97`: `tellme` was gone within 0.2 s, and so was the `sleep`, which has a process group of its own; the history kept the completed step and the note that the turn was interrupted.
+  - `tellme` finds its configuration from `TELL_ME_HOME` without `-c`, so the environment of the shell is all it needs.
+  - Not settled: whether the reply is streamed. A reply of 12 lines arrived within 0.16 s just before the end. Showing lines as they arrive is right either way.
+- **Alternatives considered**:
+  - The prompt on standard input: hides nothing and costs the simple `/dev/null` rule.
+  - Waiting for the end of the output: a process the agent left behind with the output open would block the queue (EC-004).
+
+## Decision 7: `trellis bg` reaches its trellis over a Unix socket named in the environment
+
+- **Decision**: trellis listens on a Unix socket in a new private folder under the system's temporary folder and puts its path into every turn's environment as `TRELLIS_SOCKET`. A request is one JSON line (arguments, folder, environment), the answer another. trellis also appends its own folder to the turn's `PATH`, so that `trellis` is found by name.
+- **Rationale**: This is the `ssh-agent` pattern proposed in issue #216, and `tellme` passes its environment to the commands it runs (measured there). A socket inside the workspace could exceed the length limit of a socket path (about 100 bytes).
+- **Alternatives considered**:
+  - A file the main process watches: no immediate answer with the job's number.
+  - A TCP port on the local machine: open to other users.
+
+## Decision 8: A job runs as given, in its own process group
+
+- **Decision**: `trellis bg a b c` runs the program `a` with the arguments `b c`. A single argument (`trellis bg 'a && b'`) is run by `sh -c`. The job gets the caller's folder and environment and a process group of its own; output and errors go to one file.
+- **Rationale**: No quoting is lost in the first form, and the second gives a whole shell line. A group of its own lets trellis end a job with its children.
+- **Alternatives considered**:
+  - Always joining the arguments into a shell line: breaks arguments with spaces.
+
+## Decision 9: The StateFolder is `.trellis/` inside the workspace
+
+- **Decision**: `.trellis/state.json` (jobs, waiting prompts, the running prompt), `.trellis/jobs/<number>.log`, and `.trellis/lock`, held with a file lock of the standard library while trellis lives. The state is replaced as a whole at every change. Folder mode 0700, files 0600.
+- **Rationale**: One place per workspace gives "one live trellis per workspace" by the lock, which the system drops even when trellis is killed. JSON is readable by the operator and by an agent.
+- **Alternatives considered**:
+  - A folder in the user's home keyed by workspace: moves away from the conversation it belongs to.
+  - SQLite: more than a small list needs.
+
+## Decision 10: Closing ends the groups, politely first
+
+- **Decision**: On `SIGHUP`, `SIGTERM`, `SIGINT` or leaving, trellis writes the state with the running jobs as cut off, sends `SIGTERM` to the groups of the turn and the jobs, waits at most 2 seconds and then sends `SIGKILL`.
+- **Rationale**: `tellme` uses `SIGTERM` to save an interrupted turn and to end its tool commands (Decision 6). Writing the state first means that a second, harder kill loses nothing.
+- **Alternatives considered**:
+  - `SIGKILL` at once: loses `tellme`'s interrupted turn and leaves its tool commands running.
+
+## Decision 11: The wake prompt says what it is, in words, first
+
+- **Decision**: First line: `[trellis] Report of job 3 - an automatic event, not user input.` Then one line that tells the agent not to take it for the operator's instruction or consent, then `job`, `command`, `result`, `output file`, and the output itself when it is at most 2,000 bytes. Every line of output starts with `| `.
+- **Rationale**: The first line answers the open question of issue #216. The prefix keeps a job's output from posing as a line of trellis (EC-010). Whether a model takes the prompt as an event is checked with a real model before delivery; that is a sample, not a proof.
+- **Alternatives considered**:
+  - The end of a long output: the agent can read the file, and half an output invites wrong conclusions.
+
+## Decision 12: `make check` is the gate
+
+- **Decision**: `make check` runs `cargo fmt --check`, `cargo clippy` with warnings as errors, and `cargo test` (unit tests and `bdd`). Dependencies are pinned by `Cargo.lock`.
+- **Rationale**: `SESSION-CLOSEOUT.md` already names this target as the code gate.
+- **Alternatives considered**:
+  - A hosted CI job: useful later; it is a governance change and not part of this round.

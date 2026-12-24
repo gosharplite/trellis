@@ -1,0 +1,52 @@
+Project "trellis" {
+  database_type: "JSON file"
+  Note: '''
+  What trellis keeps in the StateFolder, `<workspace>/.trellis/`: `state.json` holds the tables below,
+  `jobs/<number>.log` the output of each job, `lock` marks the workspace as served.
+  There is one state per MainWorkspace.
+  '''
+}
+
+Enum job_state {
+  running
+  ended
+  cut_off
+}
+
+Enum prompt_source {
+  operator
+  report
+}
+
+Enum prompt_place {
+  waiting [note: 'in the queue']
+  running [note: 'its turn is running; at most one row']
+}
+
+Table jobs {
+  number int [pk, note: 'from 1, never used twice in a workspace']
+  command text [not null, note: 'as shown to the operator and in the WakePrompt']
+  state job_state [not null]
+  exit_code int [note: 'only when ended by itself']
+  signal int [note: 'only when ended by a signal']
+
+  Note: '''
+  Life cycle: running -> ended, or running -> cut_off when its trellis ends.
+  A row still `running` when a trellis starts belongs to a trellis that is gone and becomes `cut_off`.
+  '''
+}
+
+Table prompts {
+  position int [pk, note: 'order of arrival']
+  place prompt_place [not null]
+  source prompt_source [not null]
+  text text [note: 'only for source operator']
+  job_number int [note: 'only for source report']
+
+  Note: '''
+  Life cycle: waiting -> running -> removed when the turn has ended.
+  At a start, reports in `waiting` are kept; prompts of the operator, and the row in `running`, are shown and removed.
+  '''
+}
+
+Ref: prompts.job_number > jobs.number

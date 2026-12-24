@@ -15,19 +15,24 @@
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| {{TECHNICAL_RESEARCH_ACTION}} | `{{TECHNICAL_RESEARCH_TRUTH_SPEC}}` | {{TECHNICAL_RESEARCH_SUMMARY}} | {{TECHNICAL_RESEARCH_REASON}} |
+| ADD | `specs/truth/techstack.md` -> `Terminal program (cli)` | Rust, `crossterm`, `unicode-width`, `rustix`, `signal-hook`, Unix socket, `tellme` unchanged. | First round: the stack of the product. |
+| ADD | `specs/truth/techstack.md` -> `Data` | JSON file, file lock, temporary folder. | The StateFolder and the way to reach a running trellis. |
+| ADD | `specs/truth/techstack.md` -> `Testing & Verification` | `cucumber` through a pseudo-terminal, a stand-in `tellme`, `make check`. | End-to-end checks without network or model. |
+| ADD | `specs/truth/techstack.md` -> `Excluded Technologies` | No full-screen framework, async product runtime, database or own network connection. | Decisions 1, 4, 5 and 9 of `research.md`. |
 
 ## /axb-api-plan
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| {{API_PLAN_ACTION}} | `{{API_PLAN_TRUTH_SPEC}}` | {{API_PLAN_SUMMARY}} | {{API_PLAN_REASON}} |
+| NOOP | `specs/truth/contracts/` -> (whole scope) | Not applicable this round: no API surface. | One terminal program; `/axb-api-plan` skipped by analysis decision. |
 
 ## /axb-data-plan
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| {{DATA_PLAN_ACTION}} | `{{DATA_PLAN_TRUTH_SPEC}}` | {{DATA_PLAN_SUMMARY}} | {{DATA_PLAN_REASON}} |
+| ADD | `specs/truth/data/data-model.dbml` -> `Table jobs` | Jobs with command, state and how they ended. | A cut-off job must be known after trellis has ended (FR-021, FR-022). |
+| ADD | `specs/truth/data/data-model.dbml` -> `Table prompts` | Waiting prompts and reports, and the running one. | What was waiting must be reported or shown at the next start (FR-023, FR-024). |
+| ADD | `specs/truth/data/data-model.dbml` -> `Enum job_state`, `Enum prompt_source`, `Enum prompt_place` | The states of the domain model. | One vocabulary for state, screen and reports. |
 
 ## /axb-dsl-refine
 

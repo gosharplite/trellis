@@ -1,0 +1,39 @@
+# Tech Stack Summary
+
+## Tech Stack Overview
+
+### Terminal program (`cli`)
+
+| Category | Adopted Technology | Purpose |
+| --- | --- | --- |
+| Language | Rust (stable, edition 2024) | The product and its tests |
+| Terminal | `crossterm` | Raw mode, keys, paste, cursor movement, clearing lines |
+| Character width | `unicode-width` | Placing the cursor and cutting lines with wide characters |
+| Processes and signals | `rustix`, `signal-hook` | Ending process groups; noticing that the terminal closes |
+| Local connection | Unix domain socket (standard library) | `trellis bg` reaches the trellis that serves the turn |
+| Agent program | `tellme`, found on `PATH`, unchanged | Runs one turn |
+
+### Data
+
+| Category | Adopted Technology | Purpose |
+| --- | --- | --- |
+| Kept state | JSON file, `serde` and `serde_json` | Jobs and waiting prompts in the StateFolder |
+| Exclusive use | File lock (standard library) | Marks a workspace as served |
+| Temporary folder | `tempfile` | Home of the socket; fresh workspaces in tests |
+
+### Testing & Verification
+
+| Category | Adopted Technology | Purpose |
+| --- | --- | --- |
+| `cli` BDD techstack | `cucumber` (Rust), test target `bdd`, on `tokio` | End to end: runs the `cli` Gherkin against the built program |
+| Terminal in tests | `portable-pty`, `vt100` | Types into the program and reads what a terminal shows |
+| Agent program in tests | A stand-in `tellme` script | Records each run and answers as the scenario says |
+| Unit tests | `cargo test` | Claims that cannot be observed from outside |
+| Gate | `make check`: `rustfmt`, `clippy`, `cargo test` | Format, lint and tests in one command |
+
+## Excluded Technologies
+
+- A full-screen interface framework (`ratatui`)
+- An async runtime in the product
+- A database
+- Network connections of trellis's own

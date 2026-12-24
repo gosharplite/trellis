@@ -117,7 +117,7 @@ As the operator, I want everything trellis started to end with my terminal, and 
 - **FR-021**: The StateFolder MUST keep, after trellis has ended, every Job with how it ended or that it was cut off, and the Prompts and Reports that were still waiting. [Verification Intent: observable → acceptance scenario 1]
 - **FR-022**: At a start, the system MUST NOT run a cut-off Job again and MUST show the operator which Jobs were cut off. [Verification Intent: observable → acceptance scenario 2]
 - **FR-023**: A cut-off Job, and an ended Job whose Report was still waiting, MUST be reported to the agent after the operator's first prompt has been answered, not before. [Verification Intent: observable → acceptance scenario 3]
-- **FR-024**: An operator Prompt that was waiting or running when trellis ended MUST be shown at the next start and MUST NOT be run by the system. [Verification Intent: observable → acceptance scenario 4]
+- **FR-024**: An operator Prompt that was waiting when trellis ended, and any Prompt or Report whose Turn was running then, MUST be shown at the next start and MUST NOT be run again by the system. [Verification Intent: observable → acceptance scenario 4]
 - **FR-025**: The system MUST refuse to start on a MainWorkspace that a live trellis serves. [Verification Intent: observable → acceptance scenario 5]
 
 ---
