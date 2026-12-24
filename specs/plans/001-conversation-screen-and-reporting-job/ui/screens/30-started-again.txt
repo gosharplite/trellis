@@ -1,0 +1,7 @@
+trellis · garden
+Type a prompt and press Enter. Ctrl+D leaves.
+
+◆ job 2 was cut off when trellis ended: ./check-pump --long
+✗ not run: and then the pond
+── ready · 1 report waiting for your first prompt ──────────────────
+› ▏

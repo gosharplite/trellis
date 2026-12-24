@@ -1,0 +1,7 @@
+› check the pump again, the long way
+◆ job 2 started: ./check-pump --long
+The long check runs as job 2.
+
+◆ still running: 1 job. Press Ctrl+D again to end it and leave.
+── ready · 1 job running ───────────────────────────────────────────
+› ▏
