@@ -16,7 +16,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 **Goal**: What the repaired steps and stand-ins need: the helper.
 
-- [ ] T001 The test program is also the helper of the stand-ins
+- [X] T001 The test program is also the helper of the stand-ins
   - Read: `specs/truth/techstack.md` -> `Testing & Verification`, the row *Helper of the stand-ins*; `research.md` -> Decision 3
   - Only do: `tests/bdd.rs` asks first whether it was called as `standin`; `tests/bdd/harness.rs` holds `detach` (a session of its own, then becomes the program) and `now` (microseconds), and puts the path of the test program into `STANDIN_HELPER` for every check
   - Do not: use the helper in a step or a stand-in (Phases 3 and 4); change the search path of the checks
@@ -41,13 +41,13 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 ### `specs/truth/features/cli/jobs/dsl.md` → `tests/bdd/steps_jobs.rs`
 
-- [ ] T002 [BDD-RED] `Then: the agent gets the number {number} within {seconds} second, while the job is still running` — a time of 0 fails with `the time was not measured`
-- [ ] T003 [BDD-ALIGN] `When: the agent, in the folder "{folder}" with "{name}" set to "{value}", puts a command in the background that prints both` — the command prints `pwd -P`
-- [ ] T004 [BDD-ALIGN] `Then: the output of job {number} names the folder "{folder}" and "{value}"` — the step already compares with the resolved path; read against the changed row, nothing to change
+- [X] T002 [BDD-RED] `Then: the agent gets the number {number} within {seconds} second, while the job is still running` — a time of 0 fails with `the time was not measured`
+- [X] T003 [BDD-ALIGN] `When: the agent, in the folder "{folder}" with "{name}" set to "{value}", puts a command in the background that prints both` — the command prints `pwd -P`
+- [X] T004 [BDD-ALIGN] `Then: the output of job {number} names the folder "{folder}" and "{value}"` — the step already compares with the resolved path; read against the changed row, nothing to change
 
 ### `specs/truth/features/cli/conversation/dsl.md` → `tests/bdd/steps_conversation.rs`
 
-- [ ] T005 [BDD-ALIGN] `Given: the turn for "{prompt}" will leave a process behind that keeps its output open` — the process is started through the helper's `detach`, not with the command `setsid`
+- [X] T005 [BDD-ALIGN] `Given: the turn for "{prompt}" will leave a process behind that keeps its output open` — the process is started through the helper's `detach`, not with the command `setsid`
 
 ## Phase 4A: Checks carried out alike on both systems - the stand-ins
 
@@ -66,14 +66,14 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 - `specs/truth/features/cli/` — all 8 features, 72 scenarios
 
-- [ ] T006 The stand-in for `tellme` writes `end <n>` into the record of turns with a program of its own
+- [X] T006 The stand-in for `tellme` writes `end <n>` into the record of turns with a program of its own
   - Read: `research.md` -> Decision 4; `spec.md` -> FR-004, EC-004
-- [ ] T007 The job stand-in gives its helper processes up (`disown -a`) before it ends them
+- [X] T007 The job stand-in gives its helper processes up (`disown -a`) before it ends them
   - Read: `research.md` -> Decision 5; `spec.md` -> FR-004, EC-002
-- [ ] T008 The stand-in for `tellme` takes the time from the helper where the shell has none
+- [X] T008 The stand-in for `tellme` takes the time from the helper where the shell has none
   - Read: `research.md` -> Decision 7; `spec.md` -> FR-005, EC-005
-- [ ] T009 [BDD-GREEN] Make the Test Scope all green on macOS
-- [ ] T010 [BDD-REFACTOR] Tidy what this phase touched, with the Test Scope still green
+- [X] T009 [BDD-GREEN] Make the Test Scope all green on macOS
+- [X] T010 [BDD-REFACTOR] Tidy what this phase touched, with the Test Scope still green
 
 ## Phase 4W: Witness Pins - each repair matters
 
@@ -83,7 +83,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 **Boundary**: runs only; every change made for a run is taken back.
 
-- [ ] T011 [WITNESS] With one repair taken away, its scenario fails on macOS — five runs
+- [X] T011 [WITNESS] With one repair taken away, its scenario fails on macOS — five runs
   - Dependencies: T001 to T009
   - Read: `research.md` -> Decision 8
   - Test Scope: the scenarios *the agent forgot a helper*, *a thousand lines*, *a prepared shed*, *trellis was killed in the moment it started the job*, *a job that runs long*
@@ -91,12 +91,13 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 ## Phase 5: Delivery
 
-- [ ] T012 The README names the systems the gate passes on
+- [X] T012 The README names the systems the gate passes on
   - Read: `spec.md` -> FR-007; `README.md` -> *Using it*
-- [ ] T013 `make check` is green on macOS, and the features pass 3 times in a row
+- [X] T013 `make check` is green on macOS, and the features pass 3 times in a row
   - Read: `spec.md` -> SC-001, SC-004
 - [ ] T014 `make check` is green on Linux on the same commit
   - Read: `spec.md` -> SC-002, FR-001; `STATUS.md` -> T4
+  - **Not done in this session.** The round was done on the Mac, which has no Linux to run the gate on: a container was tried, and the container program on the Mac asks for a sign-in that is the operator's. It is done on the Linux workstation, on this branch, before the pull request is merged — with the closeout's scan for private names, which the Mac cannot run either. A failure there reopens the round.
 - [ ] T015 The round's pull request is open
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
@@ -111,15 +112,15 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 | Claim ID | Source Spec / Truth Anchor | Claimed Effect (Atomic Effect Claim) | Witness Type | Bound Task / Decision Record | Discriminating Falsifier | Status |
 |---|---|---|---|---|---|---|
-| CLM-001 | FR-001, SC-001, NFR-001; techstack *Systems of the gate* | every scenario passes on macOS | `[BDD-GREEN]`: the gate on macOS | T009, T013 | any one repair taken away | pending |
-| CLM-002 | FR-001, SC-002; techstack *Systems of the gate* | every scenario passes on Linux, same commit | `[BDD-GREEN]`: the gate on Linux | T014 | a repair that only macOS can run | pending |
-| CLM-003 | FR-002, EC-001; techstack *Helper of the stand-ins* | a process in a session of its own without the command `setsid` | `[BDD-GREEN]`: *the agent forgot a helper* | T005, T011 | start it with `setsid` | pending |
-| CLM-004 | FR-002, FR-004, EC-002; techstack *Shell of the stand-ins* | the job's file holds only the job's lines under `bash` 3.2 | `[BDD-GREEN]`: *a thousand lines* | T007, T011 | leave out `disown -a` | pending |
-| CLM-005 | FR-003, EC-003; jobs DSL, two rows | the job's folder is found behind a symbolic link | `[BDD-GREEN]`: *a prepared shed* | T003, T004, T011 | print `pwd` | pending |
-| CLM-006 | FR-004, EC-004 | the record of turns holds starts and ends only | `[BDD-GREEN]`: *trellis was killed in the moment it started the job* | T006, T011 | write `end <n>` with the shell's `echo` | pending |
-| CLM-007 | FR-005, EC-005; techstack *Helper of the stand-ins* | the time of `trellis bg` is measured under `bash` 3.2 | `[BDD-GREEN]`: *a job that runs long* | T008, T011 | let the helper's time be 0 | pending |
-| CLM-008 | FR-006; jobs DSL, one row | a time of 0 fails the check | `[BDD-GREEN]`: *a job that runs long*, red before T008 | T002, T011 | take the assertion away: the scenario passes with no time | pending |
-| CLM-009 | FR-007 | the README names macOS and Linux as tested | reading, bound to CLM-001 and CLM-002 | T012 | the README names a system whose gate is red | pending |
-| CLM-010 | FR-008 | no feature file changes | `git diff --stat main -- 'specs/truth/features/**/*.feature'` reads 0 files | T015 | a changed step sentence | pending |
-| CLM-011 | SC-003 | each repair matters | `[WITNESS]`: five runs | T011 | a scenario that passes without its repair | pending |
-| CLM-012 | SC-004 | no scenario fails in 3 runs in a row | three runs on macOS | T013 | a run with a failure | pending |
+| CLM-001 | FR-001, SC-001, NFR-001; techstack *Systems of the gate* | every scenario passes on macOS | `[BDD-GREEN]`: the gate on macOS | T009, T013 | any one repair taken away | proven |
+| CLM-002 | FR-001, SC-002; techstack *Systems of the gate* | every scenario passes on Linux, same commit | `[BDD-GREEN]`: the gate on Linux | T014 | a repair that only macOS can run | **not proven** — T014 is open |
+| CLM-003 | FR-002, EC-001; techstack *Helper of the stand-ins* | a process in a session of its own without the command `setsid` | `[BDD-GREEN]`: *the agent forgot a helper* | T005, T011 | start it with `setsid` | proven |
+| CLM-004 | FR-002, FR-004, EC-002; techstack *Shell of the stand-ins* | the job's file holds only the job's lines under `bash` 3.2 | `[BDD-GREEN]`: *a thousand lines* | T007, T011 | leave out `disown -a` | proven |
+| CLM-005 | FR-003, EC-003; jobs DSL, two rows | the job's folder is found behind a symbolic link | `[BDD-GREEN]`: *a prepared shed* | T003, T004, T011 | print `pwd` | proven |
+| CLM-006 | FR-004, EC-004 | the record of turns holds starts and ends only | `[BDD-GREEN]`: *trellis was killed in the moment it started the job* | T006, T011 | write `end <n>` with the shell's `echo` | proven |
+| CLM-007 | FR-005, EC-005; techstack *Helper of the stand-ins* | the time of `trellis bg` is measured under `bash` 3.2 | `[BDD-GREEN]`: *a job that runs long* | T008, T011 | let the helper's time be 0 | proven |
+| CLM-008 | FR-006; jobs DSL, one row | a time of 0 fails the check | `[BDD-GREEN]`: *a job that runs long*, red before T008 | T002, T011 | take the assertion away: the scenario passes with no time | proven |
+| CLM-009 | FR-007 | the README names macOS and Linux as tested | reading, bound to CLM-001 and CLM-002 | T012 | the README names a system whose gate is red | proven for macOS; for Linux with CLM-002 |
+| CLM-010 | FR-008 | no feature file changes | `git diff --stat main -- 'specs/truth/features/**/*.feature'` reads 0 files | T015 | a changed step sentence | proven |
+| CLM-011 | SC-003 | each repair matters | `[WITNESS]`: five runs | T011 | a scenario that passes without its repair | proven |
+| CLM-012 | SC-004 | no scenario fails in 3 runs in a row | three runs on macOS | T013 | a run with a failure | proven |
