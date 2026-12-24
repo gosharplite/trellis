@@ -1,6 +1,6 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S3) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S4) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
@@ -69,9 +69,9 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S3 (2026-12-24).** Branch `main`. The constitution is accepted (**T1** is done) and nothing blocks **T2**. The
-next step is round 001, which the operator starts with `/axb-specify`; read `gosharplite/tellme` issue #216 first. The
-check that T2 is the active task:
+**From S4 (2026-12-24).** Branch `main`. The constitution is accepted and nothing blocks **T2**. The next step is round
+001, which the operator starts with `/axb-specify`; read this repository's issue #1 first, then `gosharplite/tellme`
+issue #216. The check that T2 is the active task:
 
 ```bash
 awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: " T2 "
