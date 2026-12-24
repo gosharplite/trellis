@@ -113,3 +113,5 @@ Done on 2026-12-24 between 11:33 and 11:35, with trellis at commit `7d852c7`, `t
 | The terminal closed while a turn ran `sleep 97` and a job ran `sleep 300` | 3 s later `trellis`, `tellme` and both `sleep` were gone; `state.json` held the job as `cut_off` and the prompt as `running`. |
 | trellis started again, then one prompt | The cut job and the cut prompt were shown and nothing ran; after the reply to the prompt the agent got the report of the cut-off job. |
 | `tellme -l` in the workspace afterwards | It showed the last of these replies: the turns are in the workspace's one history. |
+
+After the review of the code the way trellis ends processes was changed. The closing was therefore repeated at 12:06 with trellis at commit `434bad5`: a turn ran `sleep 97` and a job ran `timeout 301 sleep 300`, which makes a process group of its own. 3 s after the terminal had closed all of them were gone, the job was kept as `cut_off`, `tellme`'s history held its note of the interruption, and after the next start the report came behind the first prompt.
