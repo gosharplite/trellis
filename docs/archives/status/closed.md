@@ -25,3 +25,9 @@ Rows moved verbatim from the queue of [STATUS.md](../../../STATUS.md) at a close
 | Task | What | Status |
 |:---|:---|:---|
 | T5 | Round 003 — the gate on the Mac can be believed: the unit test that fails in bursts ([issue #6](https://github.com/gosharplite/trellis/issues/6), finding F2) and the scenario that failed once (finding F3), taken out of T3. Done when its pull request to `main` is open with `make check` green on the Mac 20 times in a row; before the merge the gate and the private-names scan are run on the Linux workstation, over the round's branch | DONE |
+
+## Moved in S14 · 2026-12-24
+
+| Task | What | Status |
+|:---|:---|:---|
+| T6 | Round 004 — the prompt reaches `tellme` on standard input: the first item of [issue #9](https://github.com/gosharplite/trellis/issues/9), taken out of T3. Done when its pull request to `main` is open with `make check` green on the Mac; before the merge the gate and the private-names scan are run on the Linux workstation, over the round's branch | DONE |

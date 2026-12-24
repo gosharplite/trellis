@@ -1,6 +1,6 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S13) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S14) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
@@ -9,7 +9,9 @@
 Round 001 built the first slice of trellis, the conversation screen and background jobs that report, and is merged. Its
 choices are [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Accepted*). Round 002 made the gate pass on
 macOS and is merged ([pull request #5](https://github.com/gosharplite/trellis/pull/5)); it changed no behaviour of trellis. Round 003
-repaired two checks that failed now and then and is merged ([pull request #7](https://github.com/gosharplite/trellis/pull/7)); it changed no line of the program. Round 004 (T6) is running.
+repaired two checks that failed now and then and is merged ([pull request #7](https://github.com/gosharplite/trellis/pull/7)); it changed no line of the program. Round 004
+gives a turn its prompt on the standard input of `tellme` and is merged ([pull request #10](https://github.com/gosharplite/trellis/pull/10)): the first change of
+what trellis does since round 001. No round is running.
 
 Since S7 the Rust toolchain is on the Mac too, since S8 `uv`. Since round 002 every scenario passes on both
 machines; the two checks that failed now and then on the Mac (findings F2 and F3) were repaired in round 003.
@@ -21,8 +23,7 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T3 | Later rounds — three weaknesses of trellis that lose data in ordinary use, described in [issue #9](https://github.com/gosharplite/trellis/issues/9); all three are from the [first review](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6491594608) of round 001. In the order proposed, one round each: give the prompt to `tellme` on standard input · a terminal that stops reading loses the end of a reply and blocks trellis · a job can wipe its own log. The other eight items the reviews left (what a killed trellis left running, its socket folder, a report that keeps failing, a prompt that looks cut off, the test for saving before showing, `ESC b` and `ESC f`, an unreadable log, an ignored `SIGHUP`) were set aside by the operator on 2026-12-24 and stay described in [issue #8](https://github.com/gosharplite/trellis/issues/8), closed. The four scenarios that failed on macOS were task T4, round 002, closed in S10. Findings F2 and F3 were task T5, round 003, closed in S12 | OPEN |
-| T6 | Round 004 — the prompt reaches `tellme` on standard input: the first item of [issue #9](https://github.com/gosharplite/trellis/issues/9), taken out of T3. Done when its pull request to `main` is open with `make check` green on the Mac; before the merge the gate and the private-names scan are run on the Linux workstation, over the round's branch | 🔵 next |
+| T3 | Later rounds — the two weaknesses of trellis that are left of the three in [issue #9](https://github.com/gosharplite/trellis/issues/9), which lose data in ordinary use; both are from the [first review](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6491594608) of round 001. In the order proposed, one round each: a terminal that stops reading loses the end of a reply and blocks trellis · a job can wipe its own log. The first of the three, the prompt to `tellme` on standard input, was task T6, round 004, closed in S14. The other eight items the reviews left (what a killed trellis left running, its socket folder, a report that keeps failing, a prompt that looks cut off, the test for saving before showing, `ESC b` and `ESC f`, an unreadable log, an ignored `SIGHUP`) were set aside by the operator on 2026-12-24 and stay described in [issue #8](https://github.com/gosharplite/trellis/issues/8), closed. The four scenarios that failed on macOS were task T4, round 002, closed in S10. Findings F2 and F3 were task T5, round 003, closed in S12 | OPEN |
 
 ## Decisions Locked
 
@@ -80,15 +81,14 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S13 (2026-12-24).** Round 003 is merged ([pull request #7](https://github.com/gosharplite/trellis/pull/7)) and
-issue #6 is closed: the two checks that failed now and then on the Mac wait for what they started, and `make check`
-passed there 20 times in a row, twice. What made a turn slow to start on the Mac on that evening was not found; the
-operator accepted closing the issue with that open. If the unit test of a turn that writes without end fails again with
-`no line came from the turn`, that is a new finding. A session on the Mac still lacks the private-names pattern file; a
-round done on the Mac is scanned on the Linux workstation before its pull request is merged, as rounds 002 and 003
-were. No task is active until the operator names the next one; the one that waits is **T3**, since S13 the three items
-of [issue #9](https://github.com/gosharplite/trellis/issues/9), of which the prompt on standard input is proposed first. The check that no task is
-active:
+**From S14 (2026-12-24).** Round 004 is merged ([pull request #10](https://github.com/gosharplite/trellis/pull/10)): a
+turn is started as `tellme -r` with its prompt on standard input, a prompt of up to 1,048,576 bytes arrives whole, a
+longer one is not sent and stays on the input line, and no prompt can be read in the list of processes.
+[Issue #9](https://github.com/gosharplite/trellis/issues/9) stays open for its other two items. A unit test that
+fails when the test program is run by itself is parked as finding F4; the gate is not touched by it. A session on the
+Mac still lacks the private-names pattern file; a round done on the Mac is scanned on the Linux workstation before its
+pull request is merged, as rounds 002 to 004 were. No task is active until the operator names the next one; the one
+that waits is **T3**: a terminal that stops reading is proposed next. The check that no task is active:
 
 ```bash
 awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: nothing

@@ -14,27 +14,10 @@ found by following it). Append-only; the public-records rule of [README.md](READ
 
 | # | Finding | Status | Body |
 |:---|:---|:---|:---|
-| F1 | SOP feedback — host profile files keyed by host name cannot be kept in a public repository | open | S1, below |
+| F1 | SOP feedback — host profile files keyed by host name cannot be kept in a public repository | open | S1, in [docs/archives/messages/2026-12.md](docs/archives/messages/2026-12.md) |
 | F2 | A unit test of round 001 fails in bursts on the Mac — 7 of 13 runs of the gate on `main`: `a_turn_that_writes_without_end_waits_for_the_screen` | closed in S12 | S10, below; [issue #6](https://github.com/gosharplite/trellis/issues/6) |
 | F3 | The scenario *a tool that prints without end* failed once on the Mac: its last step found 2 recorded processes where it asks for 3 | closed in S12 | S11, below |
-
-## S1 · 2026-12-24
-
-### F1 · SOP feedback — host profiles keyed by host name in a public repository
-
-`SOP-Setup-New-Repository.md` v1.12, Step 2, asks a repository that runs on more than one machine to give each host
-a profile file `docs/reference/hosts/<name>.md`, matched by a hostname pattern, and to record the hostname in the
-bootstrap's metadata. This repository is public, and its operator ruled that no record names a machine. Following
-the step as written would publish host names.
-
-- **What this repository does instead:** the bootstrap prints OS, architecture and tool versions every session
-  (Read 3) and writes no host name anywhere; the tooling table in `STATUS.md` attributes a measurement to "the Linux
-  workstation" or "the Mac".
-- **Reproduction:** read Step 2, item 1 (*Host identity is part of the metadata*) with a repository whose remote is
-  public and whose records must not name machines; the step has no variant for it.
-- **Suggested wording for the SOP:** a note that a public repository may attribute measurements to a role name it
-  defines in its `README.md` ("the Linux workstation") in place of a hostname pattern.
-- Status: `open` — for the SOP's maintainer to collect.
+| F4 | A unit test fails now and then when the test program is run by itself, not through cargo: `a_job_number_is_not_used_again_after_a_new_start` | open | S14, below |
 
 ## S10 · 2026-12-24
 
@@ -93,3 +76,24 @@ with 2 process numbers.
   with the number written half a second late the old step failed with the same message — and the Given now waits until
   the number is written down. The reviewing session brought the same failure about on Linux: it was not special to
   macOS.
+
+## S14 · 2026-12-24
+
+### F4 · A unit test that fails when the test program is run by itself
+
+`state::tests::a_job_number_is_not_used_again_after_a_new_start` (`src/state.rs`) fails now and then with
+`this workspace is already open in another trellis`, when the unit tests run in parallel. Found by the reviewing
+session on the Linux workstation, in its two reviews of pull request #10; not seen by the session on the Mac.
+
+- **How often, on Linux, the test program started by itself:** on `main` before round 004, 6 of 73 runs; on the branch
+  of round 004 at its last commit, 5 of 134 runs. With one test thread: 0 of 25.
+- **Not through the gate.** `make check` starts the tests through cargo, and `.cargo/config.toml` lets them run one at a
+  time there, for this very reason (round 001). Through cargo the review saw 12 of 12 runs green on Linux. So this
+  finding does not make the gate red.
+- **Reading, the review's, not proven:** another test forks a process while this test holds the lock file of a
+  workspace; the child keeps the lock open for a moment after the test has let it go, and the next start in the test is
+  refused. The same kind of cause as `Text file busy`, which round 004 repaired for the tests of `src/process.rs` by
+  starting scripts that are files of the repository. This test holds a lock, not a script, and needs another repair.
+- **Reproduction:** on Linux, the unit-test program of the crate started by itself, many times.
+- **Suggested:** in a round, when one touches `src/state.rs` or its tests. Until then: run the unit tests through cargo.
+- Status: `open`.
