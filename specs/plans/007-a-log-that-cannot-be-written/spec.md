@@ -37,7 +37,7 @@ As the operator, I want a Job's Report to say that output is missing only when t
 
 As the operator, I want a Report to say that output is missing whenever not all of it could be written, also when nothing can be noted in the StateFolder, so that the Agent never takes a cut log for a whole one.
 
-**Why this priority**: It is a loss without a sign, which round 006 is against. It needs a disk that is really full, so it is rarer than story 1.
+**Why this priority**: It is a loss without a sign, which round 006 is against. It needs a disk that is really full, or the death of the process that copies the output, so it is rarer than story 1. The second was found while this round was measured: a Job with little output was then reported as if nothing were missing, and one that printed more than a pipe holds stood still for ever.
 
 **Independent verification method**: Let a Job print more than its log can take, in a StateFolder where no new file can be made. Read the Report: it says that output is missing, and why.
 
@@ -45,12 +45,13 @@ As the operator, I want a Report to say that output is missing whenever not all 
 
 1. **Given** a Job is running and its log cannot grow beyond a size, **When** the Job prints more than that and ends, **Then** its Report says that output is missing, and why.
 2. **Given** the same, and no new file can be made beside the log, **When** the Job prints more than that and ends, **Then** its Report says the same.
+3. **Given** a Job is running, **When** the copying of its output is killed, and the Job then prints more than a pipe holds and ends, **Then** the Job has not been held up, and its Report says that output is missing.
 
 **Functional Requirements (FR)**:
 
 - **FR-003**: When not all of a Job's output could be written to its log, the Job's Report MUST say so, also when no mark could be made. [Verification Intent: observable → acceptance scenarios 1 and 2]
 - **FR-004**: The Report MUST name the reason when one is known, and MUST leave it out, without an empty pair of brackets, when none is. [Verification Intent: a known reason: observable → acceptance scenario 1; an unknown one: unobservable at a reasonable cost → unit pin]
-- **FR-005**: When the copying of a Job's output ends before that output does, the Report MUST say that output is missing. [Verification Intent: unobservable at a reasonable cost → unit pin: copying that is killed, or that fails without a word]
+- **FR-005**: When the copying of a Job's output ends before that output does, the Job MUST NOT be held up or ended by that, and its Report MUST say that output is missing. [Verification Intent: observable → acceptance scenario 3]
 - **FR-006**: A Report that waits for the next start of trellis MUST still say that output is missing. [Verification Intent: unobservable through the scenarios at a reasonable cost → unit pins: it is kept with the Job; the Report is made from what is kept]
 
 ---
@@ -104,14 +105,14 @@ As the operator, I want the Report of a Job to come soon after its end, also whe
 ### Measurable Outcomes
 
 - **SC-001**: 1,200 starts that fail leave 0 marks; before this round they left 7. [Verification Intent: unobservable through the scenarios → a count by hand on Linux, before and after; the reason is pinned as FR-002 says]
-- **SC-002**: With a log that cannot take all of a Job's output, 100% of the Reports say so, with a mark and without one. [Verification Intent: observable → User Story 2 acceptance scenarios 1 and 2]
+- **SC-002**: With a log that cannot take all of a Job's output, 100% of the Reports say so: with a mark, without one, and when the copying was killed. [Verification Intent: observable → User Story 2 acceptance scenarios 1, 2 and 3]
 - **SC-003**: The Report of User Story 3 comes in less than 5 seconds; before this round it came after 12.0 and 25.2 seconds, the lifetimes of the processes left behind. [Verification Intent: observable → User Story 3 acceptance scenario 1]
 - **SC-004**: With each repair of this round taken away, a check of this round fails. [Verification Intent: observable → runs, each with one repair undone]
 
 ## Assumptions
 
 - The 10 seconds of FR-008 are a choice of this round, not of the operator. What is still on its way when a Job ends is at most what a pipe holds, 64 KiB as a rule, and a disk that works takes that in milliseconds.
-- When trellis was killed, nobody is there to be told that output is missing; the next trellis knows it from the mark. When no mark could be made either, it does not know it. That stays as round 006 left it.
+- When trellis has ended or was killed before it was told that output is missing, the next trellis knows it from the mark. When no mark could be made either, nobody knows it. That stays as round 006 left it.
 - When a log stops being writable only after the Report was made, because a process the Job left behind goes on writing, nobody is told. That stays as round 006 left it.
 - Nothing changes on the ConversationScreen: the line that tells the operator the end of a Job does not speak of its output, as before.
 - A limit on the size of files stands in for a full disk in the checks: a write fails in the same place, with another reason.

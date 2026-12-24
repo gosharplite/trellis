@@ -23,6 +23,13 @@ Feature: What a report says about missing output
       When the job prints more than that and ends
       Then the report to the agent says that output is missing, and why
 
+    Example: what copies the output is killed
+      Given a job is running
+      When the copying of its output is killed
+      And the job goes on, prints a lot and ends
+      Then the job has not been held up
+      And the report to the agent says that output is missing, and why
+
   Rule: the end of a job is told whatever became of its output
 
     Example: a job that starts a server while the disk is full

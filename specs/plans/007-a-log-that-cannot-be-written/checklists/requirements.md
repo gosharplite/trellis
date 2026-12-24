@@ -48,6 +48,7 @@
 
 - **`/axb-clarify` was not entered.** The operator asked for the round to run without stopping. Issue #13 leaves three questions to the round: how the false mark is prevented, how long a Report may be held back, and what it says when the reason is not known. None changes a story, its acceptance or an earlier decision of the operator. The first is a matter of research; the other two are FR-008 and FR-004. The only number that somebody might want differently, the 10 seconds of FR-008, is named under *Assumptions* as this round's choice.
 - "The log" and "the mark" are named in the requirements. They are the subject of the issue, not a choice of implementation.
+- **Added while the research of this round was measured** (PM step): acceptance scenario 3 of User Story 2, and the first half of FR-005. When the copying process itself dies, a Job that prints more than a pipe holds stood still for ever. Issue #13 names only that the end of that process is noticed by nobody (F8); this is what follows from it.
 - FR-002 has no scenario: it is about which of two processes comes first, and a check that waits for a chance of 7 in 1,200 says nothing when it is green. It is pinned by a unit test, and counted by hand.
 
 ## Ready Judgment
