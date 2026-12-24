@@ -12,7 +12,6 @@
 -->
 
 ## /axb-technical-research
-## /axb-technical-research
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
@@ -38,4 +37,5 @@
 | MODIFY | `specs/truth/features/cli/jobs/dsl.md` -> `Then: the output of job {number} names the folder "{folder}" and "{value}"` | The path that must be in the file is the resolved one, with no symbolic link in it. | FR-003, EC-003; Decision 6. |
 | MODIFY | `specs/truth/features/cli/jobs/dsl.md` -> `Then: the agent gets the number {number} within {seconds} second, while the job is still running` | The time must have been measured: more than 0, and less than the limit. | FR-005, FR-006, EC-005; Decision 7. |
 | NOOP | `specs/truth/features/cli/**/*.feature` -> all 8 features | Inspected, nothing needed: no `Rule`, `Example` or step sentence changes. | FR-008: the round changes how four checks are carried out, not what they claim. |
-| NOOP | `specs/truth/features/cli/dsl.md`, `conversation/dsl.md`, `queue/dsl.md`, `lifecycle/dsl.md` -> all rows | Inspected, nothing needed: the rows of the three other repaired checks already say what the repaired steps do (a process in a session of its own; the lines printed; the stand-in's record). | Decisions 3, 4 and 5 change the means, not the meaning of a row. |
+| MODIFY | `specs/truth/features/cli/conversation/dsl.md` -> `Then: the turn ends although the process is still there` | The process must also lead a session of its own. | FR-002, EC-001; the Given row has said "in a session of its own" since round 001, and nothing checked it (the review of pull request #5). |
+| NOOP | `specs/truth/features/cli/dsl.md`, `queue/dsl.md`, `lifecycle/dsl.md`, and the other rows of `conversation/dsl.md` -> all rows | Inspected, nothing needed: the rows of the two other repaired checks already say what the repaired steps do (the lines printed; the stand-in's record). | Decisions 4 and 5 change the means, not the meaning of a row. |

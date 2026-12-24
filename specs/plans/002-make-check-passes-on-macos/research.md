@@ -79,7 +79,10 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
   | the program that writes `end <n>` | trellis was killed in the moment it started the job | failed: a line of the record without a number |
   | the helper's `now` | a job that runs long | failed: `the time was not measured` |
 
+  A sixth run was added after the reviews of the pull request. Until then the first row showed only that a missing command starts no process; nothing showed the session. With `setsid()` taken out of the helper, and the step waiting for the session: *the agent forgot a helper* failed with `waited 5s for: a session of its own`.
+
 ## What is not known
 
 - Other versions of macOS, and a Mac with an Intel processor: not measured.
-- Whether the gate stays green on the Linux workstation with these repairs: see `tasks.md`, Phase 5.
+- The gate on Linux was not run by the session that did the round. The reviewing session ran it on the Linux workstation; see `tasks.md`, T014.
+- A Mac with a `bash` in `/usr/local/bin` (where Homebrew puts one on an Intel Mac): the stand-ins would run under that shell, and the gate there would not exercise what this round repairs.
