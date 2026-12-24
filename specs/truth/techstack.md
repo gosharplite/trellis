@@ -32,6 +32,7 @@
 | Shell of the stand-ins | `bash`, the one the system brings: 3.2 on macOS, 5 on Linux | The stand-ins run on both without another tool |
 | Helper of the stand-ins | The test program `bdd` itself, called as `$STANDIN_HELPER standin …` | A process in a session of its own; the time in microseconds where the shell has none |
 | Unit tests | `cargo test` | Claims that cannot be observed from outside |
+| Patience of a check | Seconds for what a process has to begin or to write down (10 s); a fraction of a second only for a silence that is itself the sign | A check is not red because a machine was busy |
 | Gate | `make check`: `rustfmt`, `clippy`, `cargo test` | Format, lint and tests in one command |
 | Systems of the gate | macOS and Linux | The gate passes on both for the same commit |
 
