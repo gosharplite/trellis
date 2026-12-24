@@ -1,6 +1,6 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S12) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S13) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
@@ -79,13 +79,14 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S12 (2026-12-24).** Round 003 is merged ([pull request #7](https://github.com/gosharplite/trellis/pull/7)) and
+**From S13 (2026-12-24).** Round 003 is merged ([pull request #7](https://github.com/gosharplite/trellis/pull/7)) and
 issue #6 is closed: the two checks that failed now and then on the Mac wait for what they started, and `make check`
 passed there 20 times in a row, twice. What made a turn slow to start on the Mac on that evening was not found; the
 operator accepted closing the issue with that open. If the unit test of a turn that writes without end fails again with
 `no line came from the turn`, that is a new finding. A session on the Mac still lacks the private-names pattern file; a
 round done on the Mac is scanned on the Linux workstation before its pull request is merged, as rounds 002 and 003
-were. No task is active until the operator names the next one; the one that waits is **T3**. The check that no task is
+were. No task is active until the operator names the next one; the one that waits is **T3**, since S13 the three items
+of [issue #9](https://github.com/gosharplite/trellis/issues/9), of which the prompt on standard input is proposed first. The check that no task is
 active:
 
 ```bash
