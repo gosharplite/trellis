@@ -46,13 +46,14 @@ As the operator, I want a Report to say that output is missing whenever not all 
 1. **Given** a Job is running and its log cannot grow beyond a size, **When** the Job prints more than that and ends, **Then** its Report says that output is missing, and why.
 2. **Given** the same, and no new file can be made beside the log, **When** the Job prints more than that and ends, **Then** its Report says the same.
 3. **Given** a Job is running, **When** the copying of its output is killed, and the Job then prints more than a pipe holds and ends, **Then** the Job has not been held up, and its Report says that output is missing.
+4. **Given** the same as in 2, and the Job has printed more than its log can take and goes on, **When** trellis ends and is started again, **Then** the Report of the Job that was cut off says that output is missing.
 
 **Functional Requirements (FR)**:
 
 - **FR-003**: When not all of a Job's output could be written to its log, the Job's Report MUST say so, also when no mark could be made. [Verification Intent: observable → acceptance scenarios 1 and 2]
 - **FR-004**: The Report MUST name the reason when one is known, and MUST leave it out, without an empty pair of brackets, when none is. [Verification Intent: a known reason: observable → acceptance scenario 1; an unknown one: unobservable at a reasonable cost → unit pin]
 - **FR-005**: When the copying of a Job's output ends before that output does, the Job MUST NOT be held up or ended by that, and its Report MUST say that output is missing. [Verification Intent: observable → acceptance scenario 3]
-- **FR-006**: A Report that waits for the next start of trellis MUST still say that output is missing. [Verification Intent: unobservable through the scenarios at a reasonable cost → unit pins: it is kept with the Job; the Report is made from what is kept]
+- **FR-006**: What trellis was told about missing output MUST outlive it: a Report that is made after the next start MUST still say that output is missing. [Verification Intent: observable → acceptance scenario 4]
 
 ---
 
@@ -105,7 +106,7 @@ As the operator, I want the Report of a Job to come soon after its end, also whe
 ### Measurable Outcomes
 
 - **SC-001**: 1,200 starts that fail leave 0 marks; before this round they left 7. [Verification Intent: unobservable through the scenarios → a count by hand on Linux, before and after; the reason is pinned as FR-002 says]
-- **SC-002**: With a log that cannot take all of a Job's output, 100% of the Reports say so: with a mark, without one, and when the copying was killed. [Verification Intent: observable → User Story 2 acceptance scenarios 1, 2 and 3]
+- **SC-002**: With a log that cannot take all of a Job's output, 100% of the Reports say so: with a mark, without one, when the copying was killed, and after the next start of trellis. [Verification Intent: observable → User Story 2 acceptance scenarios 1 to 4]
 - **SC-003**: The Report of User Story 3 comes in less than 5 seconds; before this round it came after 12.0 and 25.2 seconds, the lifetimes of the processes left behind. [Verification Intent: observable → User Story 3 acceptance scenario 1]
 - **SC-004**: With each repair of this round taken away, a check of this round fails. [Verification Intent: observable → runs, each with one repair undone]
 

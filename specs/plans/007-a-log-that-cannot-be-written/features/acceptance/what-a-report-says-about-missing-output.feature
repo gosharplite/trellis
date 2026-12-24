@@ -23,6 +23,15 @@ Feature: What a report says about missing output
       When the job prints more than that and ends
       Then the report to the agent says that output is missing, and why
 
+    Example: trellis ends before the job does
+      Given a job is running
+      And the file with its output cannot grow beyond a size
+      And no new file can be made beside it
+      And the job has printed more than that and goes on
+      When trellis ends and is started again
+      And the operator has sent a prompt
+      Then the report to the agent says that output is missing, and why
+
     Example: what copies the output is killed
       Given a job is running
       When the copying of its output is killed
