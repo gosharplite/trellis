@@ -41,7 +41,8 @@ instructions for the agent, for example:
 
 **What stays.** The state and each job's output (`jobs/N.log`) are in `.trellis/` inside the workspace, closed to
 other users; keep that folder out of version control. Everything a job writes is kept there, also when the job opens
-its standard output or standard error again by name; when it could not all be written, the report says so. Jobs end
+its standard output or standard error again by name. When it could not all be written, on a full disk for example, the
+report says so and why; for the last of it trellis waits at most 10 seconds after the end of the job. Jobs end
 with their trellis. The next start shows what was cut
 off and runs nothing by itself; the agent is told after your first prompt has been answered. A report whose turn failed
 comes again after your next answered prompt; one whose turn was cut off is shown to you and not sent again.

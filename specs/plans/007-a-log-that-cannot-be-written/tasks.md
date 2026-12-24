@@ -76,8 +76,9 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 - `specs/truth/features/cli/jobs/reporting-a-job.feature`
 
-- [ ] T012 [BDD-GREEN] Make the Test Scope all green
-- [ ] T013 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T012 [BDD-GREEN] Make the Test Scope all green
+  - A first form was green with the seven scenarios there were then. Reading it again showed two faults that no check had: a reason that was told while the job ran was handed over only at the job's end, so a job that was cut off lost it; and the words about a panic begin with an empty line, which counted as no words. The first got a scenario (T028), the second a case in the unit test of T017
+- [X] T013 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4B: Every other feature
 
@@ -87,7 +88,8 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 - `specs/truth/features/cli/` — all 8 features
 
-- [ ] T014 [REGRESSION] The whole Test Scope is green
+- [X] T014 [REGRESSION] The whole Test Scope is green
+  - 96 scenarios, 326 steps
 
 ## Phase 4W: Witness Pins
 
@@ -97,40 +99,43 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 **Boundary**: unit tests of `src/process.rs`, `src/state.rs`, `src/wake.rs`; every change made for a run is taken back.
 
-- [ ] T015 [WITNESS] Copying that finds its log gone tells it and leaves no mark
+- [X] T015 [WITNESS] Copying that finds its log gone tells it and leaves no mark
   - Dependencies: T012
   - Test Scope: unit test of `src/process.rs` (`copy_into`)
   - Falsifier: a mark is left whatever the reason
-- [ ] T016 [WITNESS] The end of a job is told when nothing answers, and lost output ends the waiting at once
+- [X] T016 [WITNESS] The end of a job is told when nothing answers, and lost output ends the waiting at once
   - Dependencies: T012
   - Test Scope: unit tests of `src/process.rs` (`settles`)
   - Falsifier: no limit; a sign that output is lost is not heeded before the log has its size
-- [ ] T017 [WITNESS] A copying process that is killed, or fails without a word, is noticed; its words come while it runs
+- [X] T017 [WITNESS] A copying process that is killed, or fails without a word, is noticed; its words come while it runs
   - Dependencies: T012
   - Test Scope: unit tests of `src/process.rs` (`listen`)
   - Falsifier: how the process ended is not looked at; its words are passed on only at its end
-- [ ] T018 [WITNESS] A reason that is not known leaves no empty brackets
+- [X] T018 [WITNESS] A reason that is not known leaves no empty brackets
   - Dependencies: T012
   - Test Scope: unit test of `src/wake.rs`
   - Falsifier: the brackets are always written
-- [ ] T019 [WITNESS] That output is missing is kept under its name in the data model, and the report is made from it without a mark
+- [X] T019 [WITNESS] That output is missing is kept under its name in the data model, and the report is made from it without a mark
   - Dependencies: T012
   - Test Scope: unit tests of `src/state.rs` and `src/wake.rs`
   - Falsifier: the field is not kept; the report looks only for the mark
-- [ ] T020 [WITNESS] With one repair taken away, a check of this round fails
+- [X] T020 [WITNESS] With one repair taken away, a check of this round fails
   - Dependencies: T012, T015 to T019
   - Read: `spec.md` -> SC-004
   - Test Scope: the eight new scenarios and the unit tests of T015 to T019
-- [ ] T021 1,200 starts that fail leave no mark, counted by hand on Linux with four trellises side by side
+  - 15 runs, each with a failure: `research.md`, Decision 9
+- [X] T021 1,200 starts that fail leave no mark, counted by hand on Linux with four trellises side by side
   - Dependencies: T012
   - Read: `spec.md` -> SC-001; `research.md` -> Decision 1
-- [ ] T022 Two versions of trellis work together, by hand on both systems
+  - Before the repair 7 of 1,200, and 8 when counted again; after it 0 of 1,200
+- [X] T022 Two versions of trellis work together, by hand on both systems
   - Dependencies: T012
   - Read: `spec.md` -> EC-003; `research.md` -> Decision 7
+  - The program of `main` and this one, each running with the other installed over it, with room for the output and without: 8 of 8 as they should be
 
 ## Phase 5: Delivery
 
-- [ ] T023 The README says what holds when a job's output cannot all be written
+- [X] T023 The README says what holds when a job's output cannot all be written
   - Read: `README.md` -> *What stays*, *Limits*
 - [ ] T024 `make check` is green on Linux, 5 times one after another
   - Read: `spec.md` -> NFR-001
@@ -152,16 +157,16 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 | Claim ID | Source Spec / Truth Anchor | Claimed Effect (Atomic Effect Claim) | Witness Type | Bound Task / Decision Record | Discriminating Falsifier | Status |
 |---|---|---|---|---|---|---|
-| CLM-001 | FR-001; data model, the note on the mark | a mark of an earlier start is not in the report of a new job | `[BDD-GREEN]`: *a start that failed had left its mark* | T012, T020 | a new log keeps an old mark | open |
-| CLM-002 | FR-002, SC-001 | a start that failed leaves no mark, however late its copying begins | `[WITNESS]`: unit test of `copy_into`; and a count by hand | T015, T021 | a mark is left whatever the reason | open |
-| CLM-003 | FR-003, SC-002; techstack *Output of a job* | output that does not fit into the log is named as missing, with the reason, with a mark and without one | `[BDD-GREEN]`: *the output file cannot grow any more*; *nothing can be noted beside the output file either* | T012, T020 | trellis does not listen to the copying process | open |
-| CLM-004 | FR-004 | no empty brackets | `[WITNESS]`: unit test of `src/wake.rs` | T018 | the brackets are always written | open |
-| CLM-005 | FR-005 | a job whose output nobody copies any more goes on to its end | `[BDD-GREEN]`: *a job that prints more than a pipe holds* | T012, T020 | the pipe is not read on | open |
-| CLM-006 | FR-005 | and its report says that output is missing | `[BDD-GREEN]`: *nobody copies the output any more*; `[WITNESS]`: unit tests of `listen` | T012, T017 | how the copying process ended is not looked at | open |
-| CLM-007 | FR-006; data model, `jobs.incomplete` | that output is missing is still known at the next start, also when the job was cut off | `[BDD-GREEN]`: *trellis was killed while the job was running*; `[WITNESS]`: unit tests of `src/state.rs` and `src/wake.rs` | T012, T019 | the reason is handed over only at the end of the job, or kept only then; the field is not kept | open |
-| CLM-008 | FR-007, SC-003 | the end of a job is told within 5 seconds, although its log is full and a process holds its output open | `[BDD-GREEN]`: *a job that starts a server while the disk is full* | T012, T020 | what is told does not end the waiting | open |
-| CLM-009 | FR-008, EC-001 | when nothing answers, the end of the job is told after the limit, and output is named as missing | `[WITNESS]`: unit test of `settles` | T016 | no limit | open |
-| CLM-010 | FR-009, EC-002 | a job whose output can all be written is reported as before, also with a process left behind | `[REGRESSION]`: all 8 features; `[WITNESS]`: unit test of `settles` | T014, T016 | the end of the copying process is waited for in every case | open |
-| CLM-011 | EC-003 | a job keeps its output when another version of trellis was installed over the running one | `[REGRESSION]`: *a new version is installed while the conversation is open*, for one version; by hand for two | T014, T022 | `copy-output` gets another meaning | open |
-| CLM-012 | SC-004 | each repair matters | `[WITNESS]`: runs, each with one repair undone | T020 | a check that passes without its repair | open |
+| CLM-001 | FR-001; data model, the note on the mark | a mark of an earlier start is not in the report of a new job | `[BDD-GREEN]`: *a start that failed had left its mark* | T012, T020 | a new log keeps an old mark | proven |
+| CLM-002 | FR-002, SC-001 | a start that failed leaves no mark, however late its copying begins | `[WITNESS]`: unit test of `copy_into`; and a count by hand | T015, T021 | a mark is left whatever the reason | proven |
+| CLM-003 | FR-003, SC-002; techstack *Output of a job* | output that does not fit into the log is named as missing, with the reason, with a mark and without one | `[BDD-GREEN]`: *the output file cannot grow any more*; *nothing can be noted beside the output file either* | T012, T020 | trellis does not listen to the copying process | proven |
+| CLM-004 | FR-004 | no empty brackets | `[WITNESS]`: unit test of `src/wake.rs` | T018 | the brackets are always written | proven |
+| CLM-005 | FR-005 | a job whose output nobody copies any more goes on to its end | `[BDD-GREEN]`: *a job that prints more than a pipe holds* | T012, T020 | the pipe is not read on | proven |
+| CLM-006 | FR-005 | and its report says that output is missing | `[BDD-GREEN]`: *nobody copies the output any more*; `[WITNESS]`: unit tests of `listen` | T012, T017 | how the copying process ended is not looked at | proven |
+| CLM-007 | FR-006; data model, `jobs.incomplete` | that output is missing is still known at the next start, also when the job was cut off | `[BDD-GREEN]`: *trellis was killed while the job was running*; `[WITNESS]`: unit tests of `src/state.rs` and `src/wake.rs` | T012, T019 | the reason is handed over only at the end of the job, or kept only then; the field is not kept | proven |
+| CLM-008 | FR-007, SC-003 | the end of a job is told within 5 seconds, although its log is full and a process holds its output open | `[BDD-GREEN]`: *a job that starts a server while the disk is full* | T012, T020 | what is told does not end the waiting | proven |
+| CLM-009 | FR-008, EC-001 | when nothing answers, the end of the job is told after the limit, and output is named as missing | `[WITNESS]`: unit test of `settles` | T016 | no limit | proven |
+| CLM-010 | FR-009, EC-002 | a job whose output can all be written is reported as before, also with a process left behind | `[REGRESSION]`: all 8 features; `[WITNESS]`: unit test of `settles` | T014, T016 | the end of the copying process is waited for in every case | proven |
+| CLM-011 | EC-003 | a job keeps its output when another version of trellis was installed over the running one | `[REGRESSION]`: *a new version is installed while the conversation is open*, for one version; by hand for two | T014, T022 | `copy-output` gets another meaning | proven |
+| CLM-012 | SC-004 | each repair matters | `[WITNESS]`: runs, each with one repair undone | T020 | a check that passes without its repair | proven |
 | CLM-013 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T024, T025 | a red run | open |

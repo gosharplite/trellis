@@ -96,7 +96,32 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
   - A small disk of its own, really full: needs rights a test does not have.
   - A folder in the place of the mark: the report looks there too, so it would say something for the wrong reason.
 
+## Decision 9: Each repair is shown to matter
+
+- **Decision**: Every repair of this round was taken away once, alone, and the checks were run: the 24 scenarios of `reporting-a-job.feature` and the unit tests of the files that changed. On Linux, 2026-12-25. Every one of them made a check fail.
+
+  | Taken away | Scenarios that failed | Unit tests that failed |
+  | --- | --- | --- |
+  | a new log starts without an old mark | *a start that failed had left its mark* | 1 |
+  | a log that is gone leaves no mark | — | 1 |
+  | the words of the copying process are heard | 5 of the 8 new ones | 2 |
+  | lost output ends the waiting | *a process left behind still holds the output open*; *a job that starts a server while the disk is full* | 2 |
+  | the waiting has a limit | — | 1 |
+  | the size of the log counts, not only the end of the copying | — | 1 |
+  | the pipe is read on when the copying ends badly | *nobody copies the output any more*; *a job that prints more than a pipe holds* | — |
+  | a bad end without a word is told | *nobody copies the output any more* | 1 |
+  | the first line that is not empty counts | — | 1 |
+  | a good end after the limit is told | — | 1 |
+  | the reason is kept with the job | *trellis was killed while the job was running* | 1 |
+  | it is kept at once | *trellis was killed while the job was running* | — |
+  | the report is made from what is kept | 3 of the 8 new ones | 1 |
+  | the report looks for the mark too | — | 2 |
+  | no empty brackets | — | 1 |
+
+- **By hand**, with the program as it was committed, on both systems: every row of the table in Decision 1; a job cut off by closing trellis, and by killing it, with no mark; and a copying process that stood still for longer than the limit and then went on before the report was made: the report said nothing of missing output, and the log was whole. 1,200 starts that failed left 0 marks (Linux).
+
 ## What is not known
 
+- A copying process that stands still for longer than the limit and then goes on, *while a process left behind keeps it running*: it does not end, so nobody takes back that the last of the output was not there in time, although it came later. The report then says something that was true when the job was reported and is not any more.
 - A disk that is really full, and a disk on the network that does not answer: neither was tried. The limit on the size of files and the stopped process stand in for them.
 - Whether anything but a person ends the copying process early in practice. It is small, and it was only ever killed on purpose.
