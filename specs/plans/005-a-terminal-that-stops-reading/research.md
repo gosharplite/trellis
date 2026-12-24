@@ -20,16 +20,20 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 - **Alternatives considered**:
   - One repair for both: taking the writing out of the loop does not repair the timer (Decision 6, second row), and repairing the timer does not let the loop go on.
 
-## Decision 2: Waiting for room is not silence
+## Decision 2: Waiting for room is not silence, and the limit is for what comes after the turn's own output
 
-- **Decision**: A reader of a turn says so while it waits for room. The timer for a turn's last output then looks at two things after each 500 ms: whether a line was passed on, and whether a reader is held back.
-  - A line was passed on: something still writes. This goes on until the limit of 5 seconds, as before.
-  - No line, and no reader held back: silence. The turn has ended, as before.
-  - **No line, and a reader held back: the screen takes nothing. The time is not counted, neither as silence nor against the limit.**
-- **Rationale**: only the third case is new, and it is exactly the one that lost lines. The limit keeps its purpose: a process that a turn left behind and that writes without end still cannot keep the turn open, because its lines are being shown and so the limit runs.
+- **Decision**: A reader of a turn says so while it waits for room, and each pipe of a turn is counted in bytes: what its reader has taken out of it, and what has been passed on as lines. When the turn's process ends, trellis notes what the turn itself has written: what the readers have taken so far, and what the two pipes hold at that moment. After each 500 ms the thread that decides about the end of the output then looks at three things:
+  - **No line was passed on, and no reader is held back: silence.** The turn has ended, as before.
+  - **Not all of the turn's own output has been passed on yet: go on**, however long it takes.
+  - **All of it has been passed on: the limit of 5 seconds runs**, for what a process the turn left behind still writes. In it, a half second in which no line is passed on while a reader is held back is the screen's time and is not counted.
+- **Rationale**: the turn's own lines and those of a process it left behind come through the same pipes and cannot be told apart by looking at them. But when the turn's process has ended, how much it can still have in its pipes is known and small — at most what two pipes hold. That much is shown whatever the terminal does; only what comes after it can be somebody else's, and only that needs a limit.
+- What is in the pipes at that moment counts as the turn's own, also when a process it left behind wrote some of it. That is at most what the pipes hold, and it is shown.
+- The two readings are taken in an order in which a byte can be counted twice and never missed. Too much is put right by the silence: when nothing more comes and no reader waits, the turn ends.
 - **Alternatives considered**:
   - Never ending a turn while a reader is held back: tried first, and wrong. A writer left behind is faster than the screen, so a reader is held back nearly all the time, and the turn would never end (Decision 6, first row).
+  - Leaving out only the time in which no line at all is passed on: the first form that was delivered, and not enough. The review of the pull request, on Linux, showed it with a terminal that reads slowly and never stops: lines keep being passed on, the limit runs out over the turn's own lines, and the end of a long reply is lost (Decision 6, sixth row).
   - A longer silence (say 5 seconds instead of 500 ms): the same loss for a longer pause, and every turn that leaves something behind would end later.
+- **A short race, closed**: a reader that gets room raised the count of lines only after it had stopped being held back; whoever looked in between saw neither. A reader now raises the count first, and the deciding thread reads "held back" first. Found by reading, in the review; not seen to happen, and not brought about.
 
 ## Decision 3: A thread of its own writes to the terminal
 
@@ -66,16 +70,21 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
   | The loop writes to the terminal itself again | the scenarios of `trellis bg` and of ending while the terminal does not read | failed: `waited 10s for: the agent's command to return`; `waited 5s for: trellis to end` |
   | A line counts as shown when it is handed over | unit test of the screen | failed: `shown before it was taken` |
   | The end waits for the terminal without a limit | the scenario of ending while the terminal does not read | failed: `waited 5s for: trellis to end` |
+  | The limit runs from the end of the process, whatever the turn still has to show (the form first delivered) | unit test: a turn whose lines are taken slowly; the scenario of a terminal that reads slowly | failed: `left: 499, right: 600`; `449 of 600 lines are on the screen` |
+  | The limit never runs while lines are passed on | unit test: a writer left behind | failed: `the turn was kept open by what it left behind` |
+  | Waiting for room counts as silence, in the final form | unit test: a turn whose lines nobody takes | failed: `left: 256, right: 600` |
 
 ## Decision 7: A terminal that does not read, in the checks
 
-- **Decision**: The harness can stop reading the pseudo-terminal of a scenario and go on later. The screen is then judged when the last line that is expected has arrived and the turn is over, or after 10 seconds by what is there.
+- **Decision**: The harness can stop reading the pseudo-terminal of a scenario and go on later, and it can read it at so many bytes a second. The screen is then judged when it has come to rest: the status line says `ready` and nothing has changed for a second and a half; a minute is the most that is waited.
 - **Rationale**: for the program that writes, a terminal that is busy and a reader that does not read are the same: the write waits. A first version of the check judged the screen as soon as the status line said `ready`, and read the `ready` from before the prompt: a check has to wait for what belongs to its own turn.
+- **Seen again before the second repair**, on the Mac, with the form first delivered: a reply of 600 lines to a terminal that reads 6,000 bytes a second — 436 lines on the screen. A reply of 300 lines was whole: 256 lines can wait inside trellis, so the loss needs more than that left over when the limit runs out. The review saw the same on Linux with longer replies.
+- **The unit tests have a limit of 1 second** where the program has 5 (`LAST_OUTPUT_LIMIT`), because three of them have to wait for it. The scenarios run the built program, with the real limit.
 - The harness keeps 12,000 lines of what scrolled away, where it kept 2,000, so that every line of a long reply can be looked for.
 
 ## What is not known
 
 - Which everyday things make a real terminal stop reading, and for how long: scrolling back in a terminal multiplexer, a selection, a slow connection. Not measured. The item's review saw the failure with a pause of 0.7 seconds.
 - How much a pseudo-terminal keeps unread before the writer has to wait. It differs between the systems; the scenarios write far more than either keeps (3,000 lines of progress, 600 lines of reply).
-- Linux: nothing of this round was run there by the session that did it.
+- Linux: nothing of this round was run there by the session that did it. The reviewing session ran the first form there: the gate green, the three scenarios red against the old program, and the table of slow terminals that led to the second repair.
 - What is shown besides a turn's lines has no limit of its own while the terminal does not read (Decision 4). It comes only with events and is small; a terminal that never reads again while jobs come and go for hours was not tried.

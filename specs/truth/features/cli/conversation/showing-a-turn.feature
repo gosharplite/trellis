@@ -50,3 +50,8 @@ Feature: Showing a turn
       Given the reply to "list everything" will have 600 lines
       When the operator sends the prompt "list everything" to a terminal that does not read for 2 seconds
       Then the screen shows all 600 lines of the reply, in their order
+
+    Example: a terminal that reads slowly all the time
+      Given the reply to "list everything" will have 600 lines
+      When the operator sends the prompt "list everything" to a terminal that reads 6000 bytes a second
+      Then the screen shows all 600 lines of the reply, in their order
