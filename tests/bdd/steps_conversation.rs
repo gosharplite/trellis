@@ -268,17 +268,35 @@ async fn sends_to_deaf(b: &mut Bench, prompt: String, seconds: u64) {
     b.term().reads(true);
 }
 
+#[when(
+    expr = "the operator sends the prompt {string} to a terminal that reads {int} bytes a second"
+)]
+async fn sends_to_slow(b: &mut Bench, prompt: String, pace: usize) {
+    b.term().type_keys(&prompt);
+    b.input_holds(&prompt).await;
+    b.term().reads_at(pace);
+    b.term().type_keys("\r");
+}
+
 #[then(expr = "the screen shows all {int} lines of the reply, in their order")]
 async fn all_lines_shown(b: &mut Bench, lines: usize) {
     b.run_ends(b.before + 1).await;
-    // The terminal has a lot to catch up with: the screen is judged when the last line of the reply is on it and the
-    // turn is over - or when that has not come about in ten seconds, and then by what is there.
-    let (term, last) = (b.term(), reply_line(lines));
-    let end = std::time::Instant::now() + Duration::from_secs(10);
-    while std::time::Instant::now() < end
-        && !(term.text().contains(&last) && term.status_line().contains("ready"))
-    {
-        tokio::time::sleep(Duration::from_millis(50)).await;
+    // The terminal has a lot to catch up with, and may be slow. The screen is judged when it has come to rest: the
+    // status line says `ready`, and nothing on it has changed for a second and a half. A minute is the most that is
+    // waited for that; a `ready` alone is not enough, there was one before the prompt.
+    let term = b.term();
+    let end = std::time::Instant::now() + Duration::from_secs(60);
+    let (mut before, mut since) = (String::new(), std::time::Instant::now());
+    while std::time::Instant::now() < end {
+        let now = term.text();
+        if now != before {
+            (before, since) = (now, std::time::Instant::now());
+        } else if since.elapsed() > Duration::from_millis(1500)
+            && term.status_line().contains("ready")
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
     }
     let text = b.term().text();
     let shown: Vec<&str> = text
