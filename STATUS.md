@@ -1,6 +1,6 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-25 (S16) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-25 (S17) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-25.md](docs/archives/session-summary/2026-12-25.md)
 
@@ -17,6 +17,9 @@ process of its own that copies it into the log, so that a job cannot wipe its lo
 With these three, [issue #9](https://github.com/gosharplite/trellis/issues/9) is closed. Round 007 makes a job's report say that
 output is missing when it is, only when it is, and in time ([pull request #15](https://github.com/gosharplite/trellis/pull/15)); with it [issue #13](https://github.com/gosharplite/trellis/issues/13) is closed. No round is running.
 
+**What trellis is built on is in question.** The operator finds the foundation wrong and the polish too much, and trellis
+worth it. [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md), *Proposed*, records the discussion; nothing in it is decided.
+
 Since S7 the Rust toolchain is on the Mac too, since S8 `uv`. Since round 002 every scenario passes on both
 machines; the two checks that failed now and then on the Mac (findings F2 and F3) were repaired in round 003.
 
@@ -27,7 +30,7 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T9 | Later rounds — each is a finding in [MESSAGES.md](MESSAGES.md). Seen by the operator in ordinary use, suggested first: the lines that end a turn are shown inside its reply (F9, [issue #14](https://github.com/gosharplite/trellis/issues/14)). From the reviews of rounds 004 and 005, not urgent: on Linux the scenario of a slow terminal passes also without its repair (F5) · a unit test fails now and then when the test program is run by itself (F4) | OPEN |
+| T9 | Later rounds — each is a finding in [MESSAGES.md](MESSAGES.md). All of it waits, the agent suggests, until [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) is decided. Seen by the operator in ordinary use: the lines that end a turn are shown inside its reply (F9, [issue #14](https://github.com/gosharplite/trellis/issues/14)). From the reviews of rounds 004 and 005, not urgent: on Linux the scenario of a slow terminal passes also without its repair (F5) · a unit test fails now and then when the test program is run by itself (F4) | OPEN |
 
 ## Decisions Locked
 
@@ -82,17 +85,17 @@ One line per decision; the reasoning is in the plan or issue named.
 | U7 | Safety: `tellme` has no security layer, so whoever can cause a report can cause a turn | To be settled before any outside source is connected | later rounds |
 | U8 | A bare `tellme` run by hand on a workspace a trellis is serving bypasses the queue | Left as a rule of use in issue #216 | — |
 | U9 | The licence | The repository is public and has none; the operator has decided nothing | — |
+| U10 | What trellis is built on: `tellme` as it is, or its engine used directly; Rust or Go; whether `tellme` may be changed for it. And first of all, what trellis is to do on an ordinary day ([ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md)) | It would change D7 and D15 and settles or removes findings such as F9 | the next round |
 
 ## Handoff
 
-**From S16 (2026-12-25).** Round 007 is merged ([pull request #15](https://github.com/gosharplite/trellis/pull/15)) and
-[issue #13](https://github.com/gosharplite/trellis/issues/13) is closed. A report says that output is missing when it is, only when
-it is, and why; the end of a job is told at most 10 seconds late, whatever became of its output. The rare cases that stay
-open are in `research.md` of the round, Decision 4 and *What is not known*. One issue is open:
-[#14](https://github.com/gosharplite/trellis/issues/14), finding F9, which a session on the Mac measured and the operator saw. It
-leads task **T9**, with F4 and F5. A session on the Linux workstation can run the gate on the Mac too, and did for this
-round; the private-names pattern file is on the Linux workstation only. No task is active until the operator names the
-next one. The check that no task is active:
+**From S17 (2026-12-25).** Round 007 is merged and nothing is running. After it the operator questioned the foundation:
+`tellme` has a user interface and an agent loop in one, and trellis has a user interface too. [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) (*Proposed*) holds the
+discussion, what was found in the code of `tellme`, and a proposal: one engine, two fronts. **Three answers of the operator
+come first**: what trellis is to do on an ordinary day, how firm Rust is, and whether `tellme` may be changed so that trellis
+can use its engine. A trial to be thrown away is proposed and not begun. Until then no repair round is suggested; task **T9**
+and [issue #14](https://github.com/gosharplite/trellis/issues/14) wait. The private-names pattern file is on the Linux
+workstation only. The check that no task is active:
 
 ```bash
 awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: nothing
