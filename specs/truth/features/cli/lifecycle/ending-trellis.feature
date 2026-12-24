@@ -79,3 +79,11 @@ Feature: Ending trellis
       When the operator asks to leave
       Then trellis has ended with exit code 0
       And within 5 seconds nothing that trellis started is still running
+
+  Rule: trellis ends when it is told to, also when the terminal does not read
+
+    Example: a terminal that reads nothing
+      Given a turn is running whose progress the terminal does not read
+      When trellis is told to end
+      Then trellis ends within 5 seconds
+      And within 5 seconds nothing that trellis started is still running

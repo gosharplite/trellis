@@ -15,22 +15,28 @@
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| _pending_ | _pending_ | _pending_ | _pending_ |
+| MODIFY | `specs/truth/techstack.md` -> `Terminal program (cli)` | One row added: a thread of its own writes to the terminal, fed in order by the loop; a line of a turn counts as shown when the terminal has taken it. | Decisions 3 and 4 of `research.md`; FR-004 to FR-007. |
 
 ## /axb-api-plan
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| _pending_ | _pending_ | _pending_ | _pending_ |
+| NOOP | `specs/truth/contracts/` -> (whole scope) | Not applicable this round: no API surface. | One terminal program; `/axb-api-plan` skipped by analysis decision. |
 
 ## /axb-data-plan
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| _pending_ | _pending_ | _pending_ | _pending_ |
+| NOOP | `specs/truth/data/data-model.dbml` -> (whole scope) | Not applicable this round: nothing is kept differently. | The state is still kept before anything is shown; `/axb-data-plan` skipped by analysis decision. |
 
 ## /axb-dsl-refine
 
 | Action | Truth Spec | Change Summary | Reason |
 | --- | --- | --- | --- |
-| _pending_ | _pending_ | _pending_ | _pending_ |
+| MODIFY | `specs/truth/features/cli/conversation/showing-a-turn.feature` -> `Feature: Showing a turn` | One rule added: a reply is shown whole, also when the terminal does not read for a while. | FR-001, FR-002; SC-001. |
+| MODIFY | `specs/truth/features/cli/jobs/starting-a-job.feature` -> `Feature: Starting a job` | One rule added: the background command is answered also when the terminal does not read. | FR-004; SC-002; EC-004. |
+| MODIFY | `specs/truth/features/cli/lifecycle/ending-trellis.feature` -> `Feature: Ending trellis` | One rule added: trellis ends when it is told to, also when the terminal does not read. | FR-005; SC-003; EC-001, EC-002. |
+| ADD | `specs/truth/features/cli/dsl.md` -> `Given: a turn is running whose progress the terminal does not read` | A shared row: the modules `jobs` and `lifecycle` both use it. | FR-004, FR-005. |
+| ADD | `specs/truth/features/cli/conversation/dsl.md` -> `Given: the reply to "{prompt}" will have {lines} lines`; `When: the operator sends the prompt "{prompt}" to a terminal that does not read for {seconds} seconds`; `Then: the screen shows all {lines} lines of the reply, in their order` | The three rows of the new example. | Every step of the features has exactly one row. |
+| ADD | `specs/truth/features/cli/lifecycle/dsl.md` -> `When: trellis is told to end`; `Then: trellis ends within {seconds} seconds` | The two rows of the new example. | Every step of the features has exactly one row. |
+| NOOP | `specs/truth/features/cli/queue/` and every other row and feature -> (whole scope) | Inspected, nothing needed: with a terminal that reads, nothing is shown differently. | FR-008. |
