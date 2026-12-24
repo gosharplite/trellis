@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # The stand-in for `tellme` in the end-to-end tests: no network, no model.
 #
-# It accepts exactly the command line trellis is built against, `tellme -r -- <prompt>`, and keeps a record in
-# $STANDIN_DIR:  log (start and end of every run, in order)  and  runs/<n>/{prompt,pid}.  Any other call is
-# noted in  refused.
+# It accepts exactly the command line trellis is built against, `tellme -r` with the prompt on standard input, and
+# keeps a record in $STANDIN_DIR:  log (start and end of every run, in order)  and  runs/<n>/{prompt,pid}.  Any other
+# call - a prompt among the arguments, too - is noted in  refused.  The prompt is recorded byte for byte, as long as
+# it is: the real `tellme` reads 1 MiB of it and no more, and trellis is to keep that limit by itself.
 #
 # The scenario steers it with files:
 #   $STANDIN_DIR/next          a script for the next run, instead of the ordinary reply
@@ -12,18 +13,24 @@
 set -u
 d=$STANDIN_DIR
 [ -d "$d" ] || exit 1
-if [ "$#" -ne 3 ] || [ "$1" != "-r" ] || [ "$2" != "--" ]; then
+if [ "$#" -ne 1 ] || [ "$1" != "-r" ]; then
     echo "$*" >>"$d/refused"
     echo "stand-in: unexpected arguments: $*" >&2
     exit 64
 fi
-prompt=$3
 
 n=1
 while ! mkdir "$d/runs/$n" 2>/dev/null; do n=$((n + 1)); done
 run=$d/runs/$n
-printf '%s' "$prompt" >"$run/prompt"
 echo $$ >"$run/pid"
+cat >"$run/prompt"
+# For the reply a long prompt is named by its size: a reply of a million characters is not what a scenario looks at.
+size=$(wc -c <"$run/prompt" | tr -d ' ')
+if [ "$size" -gt 4000 ]; then
+    prompt="a prompt of $size bytes"
+else
+    prompt=$(cat "$run/prompt")
+fi
 # The record is written by a program of its own. An old bash (3.2, the one macOS has) keeps a reply it could not
 # write, because trellis is gone, and would put it into whatever it writes next.
 trap 'env printf "end %s\n" "$n" >>"$d/log"' EXIT
