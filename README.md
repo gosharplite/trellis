@@ -46,7 +46,8 @@ comes again after your next answered prompt; one whose turn was cut off is shown
 
 **Limits.** Turns and jobs have no terminal: a command that asks for a password there fails, and says so in its report.
 A process that has moved into a session of its own and lost its parent is not ended with trellis. When trellis itself is
-killed, turns and jobs may go on running; the next start says so. No key interrupts a running turn. Making the window
+killed, turns and jobs may go on running; the next start says so. No key interrupts a running turn. A terminal that does not read for a
+while holds a turn's output back and loses none of it; trellis goes on with everything else meanwhile. Making the window
 narrower can leave an old status line in the scrollback. `tellme` has no security layer: whoever can start a job here
 can cause a turn.
 

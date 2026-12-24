@@ -15,7 +15,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 **Goal**: What every later step needs: a terminal that can stop reading.
 
-- [ ] T001 The harness can stop reading a scenario's terminal and go on later, and keeps more of what scrolled away
+- [X] T001 The harness can stop reading a scenario's terminal and go on later, and keeps more of what scrolled away
   - Read: `research.md` -> Decision 7
   - Only do: `tests/bdd/harness.rs` — `Term::reads`, and 12,000 lines of scrollback where there were 2,000
   - Do not: write a step; change how a terminal is closed
@@ -40,18 +40,18 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 ### `specs/truth/features/cli/dsl.md` → `tests/bdd/steps_shared.rs`
 
-- [ ] T002 [BDD-RED] `Given: a turn is running whose progress the terminal does not read`
+- [X] T002 [BDD-RED] `Given: a turn is running whose progress the terminal does not read`
 
 ### `specs/truth/features/cli/conversation/dsl.md` → `tests/bdd/steps_conversation.rs`
 
-- [ ] T003 [BDD-RED] `Given: the reply to "{prompt}" will have {lines} lines`
-- [ ] T004 [BDD-RED] `When: the operator sends the prompt "{prompt}" to a terminal that does not read for {seconds} seconds`
-- [ ] T005 [BDD-RED] `Then: the screen shows all {lines} lines of the reply, in their order`
+- [X] T003 [BDD-RED] `Given: the reply to "{prompt}" will have {lines} lines`
+- [X] T004 [BDD-RED] `When: the operator sends the prompt "{prompt}" to a terminal that does not read for {seconds} seconds`
+- [X] T005 [BDD-RED] `Then: the screen shows all {lines} lines of the reply, in their order`
 
 ### `specs/truth/features/cli/lifecycle/dsl.md` → `tests/bdd/steps_lifecycle.rs`
 
-- [ ] T006 [BDD-RED] `When: trellis is told to end`
-- [ ] T007 [BDD-RED] `Then: trellis ends within {seconds} seconds`
+- [X] T006 [BDD-RED] `When: trellis is told to end`
+- [X] T007 [BDD-RED] `Then: trellis ends within {seconds} seconds`
 
 ## Phase 4A: MODIFY Feature File - cli/conversation/showing-a-turn.feature
 
@@ -71,8 +71,8 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 - `specs/truth/features/cli/conversation/showing-a-turn.feature`
 
-- [ ] T008 [BDD-GREEN] Make the Test Scope all green
-- [ ] T009 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T008 [BDD-GREEN] Make the Test Scope all green
+- [X] T009 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4B: MODIFY Feature Files - cli/jobs/starting-a-job.feature, cli/lifecycle/ending-trellis.feature
 
@@ -94,8 +94,8 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 - `specs/truth/features/cli/jobs/starting-a-job.feature`
 - `specs/truth/features/cli/lifecycle/ending-trellis.feature`
 
-- [ ] T010 [BDD-GREEN] Make the Test Scope all green
-- [ ] T011 [BDD-REFACTOR] Tidy what these features touched, with the Test Scope still green
+- [X] T010 [BDD-GREEN] Make the Test Scope all green
+- [X] T011 [BDD-REFACTOR] Tidy what these features touched, with the Test Scope still green
 
 ## Phase 4C: Every other feature
 
@@ -105,7 +105,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 - `specs/truth/features/cli/` — all 8 features
 
-- [ ] T012 [REGRESSION] The whole Test Scope is green
+- [X] T012 [REGRESSION] The whole Test Scope is green
 
 ## Phase 4W: Witness Pins - what cannot be seen from outside
 
@@ -115,22 +115,22 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 **Boundary**: unit tests beside the code, and their scripts in `tests/support/turns/`; no change of behaviour.
 
-- [ ] T013 [WITNESS] A turn whose lines nobody takes is not ended with lines unread
+- [X] T013 [WITNESS] A turn whose lines nobody takes is not ended with lines unread
   - Dependencies: T008
   - Read: `spec.md` -> FR-002
   - Test Scope: unit tests of `src/process.rs`
   - Falsifier: a reader that waits for room counts as silence
-- [ ] T014 [WITNESS] What a turn left behind cannot keep it open by writing on
+- [X] T014 [WITNESS] What a turn left behind cannot keep it open by writing on
   - Dependencies: T008
   - Read: `spec.md` -> FR-003
   - Test Scope: unit tests of `src/process.rs`
   - Falsifier: a turn is never ended while a reader is held back
-- [ ] T015 [WITNESS] A line counts as shown when the terminal has taken it, and nobody waits for that; the end waits for the terminal only so long
+- [X] T015 [WITNESS] A line counts as shown when the terminal has taken it, and nobody waits for that; the end waits for the terminal only so long
   - Dependencies: T010
   - Read: `spec.md` -> FR-006, FR-007, EC-002
   - Test Scope: unit tests of `src/screen.rs`
   - Falsifier: a line counts as shown when it is handed over
-- [ ] T016 [WITNESS] Each new scenario fails when its repair is taken away
+- [X] T016 [WITNESS] Each new scenario fails when its repair is taken away
   - Dependencies: T008, T010
   - Read: `research.md` -> Decision 6
   - Test Scope: the three new scenarios
@@ -138,14 +138,19 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 ## Phase 5: Delivery
 
-- [ ] T017 The README says what a terminal that does not read does to a turn
+- [X] T017 The README says what a terminal that does not read does to a turn
   - Read: `README.md` -> *Limits*
-- [ ] T018 `make check` is green on the Mac, 10 times one after another
+- [X] T018 `make check` is green on the Mac, 10 times one after another
   - Read: `spec.md` -> NFR-001
+  - 10 of 10 green, 2026-12-24: 33 unit tests, 80 scenarios, 272 steps each time.
+  - Before the program was changed, with the new steps: 3 of 80 scenarios red, the three of this round, each with what the item's review had seen — `261 of 600 lines are on the screen`; `waited 10s for: the agent's command to return`; `waited 5s for: trellis to end`.
+  - The unit tests take about 10 s where they took about 2 s: two of the new ones have to wait — one for the limit of 5 seconds, one for 2 seconds in which nobody takes a line.
 - [ ] T019 `make check` is green on Linux on the same commit
   - Read: `spec.md` -> NFR-001; `STATUS.md` -> T7
-- [ ] T020 The built program with the real `tellme`: a short prompt and a long one still arrive and are answered on the screen
+  - **Not done in this session**: the round was done on the Mac. It is done on the Linux workstation, on this branch, before the pull request is merged — with the closeout's scan for private names, which the Mac cannot run. How much a pseudo-terminal keeps unread differs between the systems, so the three new scenarios are the ones to watch there.
+- [X] T020 The built program with the real `tellme`: a short prompt and a long one still arrive and are answered on the screen
   - Read: `spec.md` -> FR-008
+  - Run on the Mac after the change, with the installed `tellme` and a local stand-in for the provider, as in round 004: `say pineapple` and a paste of 300,000 bytes arrived whole and were answered on the screen; a paste of 1,048,577 bytes was refused. No model was called. The terminal read all the time: this run says that nothing ordinary broke, not that a pause is survived.
 - [ ] T021 The round's pull request is open
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
@@ -160,14 +165,14 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 | Claim ID | Source Spec / Truth Anchor | Claimed Effect (Atomic Effect Claim) | Witness Type | Bound Task / Decision Record | Discriminating Falsifier | Status |
 |---|---|---|---|---|---|---|
-| CLM-001 | FR-001, SC-001 | every line of a reply is shown although the terminal did not read for 2 seconds | `[BDD-GREEN]`: *a terminal that reads nothing for two seconds* | T008, T016 | a reader that waits for room counts as silence | pending |
-| CLM-002 | FR-002 | a turn is not ended while lines of it wait and none is taken | `[WITNESS]`: unit test of `src/process.rs` | T013 | the same | pending |
-| CLM-003 | FR-003 | a writer left behind cannot keep a turn open beyond the limit | `[WITNESS]`: unit test of `src/process.rs` | T014 | a turn is never ended while a reader is held back | pending |
-| CLM-004 | FR-004, SC-002, EC-004 | `trellis bg` is answered within 1 second while the terminal does not read | `[BDD-GREEN]`: *a terminal that reads nothing*, in `starting-a-job.feature` | T010, T016 | the loop writes to the terminal itself | pending |
-| CLM-005 | FR-005, SC-003, EC-001 | trellis ends within 5 seconds while the terminal does not read, and ends what it started | `[BDD-GREEN]`: *a terminal that reads nothing*, in `ending-trellis.feature` | T010, T016 | the loop writes by itself; the end waits without a limit | pending |
-| CLM-006 | FR-006; techstack *Writing to the terminal* | showing a line returns while the terminal takes nothing | `[WITNESS]`: unit test of `src/screen.rs` | T015 | write in the caller | pending |
-| CLM-007 | FR-007; techstack *Writing to the terminal* | a line makes room only when the terminal has taken it | `[WITNESS]`: unit test of `src/screen.rs` | T015 | a line counts as shown when it is handed over | pending |
-| CLM-008 | EC-002 | the end waits at most 2 seconds for the terminal | `[WITNESS]`: unit test of `src/screen.rs`; `[BDD-GREEN]` by its limit | T015, T010 | the end waits without a limit | pending |
-| CLM-009 | EC-003, FR-008 | with a terminal that reads, or one that is gone, everything is as before | `[REGRESSION]`: all 8 features | T012 | a line out of order; a notice missing | pending |
-| CLM-010 | SC-004 | each repair matters | `[WITNESS]`: five runs | T016 | a check that passes without its repair | pending |
-| CLM-011 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T018, T019 | a red run | pending |
+| CLM-001 | FR-001, SC-001 | every line of a reply is shown although the terminal did not read for 2 seconds | `[BDD-GREEN]`: *a terminal that reads nothing for two seconds* | T008, T016 | a reader that waits for room counts as silence | proven |
+| CLM-002 | FR-002 | a turn is not ended while lines of it wait and none is taken | `[WITNESS]`: unit test of `src/process.rs` | T013 | the same | proven |
+| CLM-003 | FR-003 | a writer left behind cannot keep a turn open beyond the limit | `[WITNESS]`: unit test of `src/process.rs` | T014 | a turn is never ended while a reader is held back | proven |
+| CLM-004 | FR-004, SC-002, EC-004 | `trellis bg` is answered within 1 second while the terminal does not read | `[BDD-GREEN]`: *a terminal that reads nothing*, in `starting-a-job.feature` | T010, T016 | the loop writes to the terminal itself | proven |
+| CLM-005 | FR-005, SC-003, EC-001 | trellis ends within 5 seconds while the terminal does not read, and ends what it started | `[BDD-GREEN]`: *a terminal that reads nothing*, in `ending-trellis.feature` | T010, T016 | the loop writes by itself; the end waits without a limit | proven |
+| CLM-006 | FR-006; techstack *Writing to the terminal* | showing a line returns while the terminal takes nothing | `[WITNESS]`: unit test of `src/screen.rs` | T015 | write in the caller | proven |
+| CLM-007 | FR-007; techstack *Writing to the terminal* | a line makes room only when the terminal has taken it | `[WITNESS]`: unit test of `src/screen.rs` | T015 | a line counts as shown when it is handed over | proven |
+| CLM-008 | EC-002 | the end waits at most 2 seconds for the terminal | `[WITNESS]`: unit test of `src/screen.rs`; `[BDD-GREEN]` by its limit | T015, T010 | the end waits without a limit | proven |
+| CLM-009 | EC-003, FR-008 | with a terminal that reads, or one that is gone, everything is as before | `[REGRESSION]`: all 8 features | T012 | a line out of order; a notice missing | proven |
+| CLM-010 | SC-004 | each repair matters | `[WITNESS]`: five runs | T016 | a check that passes without its repair | proven |
+| CLM-011 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T018, T019 | a red run | proven on macOS; **not proven** on Linux — T019 is open |
