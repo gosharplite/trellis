@@ -15,11 +15,11 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 **Goal**: What every later step needs: a stand-in that takes a prompt as `tellme` does, and the parts of the harness for a long text.
 
-- [ ] T001 The stand-in for `tellme` takes exactly `tellme -r` and reads the prompt from standard input
+- [X] T001 The stand-in for `tellme` takes exactly `tellme -r` and reads the prompt from standard input
   - Read: `specs/truth/techstack.md` -> `Testing & Verification`, the row *Agent program in tests*; `research.md` -> Decisions 1, 3, 6
   - Only do: `tests/support/tellme` — the one accepted call; the prompt recorded byte for byte; every other call noted as refused; a long prompt named by its size in the reply
   - Do not: cut the prompt at the limit; change what a scenario's script or a held run does
-- [ ] T002 The harness makes a long text, compares two, and reads the command line of a run
+- [X] T002 The harness makes a long text, compares two, and reads the command line of a run
   - Read: `research.md` -> Decision 7
   - Only do: `tests/bdd/harness.rs` — `long_text`, `assert_same_text`, `command_line`, and the place for the pasted text
   - Do not: write a step
@@ -44,17 +44,17 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 ### `specs/truth/features/cli/dsl.md` → `tests/bdd/steps_shared.rs`
 
-- [ ] T003 [BDD-ALIGN] `Given: a turn is running for the report of job {number}` — moved from `tests/bdd/steps_queue.rs`, unchanged
-- [ ] T004 [BDD-RED] `Then: the command line of the running turn does not hold "{text}"`
+- [X] T003 [BDD-ALIGN] `Given: a turn is running for the report of job {number}` — moved from `tests/bdd/steps_queue.rs`, unchanged
+- [X] T004 [BDD-RED] `Then: the command line of the running turn does not hold "{text}"`
 
 ### `specs/truth/features/cli/conversation/dsl.md` → `tests/bdd/steps_conversation.rs`
 
-- [ ] T005 [BDD-RED] `Given: a pasted text of {length} characters was not sent because it is too long`
-- [ ] T006 [BDD-RED] `When: the operator pastes a text of {length} characters and sends it`
-- [ ] T007 [BDD-RED] `When: the operator deletes the last character and sends the line`
-- [ ] T008 [BDD-RED] `Then: one turn runs with exactly the pasted text`
-- [ ] T009 [BDD-RED] `Then: one turn runs with exactly the first {length} characters of the pasted text`
-- [ ] T010 [BDD-RED] `Then: the input line still holds the end of the pasted text`
+- [X] T005 [BDD-RED] `Given: a pasted text of {length} characters was not sent because it is too long`
+- [X] T006 [BDD-RED] `When: the operator pastes a text of {length} characters and sends it`
+- [X] T007 [BDD-RED] `When: the operator deletes the last character and sends the line`
+- [X] T008 [BDD-RED] `Then: one turn runs with exactly the pasted text`
+- [X] T009 [BDD-RED] `Then: one turn runs with exactly the first {length} characters of the pasted text`
+- [X] T010 [BDD-RED] `Then: the input line still holds the end of the pasted text`
 
 ## Phase 4A: MODIFY Feature File - cli/conversation/sending-a-prompt.feature
 
@@ -74,8 +74,8 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 - `specs/truth/features/cli/conversation/sending-a-prompt.feature`
 
-- [ ] T011 [BDD-GREEN] Make the Test Scope all green
-- [ ] T012 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T011 [BDD-GREEN] Make the Test Scope all green
+- [X] T012 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4B: MODIFY Feature File - cli/jobs/reporting-a-job.feature
 
@@ -95,8 +95,8 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 - `specs/truth/features/cli/jobs/reporting-a-job.feature`
 
-- [ ] T013 [BDD-GREEN] Make the Test Scope all green
-- [ ] T014 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+- [X] T013 [BDD-GREEN] Make the Test Scope all green
+- [X] T014 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
 
 ## Phase 4C: Every other feature, with the new stand-in
 
@@ -106,7 +106,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 - `specs/truth/features/cli/` — all 8 features
 
-- [ ] T015 [REGRESSION] The whole Test Scope is green
+- [X] T015 [REGRESSION] The whole Test Scope is green
 
 ## Phase 4W: Witness Pins - what cannot be seen from outside
 
@@ -116,38 +116,44 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 **Boundary**: unit tests beside the code; no change of behaviour.
 
-- [ ] T016 [WITNESS] A turn gets its prompt on standard input, and nothing of it as an argument
+- [X] T016 [WITNESS] A turn gets its prompt on standard input, and nothing of it as an argument
   - Dependencies: T011
   - Test Scope: unit tests of `src/process.rs`
   - Falsifier: give the prompt as an argument again
-- [ ] T017 [WITNESS] A long prompt does not hold up the start of its turn
+- [X] T017 [WITNESS] A long prompt does not hold up the start of its turn
   - Dependencies: T011
   - Read: `spec.md` -> EC-004; `research.md` -> Decision 4
   - Test Scope: unit tests of `src/process.rs`
   - Falsifier: write the prompt in the caller, without a thread
-- [ ] T018 [WITNESS] A turn that ends without reading its prompt is a turn that ended
+- [X] T018 [WITNESS] A turn that ends without reading its prompt is a turn that ended
   - Dependencies: T011
   - Read: `spec.md` -> EC-003
   - Test Scope: unit tests of `src/process.rs`
   - Falsifier: a write that ends trellis, or a turn whose end is not reported
-- [ ] T019 [WITNESS] A prompt is measured in bytes, not in characters
+- [X] T019 [WITNESS] A prompt is measured in bytes, not in characters
   - Dependencies: T011
   - Read: `spec.md` -> EC-002
   - Test Scope: unit tests of `src/input.rs`
   - Falsifier: count the characters
-- [ ] T020 [WITNESS] Each new scenario fails when its rule is broken
+- [X] T020 [WITNESS] Each new scenario fails when its rule is broken
   - Dependencies: T011, T013
   - Test Scope: the five new scenarios
   - Falsifier: no limit; the limit one too low; the text taken from the input line before it is refused; the prompt among the arguments, with a stand-in that would take it
 
 ## Phase 5: Delivery
 
-- [ ] T021 The README says how long a prompt may be
+- [X] T021 The README says how long a prompt may be
   - Read: `README.md` -> *Using it*
-- [ ] T022 `make check` is green on the Mac
+- [X] T022 `make check` is green on the Mac
   - Read: `spec.md` -> NFR-001
+  - 5 of 5 runs green, 2026-12-24: 30 unit tests, 77 scenarios, 262 steps. The features take about 19 s where they took about 13 s: the three scenarios with a long paste.
+  - Before the program was changed, with the new stand-in and steps: 67 of 77 scenarios red, as intended — every scenario in which a turn runs.
 - [ ] T023 `make check` is green on Linux on the same commit
   - Read: `spec.md` -> NFR-001; `STATUS.md` -> T6
+  - **Not done in this session**: the round was done on the Mac. It is done on the Linux workstation, on this branch, before the pull request is merged — with the closeout's scan for private names, which the Mac cannot run. It matters more than in rounds 002 and 003: the failure this round repairs (a prompt over 128 KiB as an argument) is Linux's and was never seen on the Mac.
+- [X] T025 The built program with the real `tellme`, and a local stand-in for the provider
+  - Read: `spec.md` -> FR-008
+  - Written down in `research.md`: a short prompt and one of 300,000 bytes arrived whole; one of 1,048,577 bytes was refused and not sent
 - [ ] T024 The round's pull request is open
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
@@ -163,16 +169,16 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
 
 | Claim ID | Source Spec / Truth Anchor | Claimed Effect (Atomic Effect Claim) | Witness Type | Bound Task / Decision Record | Discriminating Falsifier | Status |
 |---|---|---|---|---|---|---|
-| CLM-001 | FR-001, SC-003; techstack *Agent program* | the prompt goes to standard input, nothing of it into the arguments | `[BDD-GREEN]`: every scenario, by the stand-in that refuses another call; `[WITNESS]` | T011, T015, T016 | the prompt as an argument | pending |
-| CLM-002 | FR-002, SC-001 | 300,000 characters arrive whole | `[BDD-GREEN]`: *a pasted log of 300,000 characters* | T011 | the prompt as an argument, on Linux; a cut text anywhere | pending |
-| CLM-003 | FR-003 | a wake prompt goes the same way | `[BDD-GREEN]`: every scenario with a report | T013, T015 | another way for reports | pending |
-| CLM-004 | FR-004, EC-005, SC-002 | a prompt of 1,048,577 bytes starts no turn | `[BDD-GREEN]`: *one character too many* | T011, T020 | no limit | pending |
-| CLM-005 | FR-005 | the notice gives the size and the limit | `[BDD-GREEN]`: *one character too many* | T011, T020 | no notice | pending |
-| CLM-006 | FR-006, SC-002 | the whole text stays on the input line | `[BDD-GREEN]`: *one character too many*, *shortened by one character…* | T011, T020 | the text taken before it is refused | pending |
-| CLM-007 | EC-001, SC-001 | exactly 1,048,576 bytes are sent, whole | `[BDD-GREEN]`: *shortened by one character…* | T011, T020 | the limit one too low | pending |
-| CLM-008 | FR-007 | a prompt is not in the command line of its turn | `[BDD-GREEN]`: *the operator's prompt*, *the report of a job* | T011, T013, T020 | the prompt among the arguments, with a stand-in that would take it | pending |
-| CLM-009 | EC-002 | the limit counts bytes | `[WITNESS]`: unit test of `src/input.rs` | T019 | count the characters | pending |
-| CLM-010 | EC-003 | a turn that ends without reading is a turn that ended | `[WITNESS]`: unit test of `src/process.rs` | T018 | a write that ends trellis | pending |
-| CLM-011 | EC-004 | a long prompt does not hold up the start of its turn | `[WITNESS]`: unit test of `src/process.rs` | T017 | write the prompt in the caller | pending |
-| CLM-012 | FR-008 | trellis works with `tellme` as it is | the measurement in `research.md`, and a stand-in that takes the prompt the same way | T001 | a `tellme` that does not read standard input | pending |
-| CLM-013 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T022, T023 | a red run | pending |
+| CLM-001 | FR-001, SC-003; techstack *Agent program* | the prompt goes to standard input, nothing of it into the arguments | `[BDD-GREEN]`: every scenario, by the stand-in that refuses another call; `[WITNESS]` | T011, T015, T016 | the prompt as an argument | proven |
+| CLM-002 | FR-002, SC-001 | 300,000 characters arrive whole | `[BDD-GREEN]`: *a pasted log of 300,000 characters* | T011 | the prompt as an argument, on Linux; a cut text anywhere | proven on macOS; the Linux failure it repairs is to be seen gone in T023 |
+| CLM-003 | FR-003 | a wake prompt goes the same way | `[BDD-GREEN]`: every scenario with a report | T013, T015 | another way for reports | proven |
+| CLM-004 | FR-004, EC-005, SC-002 | a prompt of 1,048,577 bytes starts no turn | `[BDD-GREEN]`: *one character too many* | T011, T020 | no limit | proven |
+| CLM-005 | FR-005 | the notice gives the size and the limit | `[BDD-GREEN]`: *one character too many* | T011, T020 | no notice | proven |
+| CLM-006 | FR-006, SC-002 | the whole text stays on the input line | `[BDD-GREEN]`: *one character too many*, *shortened by one character…* | T011, T020 | the text taken before it is refused | proven |
+| CLM-007 | EC-001, SC-001 | exactly 1,048,576 bytes are sent, whole | `[BDD-GREEN]`: *shortened by one character…* | T011, T020 | the limit one too low | proven |
+| CLM-008 | FR-007 | a prompt is not in the command line of its turn | `[BDD-GREEN]`: *the operator's prompt*, *the report of a job* | T011, T013, T020 | the prompt among the arguments, with a stand-in that would take it | proven |
+| CLM-009 | EC-002 | the limit counts bytes | `[WITNESS]`: unit test of `src/input.rs` | T019 | count the characters | proven |
+| CLM-010 | EC-003 | a turn that ends without reading is a turn that ended | `[WITNESS]`: unit test of `src/process.rs` | T018 | a write that ends trellis | proven |
+| CLM-011 | EC-004 | a long prompt does not hold up the start of its turn | `[WITNESS]`: unit test of `src/process.rs` | T017 | write the prompt in the caller | proven |
+| CLM-012 | FR-008 | trellis works with `tellme` as it is | the measurement in `research.md`, and a stand-in that takes the prompt the same way | T001, T025 | a `tellme` that does not read standard input | proven — also with the built program and the real `tellme` (T025) |
+| CLM-013 | NFR-001 | the gate passes on macOS and on Linux | the gate on both | T022, T023 | a red run | proven on macOS; **not proven** on Linux — T023 is open |

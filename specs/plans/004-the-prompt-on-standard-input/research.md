@@ -73,6 +73,18 @@ The three mandatory questions of this skill (ends, BDD runner, test strategy) we
 - **Alternatives considered**:
   - A smaller limit in a test build: the limit tried would not be the limit shipped.
 
+## The built program with the real `tellme`
+
+Run on the Mac on 2026-12-24, after the change: the built `trellis` in a pseudo-terminal, the installed `tellme` (the one measured above) found on its search path, and the local stand-in for the provider. No model was called.
+
+| What was typed into trellis | On the screen | What the provider's stand-in got |
+| --- | --- | --- |
+| `say pineapple`, Enter | the reply | 13 bytes, `say pineapple` |
+| a paste of 300,000 bytes, Enter | the reply | 300,000 bytes, the same at both ends |
+| a paste of 1,048,577 bytes, Enter | `the prompt is too long: 1,048,577 bytes, at most 1,048,576…` | nothing: two requests in all |
+
+So the change works with `tellme` as it is, not only with the stand-in of the scenarios (FR-008).
+
 ## What is not known
 
 - `tellme` on the Linux workstation: the review of round 001 saw 300,000 characters arrive on standard input at commit `8ea9cb3`; the limit was not measured there. The source of the limit is the same in both.
