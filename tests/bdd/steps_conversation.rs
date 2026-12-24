@@ -71,7 +71,7 @@ async fn reply_with_sequences(b: &mut Bench, _prompt: String) {
 #[given(expr = "the turn for {string} will leave a process behind that keeps its output open")]
 async fn process_left_behind(b: &mut Bench, _prompt: String) {
     b.ensure_conversation().await;
-    b.next_run_does("setsid sleep 60 & echo $! >\"$run/left\"; exit 0");
+    b.next_run_does("\"$STANDIN_HELPER\" standin detach sleep 60 & echo $! >\"$run/left\"; exit 0");
     b.arranged();
 }
 
@@ -184,9 +184,16 @@ async fn turn_ends_without_the_process(b: &mut Bench) {
         term.status_line().contains("ready").then_some(())
     })
     .await;
-    let pid = std::fs::read_to_string(b.run_file(run, "left")).unwrap();
-    assert!(
-        alive(pid.trim().parse().unwrap()),
-        "the process left behind is gone"
-    );
+    let pid: i32 = std::fs::read_to_string(b.run_file(run, "left"))
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    assert!(alive(pid), "the process left behind is gone");
+    // The shell wrote the number down before the process had moved into its session.
+    let own = rustix::process::Pid::from_raw(pid).unwrap();
+    wait("a session of its own", Duration::from_secs(5), || {
+        (rustix::process::getsid(Some(own)).ok()? == own).then_some(())
+    })
+    .await;
 }

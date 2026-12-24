@@ -45,7 +45,7 @@ async fn agent_starts_in_folder(b: &mut Bench, folder: String, name: String, val
     let place = b.workspace().join(&folder);
     fs::create_dir_all(&place).unwrap();
     let script = format!(
-        "cd '{}'; {name}='{value}' trellis bg 'pwd; echo \"${name}\"'",
+        "cd '{}'; {name}='{value}' trellis bg 'pwd -P; echo \"${name}\"'",
         place.display()
     );
     let output = b.agent_runs(&script).await;
@@ -115,6 +115,7 @@ async fn number_at_once(b: &mut Bench, number: u32, seconds: u64) {
         "it took {:?}",
         b.took
     );
+    assert!(b.took > Duration::ZERO, "the time was not measured");
     let pid = b.job_pid(number).await;
     assert!(alive(pid), "the job is not running");
 }

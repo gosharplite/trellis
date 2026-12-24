@@ -19,7 +19,8 @@ timers, sub-agents and workflows are not built.
 
 ## Using it
 
-It needs `tellme` on `PATH`, Linux or macOS (so far tested on Linux only), and a stable Rust toolchain to build.
+It needs `tellme` on `PATH`, Linux or macOS, and a stable Rust toolchain to build. Both systems are tested: the gate
+`make check` is run on each.
 
 ```bash
 make install            # cargo install: puts trellis into ~/.cargo/bin
@@ -49,7 +50,8 @@ narrower can leave an old status line in the scrollback. `tellme` has no securit
 can cause a turn.
 
 **Development.** Unit tests run one at a time ([.cargo/config.toml](.cargo/config.toml) says why). `make check` is the gate: format, lints, unit tests, and the features of `specs/truth/features/` against
-the built program in a pseudo-terminal, with a stand-in for `tellme` and no network. One part of it:
+the built program in a pseudo-terminal, with a stand-in for `tellme` and no network. The stand-ins are `bash` scripts and
+run with the shell the system brings (3.2 on macOS, 5 on Linux); a failure on one system only is first looked for there. One part of it:
 `make bdd ARGS="--input 'specs/truth/features/cli/queue/*.feature'"`.
 
 ## Layout

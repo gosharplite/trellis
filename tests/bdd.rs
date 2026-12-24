@@ -15,8 +15,13 @@ mod steps_shared;
 
 use cucumber::World as _;
 
+fn main() {
+    harness::helper();
+    features();
+}
+
 #[tokio::main]
-async fn main() {
+async fn features() {
     harness::Bench::cucumber()
         .max_concurrent_scenarios(8)
         .fail_on_skipped()

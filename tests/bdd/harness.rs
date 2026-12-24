@@ -20,6 +20,42 @@ pub const ROWS: u16 = 30;
 pub const COLS: u16 = 100;
 const PATIENCE: Duration = Duration::from_secs(10);
 
+/// The word that makes the test program a helper of the stand-ins instead of a runner of features.
+const HELPER: &str = "standin";
+
+/// The stand-ins are shell scripts, and two things they need are not the same in the shells of Linux and of macOS: a
+/// process in a session of its own, and the time in microseconds. The test program does both for them, as
+/// `$STANDIN_HELPER standin detach <program> [<argument>…]` and `$STANDIN_HELPER standin now`. Called in any other
+/// way it returns, and the features run.
+///
+/// `detach` becomes the program instead of starting it, so that the process number its caller wrote down stays the
+/// right one. It can therefore not be used by a shell that has job control on (`set -m`): there it would lead its
+/// process group, and such a process is refused a session of its own.
+pub fn helper() {
+    let mut arguments = std::env::args_os().skip(1);
+    if arguments.next().as_deref() != Some(std::ffi::OsStr::new(HELPER)) {
+        return;
+    }
+    let act = arguments.next().and_then(|act| act.into_string().ok());
+    match act.as_deref() {
+        Some("detach") => {
+            rustix::process::setsid().expect(
+                "a session of its own; is job control on (`set -m`) in the shell that called?",
+            );
+            let mut command = Command::new(arguments.next().expect("a program"));
+            panic!("{}", command.args(arguments).exec());
+        }
+        Some("now") => {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("a time after 1970");
+            println!("{}", now.as_micros());
+            std::process::exit(0);
+        }
+        other => panic!("the stand-ins' helper does not know {other:?}"),
+    }
+}
+
 /// Waits until `check` gives a value; the panic names what was awaited.
 pub async fn wait<T>(what: &str, limit: Duration, mut check: impl FnMut() -> Option<T>) -> T {
     let end = Instant::now() + limit;
@@ -329,6 +365,13 @@ impl Bench {
         let env = BTreeMap::from([
             ("PATH".to_string(), path),
             ("STANDIN_DIR".to_string(), control.display().to_string()),
+            (
+                "STANDIN_HELPER".to_string(),
+                std::env::current_exe()
+                    .expect("the path of the test program")
+                    .display()
+                    .to_string(),
+            ),
             (
                 "TMPDIR".to_string(),
                 root.path().join("t").display().to_string(),
