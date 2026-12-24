@@ -10,12 +10,11 @@ The repository is bootstrapped and has its AixBDD constitution; **nothing of tre
 
 ## Queue
 
-One flat list of tasks, one at a time. Statuses: `OPEN`, `next`, `DONE`, `REJECTED`. `next` is the single active task
+One flat list of tasks, one at a time; closed rows are in [docs/archives/status/closed.md](docs/archives/status/closed.md). Statuses: `OPEN`, `next`, `DONE`, `REJECTED`. `next` is the single active task
 and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T1 | Write the constitution with `/axb-constitution`: `.agents/constitution/` with the decision surface `docs/decisions/`, English as project language, and the rules this repository already has. Done when the files the later skills read by name exist and the operator has accepted them. Accepted 2026-12-24, without `skills/axb-api-plan/openapi.md` (D18) | DONE |
 | T2 | Round 001 — the conversation screen plus one background job that reports (the first slice of `gosharplite/tellme` issue #216). Done when its pull request to `main` is open with `make check` green | 🔵 next |
 
 ## Decisions Locked
