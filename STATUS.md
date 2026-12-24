@@ -7,7 +7,7 @@
 ## Focus
 
 Round 001 built the first slice of trellis: the conversation screen and background jobs that report. Its pull request
-to `main` waits for the operator, together with [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Proposed*).
+to `main` waits for the operator. Its choices are [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Accepted*).
 
 ## Queue
 
@@ -43,6 +43,7 @@ One line per decision; the reasoning is in the plan or issue named.
 | D16 | The first slice is the conversation screen plus one background job that reports | before S1 | issue #216 |
 | D17 | A Claude session gets the `axb-*` skills as an index at session start and reads a skill in full when it is used; a tellme agent gets them from its workspace template | S2 | summary S2 |
 | D18 | The constitution is `.agents/constitution/`: the root file, `shared.md` and six artifact files; `openapi.md` is left out until a round needs a web API | S3 | `CONSTITUTION.md`, III |
+| D19 | The choices of the first slice, among them: after a restart no prompt runs again, and a report whose turn was cut off is shown and not sent again | S5 | [ADR 0001](docs/decisions/0001-first-slice-choices.md) |
 
 ## Environment & Tooling
 
@@ -73,8 +74,8 @@ One line per decision; the reasoning is in the plan or issue named.
 ## Handoff
 
 **From S5 (2026-12-24).** Round 001 is delivered on the branch `001-conversation-screen-and-reporting-job` as
-[pull request #2](https://github.com/gosharplite/trellis/pull/2); its review is worked in. Two things are the
-operator's: merging it, and accepting [ADR 0001](docs/decisions/0001-first-slice-choices.md). No task is active until
+[pull request #2](https://github.com/gosharplite/trellis/pull/2); its three reviews are worked in. The
+operator has accepted [ADR 0001](docs/decisions/0001-first-slice-choices.md); merging is theirs too. No task is active until
 the operator names the next one; what the review left for a later round is **T3**. The check that no
 task is active:
 

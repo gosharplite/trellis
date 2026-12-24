@@ -1,8 +1,8 @@
 # ADR 0001 — How the first slice of trellis is built
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-24
-- **Deciders**: drafted by the agent of round 001; the operator decides
+- **Deciders**: drafted by the agent of round 001; accepted by the operator on 2026-12-24
 - **Supersedes**: —
 - **Related**: [round 001](../../specs/plans/001-conversation-screen-and-reporting-job/research.md) ·
   [issue #1](https://github.com/gosharplite/trellis/issues/1) · `gosharplite/tellme` issue #216 ·
@@ -32,7 +32,7 @@ the operator's decision.
 - **D7 — After a restart, no prompt runs again.** The operator's waiting prompts, and whatever was running, are shown
   and dropped. The operator types again what is still wanted. **Decided by the operator on 2026-12-24:** this holds for
   a report too. When the terminal closes during its turn, the report is shown as cut off and not sent again ("不要再送一次").
-  The same after a kill or a power cut is a proposal of this record; the operator has not decided it yet.
+  The same holds after a kill or a power cut; the operator accepted that with this record.
 - **D8 — Leaving is Ctrl+D on an empty line**, asked twice while a turn or a job is running. Ctrl+C only clears the
   input line; there is no key that interrupts a turn.
 - **D9 — The state is in the workspace**, in `.trellis/`, closed to other users.
