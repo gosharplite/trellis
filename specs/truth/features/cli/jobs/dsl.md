@@ -8,6 +8,7 @@
 | --- | --- | --- | --- | --- |
 | `no trellis can be reached` | none | Not supported | none | `Invocation`: none. `Working state`: `TRELLIS_SOCKET` is not set. `Landing`: an ordinary environment. `Captured outputs`: none. `No-check`: nothing has been run. |
 | `the turn for the report of job {number} has failed` | `number`: integer; the job. | Not supported | `workspace`: a fresh `garden`. `exit code`: 3. | `Invocation`: as in `job {number} is running`; the job then ends, and the stand-in ends the run for its report with exit code 3. `Working state`: an open conversation. `Landing`: the stand-in has recorded the end of the run; no turn is running. `Captured outputs`: what the terminal shows from then on. `No-check`: how the failure is shown. |
+| `the file of the program was replaced by a new one while the conversation is open` | none | Not supported | `workspace`: a fresh `garden`. `program`: a copy of the built trellis in a folder of the scenario. `replacing`: a second copy, renamed over the first, as a program is installed. | `Invocation`: trellis started from the copy; then the replacing; then a prompt whose run is held open. `Working state`: no conversation yet. `Landing`: a turn is held open by a trellis whose file is no longer the one it was started from. `Captured outputs`: what the terminal shows from then on. `No-check`: whether a job can be started. |
 
 ## When
 

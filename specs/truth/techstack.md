@@ -12,7 +12,7 @@
 | Character width | `unicode-width` | Placing the cursor and cutting lines with wide characters |
 | Processes and signals | `rustix`, `signal-hook` | Sessions of their own for turns and jobs; ending them; noticing that the terminal closes |
 | Local connection | Unix domain socket (standard library) | `trellis bg` reaches the trellis that serves the turn |
-| Output of a job | A pipe; trellis started once more per job, as `trellis copy-output <log>`, in a session of its own, copies it into the log | A job cannot empty or cut its log; the copying outlives a trellis that is killed |
+| Output of a job | A pipe; the running program started once more per job, as `trellis copy-output <log>`, in a session of its own, copies it into the log; what could not be written is marked in `<log>.incomplete` | A job cannot empty or cut its log; the copying outlives a trellis that is killed; a report says when the log is not whole |
 | Agent program | `tellme`, found on `PATH`, unchanged; started as `tellme -r` with the prompt on its standard input, at most 1,048,576 bytes | Runs one turn |
 
 ### Data
