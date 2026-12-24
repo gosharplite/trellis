@@ -10,6 +10,14 @@ Feature: No line of a reply is lost
       Then all 600 lines of the reply are on the screen, in their order
       And the turn has ended after them
 
+    Example: the terminal reads slowly all the time
+      Given an open conversation
+      And the agent will reply with 600 lines
+      When the operator sends a prompt
+      And the terminal reads so slowly that the reply takes longer than the limit for what a turn left behind
+      Then all 600 lines of the reply are on the screen, in their order
+      And the turn has ended after them
+
   Rule: what a turn left behind does not keep it open
 
     Example: a process that goes on writing

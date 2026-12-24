@@ -51,6 +51,8 @@
 - "The place where it takes keys, signals …" (FR-006) names a part of the program. It is the subject of the item: the review found that this one place waits for the terminal.
 - User Story 3 is not in the review. It follows from story 2: once nothing waits for the terminal, something else has to hold a turn back.
 
+- **Added after the review of pull request #11** (PM step): acceptance scenario 4 of User Story 1, FR-009 and SC-005, and the words "however slowly it reads" in FR-001. The review on Linux showed that FR-001 as first delivered did not hold for a terminal that reads slowly: the limit for what a turn left behind ran out over the turn's own lines. The operator chose to repair it in this round.
+
 ## Ready Judgment
 
 - [x] Ready to proceed to downstream planning
