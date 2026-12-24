@@ -1,10 +1,11 @@
 //! Starting and ending turns and jobs.
 
 use std::ffi::OsString;
-use std::fs::File;
+use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::process::CommandExt;
+use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -152,9 +153,8 @@ pub fn start_turn(
         watch(pid);
         // What the turn itself wrote is known now: what its readers have taken out of the two pipes, and what the
         // pipes still hold. All of that is shown, however long it takes. The limit is for what comes after it, from
-        // a process the turn left behind. (Measured in this order a byte can be counted twice, never missed; too much
-        // is put right by the silence below.)
-        let owed = pipes.each_ref().map(|pipe| pipe.waiting() + pipe.taken());
+        // a process the turn left behind.
+        let owed = pipes.each_ref().map(|pipe| pipe.owed());
         let own_output_through = || {
             pipes
                 .iter()
@@ -198,7 +198,7 @@ pub fn start_turn(
 pub fn start_job(
     number: u32,
     request: &Request,
-    log: File,
+    log: &Path,
     events: &Sender<Event>,
 ) -> Result<Group, String> {
     // One argument is a line for the shell, unless it is no more than a program's name; several are a program and its
@@ -226,19 +226,40 @@ pub fn start_job(
             .iter()
             .map(|(name, value)| (name, value)),
     );
-    let errors = log
+    // The job does not get the file itself: a job that opens its standard output again by name, as a shell does for
+    // `> /dev/stderr`, would empty it. It gets a pipe, which cannot be emptied or cut. What comes out of the pipe is
+    // copied into the file by a process of its own, not by this one: when trellis is killed the job goes on, and so
+    // does the copying.
+    let (output, input) =
+        std::io::pipe().map_err(|error| format!("no pipe for the job's output: {error}"))?;
+    let pipe = Pipe::of(&output);
+    let copied = copy_to_log(output, log)?;
+    let errors = input
         .try_clone()
-        .map_err(|error| format!("the output file cannot be used: {error}"))?;
+        .map_err(|error| format!("the pipe for the job's output cannot be used: {error}"))?;
     let group = Group::spawn(
         command
             .current_dir(&request.folder)
-            .stdout(log)
+            .stdout(input)
             .stderr(errors),
         Stdio::null(),
     )?;
-    let (pid, events) = (group.pid(), events.clone());
+    // The last writing ends of this process: without this the pipe would never be at its end.
+    drop(command);
+    let (pid, events, log) = (group.pid(), events.clone(), log.to_path_buf());
     thread::spawn(move || {
         watch(pid);
+        // The end of the job is told when what it wrote is in its file: the report is made from that file. What it
+        // wrote is what the file holds and what is still in the pipe; a moment later both are asked again, because a
+        // byte on its way from the one to the other is in neither.
+        let size = || fs::metadata(&log).map_or(0, |file| file.len());
+        let once = size() + pipe.waiting();
+        thread::sleep(Duration::from_millis(5));
+        let owed = once.max(size() + pipe.waiting());
+        while size() < owed
+            && copied.recv_timeout(Duration::from_millis(10)) == Err(RecvTimeoutError::Timeout)
+        {
+        }
         let _ = events.send(Event::JobEnded { number });
     });
     Ok(group)
@@ -302,6 +323,19 @@ impl Pipe {
         self.taken.load(Ordering::SeqCst)
     }
 
+    /// How much has been written into the pipe so far, asked when its writer has ended: what was taken out of it and
+    /// what it still holds.
+    ///
+    /// A byte can be counted twice: it is in the pipe when that is asked, and taken when that is read. Too much does
+    /// no harm - whoever waits for it also ends when nothing more comes. A byte can also be missed, for a moment: the
+    /// system has handed it to the reader, and the reader has not counted it yet. So it is asked twice, a moment
+    /// apart, and the larger answer holds.
+    fn owed(&self) -> u64 {
+        let once = self.waiting() + self.taken();
+        thread::sleep(Duration::from_millis(5));
+        once.max(self.waiting() + self.taken())
+    }
+
     fn passed(&self) -> u64 {
         self.passed.load(Ordering::SeqCst)
     }
@@ -319,6 +353,59 @@ impl<R: Read> Read for Counted<R> {
         self.pipe.taken.fetch_add(read as u64, Ordering::SeqCst);
         Ok(read)
     }
+}
+
+/// The argument that makes trellis the copier of one job's output: `trellis copy-output <file>`.
+pub const COPY: &str = "copy-output";
+
+/// Starts the process that copies what a job writes into its file, for as long as anything can write into the pipe:
+/// the job itself, and what it leaves behind. It has a session of its own and is not among what trellis ends: it ends
+/// by itself when nobody can write any more, and it outlives trellis, whether that is killed or ends: what a job
+/// wrote last still reaches its file. The receiver closes when it has ended.
+fn copy_to_log(from: impl Into<Stdio>, log: &Path) -> Result<Receiver<()>, String> {
+    let trellis = std::env::current_exe()
+        .map_err(|error| format!("the job's output cannot be kept: {error}"))?;
+    let mut command = Command::new(trellis);
+    command
+        .arg(COPY)
+        .arg(log)
+        .stdin(from)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    // SAFETY: `setsid` may be called between fork and exec: it is a bare system call and touches no memory.
+    unsafe { command.pre_exec(|| Ok(setsid().map(drop)?)) };
+    let mut copier = command
+        .spawn()
+        .map_err(|error| format!("the job's output cannot be kept: {error}"))?;
+    let (open, closed) = channel::<()>();
+    thread::spawn(move || {
+        let _ = copier.wait();
+        drop(open);
+    });
+    Ok(closed)
+}
+
+/// What `trellis copy-output <file>` does: everything from standard input goes to the end of the file. It never stops
+/// reading, also when the file cannot be written: the job must not get stuck on that.
+pub fn copy_output(log: &Path) -> Result<(), String> {
+    let mut from = std::io::stdin().lock();
+    let file = fs::OpenOptions::new().append(true).open(log);
+    let mut file = file.map_err(|error| format!("{}: {error}", log.display()))?;
+    let mut buffer = [0u8; 8192];
+    let mut failed = None;
+    loop {
+        match from.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(read) => {
+                if failed.is_none() {
+                    failed = file.write_all(&buffer[..read]).err();
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(error) => return Err(error.to_string()),
+        }
+    }
+    failed.map_or(Ok(()), |error| Err(format!("{}: {error}", log.display())))
 }
 
 fn read_lines(
