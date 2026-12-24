@@ -58,6 +58,7 @@ One line per decision; the reasoning is in the plan or issue named.
 | Code gate | `make check`: format, `clippy`, unit tests, the features against the built program; about 30 s after the first build | measured — the Linux workstation, 2026-12-24 |
 | `modelith` | v0.4.1 | measured — the Linux workstation, 2026-12-24 |
 | `uv` | 0.12.5 | measured — the Linux workstation, 2026-12-24 |
+| `uv` on the Mac | 0.14.0, from Homebrew; the DSL audit script of `aixbdd-en` starts under it ([the plan](docs/plans/2026-12-24-uv-on-the-mac.md)) | measured — the Mac, 2026-12-24 |
 | Skills | the `axb-*` skills of `aixbdd-en` | sourced from the `tellme` repository's README |
 
 ## Known Unknowns
@@ -78,8 +79,8 @@ One line per decision; the reasoning is in the plan or issue named.
 
 **From S7 (2026-12-24).** The Rust toolchain is installed on the Mac ([the plan](docs/plans/2026-12-24-rust-toolchain-on-the-mac.md)).
 `make check` fails there in four scenarios, now named in **T3**; on the Linux workstation it was green at S6 and the
-program has not changed since. A session on the Mac still lacks `uv` and the private-names pattern file, so the
-closeout's scan for private names cannot run there. No task is active until the operator names the next one. The
+program has not changed since. A session on the Mac still lacks the private-names pattern file, so the closeout's scan for private names cannot run
+there; `uv` was installed after S7's closeout. No task is active until the operator names the next one. The
 operator was advised to repair the four scenarios in a round of its own, in a new session on the Mac, with `make check`
 run on both machines before its pull request. The check that no task is active:
 
