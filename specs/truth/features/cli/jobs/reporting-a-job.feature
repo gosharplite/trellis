@@ -118,3 +118,48 @@ Feature: Reporting a job
         | written after the kill |
         | and a second later     |
       And nothing is left that copies the output of job 1
+
+  Rule: a report says that output is missing, and why, when not all of it could be written
+
+    Example: the output file cannot grow any more
+      Given job 1 is running where no file can grow beyond 8192 bytes
+      When job 1 prints 1000 lines and ends
+      Then the report says that output is missing, because "File too large"
+
+    Example: nothing can be noted beside the output file either
+      Given job 1 is running where no file can grow beyond 8192 bytes
+      And no new file can be made beside the output file of job 1
+      When job 1 prints 1000 lines and ends
+      Then the report says that output is missing, because "File too large"
+
+    Example: a process left behind still holds the output open
+      Given job 1 is running where no file can grow beyond 8192 bytes
+      When job 1 prints 600 lines, leaves a process behind and ends, while the copying of its output stands still
+      Then the report says that output is missing, because "File too large"
+
+    Example: nobody copies the output any more
+      Given job 1 is running
+      When the copying of job 1's output is killed, and after that the job prints 5000 lines and ends
+      Then the report says that output is missing, because "the copying of it ended early"
+
+  Rule: a report does not say that output is missing when none is
+
+    Example: a start that failed had left its mark
+      Given a failed start has left the mark that output of job 1 is missing
+      And job 1 is running
+      When job 1 prints "the filter is blocked" and ends
+      Then the report does not say that output is missing
+
+  Rule: the end of a job is told soon, also when its last output cannot be written and a process holds it open
+
+    Example: a job that starts a server while the disk is full
+      Given job 1 is running where no file can grow beyond 8192 bytes
+      When job 1 prints 600 lines, leaves a process behind and ends, while the copying of its output stands still
+      Then the report of job 1 comes within 5 seconds, while the process it left behind is still running
+
+  Rule: a job is not held up when nobody copies its output any more
+
+    Example: a job that prints more than a pipe holds
+      Given job 1 is running
+      When the copying of job 1's output is killed, and after that the job prints 5000 lines and ends
+      Then the screen shows "job 1 ended (exit code 0)"
