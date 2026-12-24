@@ -1,7 +1,7 @@
 //! The sentences of `specs/truth/features/cli/jobs/dsl.md`.
 
 use std::fs;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use cucumber::gherkin::Step;
 use cucumber::{given, then, when};
@@ -58,6 +58,33 @@ async fn nothing_beside(b: &mut Bench, number: u32) {
         fs::write(new, "").is_err(),
         "a new file can be made there all the same; are the tests run as root?"
     );
+}
+
+#[given(expr = "job {int} has printed {int} lines, and trellis was killed and is open again")]
+async fn killed_after_printing(b: &mut Bench, number: u32, count: u32) {
+    let goes_on = format!("{}; while :; do sleep 0.1; done", printing(count));
+    b.job_does(number, &goes_on);
+    let (file, limit) = (b.output_file(number), b.file_limit.expect("a limit"));
+    wait(
+        "the output file to be full",
+        Duration::from_secs(10),
+        || (fs::metadata(&file).ok()?.len() == limit).then_some(()),
+    )
+    .await;
+    // Trellis hears of it a moment later. If it never does, that is for the end of the scenario to say.
+    let end = Instant::now() + Duration::from_secs(5);
+    while b.state()["jobs"][0]["incomplete"].is_null() && Instant::now() < end {
+        tokio::time::sleep(Duration::from_millis(15)).await;
+    }
+    let trellis = Pid::from_raw(b.term().pid).unwrap();
+    kill_process(trellis, Signal::KILL).unwrap();
+    b.close_terminal().await;
+    let job = Pid::from_raw(b.job_pid(number).await).unwrap();
+    kill_process(job, Signal::KILL).unwrap();
+    b.job_is_gone(number).await;
+    b.start_trellis();
+    b.status_shows("ready").await;
+    b.arranged();
 }
 
 #[when("the agent puts a long command in the background")]
