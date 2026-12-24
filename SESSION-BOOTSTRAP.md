@@ -26,6 +26,7 @@ TZ=Asia/Taipei date +"%Y-%m-%d %H:%M:%S %Z"
 **Read 3 — the host and its tools.** Measured every session; nothing about a host is written into a pillar file.
 
 ```bash
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"     # a non-interactive shell does not have cargo on its path
 . /etc/os-release 2>/dev/null && echo "os: $PRETTY_NAME" || sw_vers
 echo "arch: $(uname -m)"
 for t in git gh make rustc cargo cargo-clippy rustfmt modelith uv python3; do
@@ -35,8 +36,7 @@ rustc --version; cargo --version
 T=$(command -v tellme || ls "$HOME/go/bin/tellme" 2>/dev/null); [ -n "$T" ] && echo "🟢 tellme" || echo "🟠 tellme absent"
 ```
 
-An absent tool is 🟠, not 🔴: say so, and claim no build, lint or test this host cannot perform. If `cargo` is absent in
-a non-interactive shell, source `"$HOME/.cargo/env"` and run the block again. No network probe is part of this read.
+An absent tool is 🟠, not 🔴: say so, and claim no build, lint or test this host cannot perform. No network probe is part of this read.
 
 **Read 4 — [STATUS.md](STATUS.md), the branch, and where the session starts.**
 

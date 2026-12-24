@@ -2,7 +2,7 @@ Date: 2026-12-24 10:06:38 CST
 
 # Setup and onboarding — bootstrap the trellis repository
 
-> **Status**: 🟡 pending — a draft for the operator's review; nothing below has been executed · **Scope**: this repository only
+> **Status**: ✅ COMPLETED 2026-12-24 (approved by the operator: "照這份計畫執行"; execution record in §9) · **Scope**: this repository only
 > (governance files, the ADR folder, the domain model, a first session summary). No product code, no `specs/`, no change to
 > any other repository.
 
@@ -212,3 +212,29 @@ The Rust toolchain installed under decision S6 is outside this plan; `rustup sel
 Commit messages as in 4.5. The final report: the acceptance test's readings line by line, the scan's counts, the
 `modelith` readings, the list of commits by subject, and the starting point for the next session — task `T1`, with
 the check that shows it is still the one marked 🔵.
+
+## 9. Execution record [COMPLETED] — 2026-12-24, session S1
+
+Appended after execution; the sections above are as approved.
+
+- **Commits**: the ten of §4.5 in that order, then this one (`docs: record bootstrap acceptance readings`). Hashes:
+  `git log --oneline 11470a6..HEAD`.
+- **Verification (§5)**: every reading is in the S1 section of
+  [docs/archives/session-summary/2026-12-24.md](../archives/session-summary/2026-12-24.md), *Gate readings* — the
+  acceptance test 🟢 with all four positive controls, the scan at 0 over 1306 added lines, `modelith` at
+  `0 error(s), 0 warning(s)`, 20 relative links with 0 broken.
+- **Differences from the plan as approved**:
+  1. §4.4 did not say where the private-name pattern file lives. It is
+     `${TRELLIS_PRIVATE_NAMES:-$HOME/.local/share/trellis/private-names}`; the user's configuration folder was not
+     writable on the Linux workstation.
+  2. §4.2 item 9 expected no SOP feedback; one was found and parked (F1 in `MESSAGES.md`).
+  3. The domain model has 15 invariants; two (`prompt-has-one-source`, `report-from-own-job`) were added so that the
+     completeness lint reads 0 warnings.
+  4. The e-mail shape of the scan leaves out the git remote's user (`git` at the hosting site), which is not a
+     person's address.
+- **Not done, by the plan**: §6's comment on `gosharplite/tellme` issue #216 — it waits for the operator's word.
+- **Each session file's command blocks were run once as written** (§5): the bootstrap's 5 and the closeout's 8, all
+  exit 0. One repair came out of it: the bootstrap's Read 3 reported the Rust tools absent in a non-interactive
+  shell, so the block now sources the toolchain's environment file itself. The closeout's "locate a hit" block
+  printed nothing, as it should with every count at 0.
+
