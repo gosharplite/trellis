@@ -78,7 +78,7 @@ As the operator, I want what I send to the agent, and what a Job's Report carrie
 
 - **EC-001**: When a Prompt is exactly 1,048,576 bytes, the system MUST send it. [Verification Intent: observable → User Story 2 acceptance scenario 2]
 - **EC-002**: When a Prompt holds characters of more than one byte, the limit MUST count bytes, not characters. [Verification Intent: unobservable through the screen at a reasonable cost → unit pin on the count]
-- **EC-003**: When `tellme` ends before it has read the whole Prompt, the system MUST treat the Turn as it treats any Turn that ended, and MUST NOT stop or hang. [Verification Intent: observable → a Turn whose stand-in ends without reading]
+- **EC-003**: When `tellme` ends before it has read the whole Prompt, the system MUST treat the Turn as it treats any Turn that ended, and MUST NOT stop or hang. [Verification Intent: unobservable through the stand-in of the scenarios, which reads its prompt before it does anything → unit pin: a `tellme` that ends at once, given a Prompt of the limit's size]
 - **EC-004**: When a Turn is given a long Prompt, the system MUST go on showing replies, taking keys and answering `trellis bg` while the Prompt is handed over. [Verification Intent: unobservable at a reasonable cost → unit pin: starting a Turn returns before a Prompt that nobody reads is written]
 - **EC-005**: When a Prompt is too long and other Prompts or Reports wait, the system MUST leave them as they are. [Verification Intent: observable → User Story 2 acceptance scenario 1: no Turn runs and nothing is queued]
 
