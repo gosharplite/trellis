@@ -1,0 +1,403 @@
+# Tasks: The conversation screen and one background job that reports
+
+**Plan Package**: `specs/plans/001-conversation-screen-and-reporting-job`
+
+**Core Inputs**: `spec.md`, `plan.md`, `research.md`, `truth-delta.md`, `specs/truth/techstack.md`, `specs/truth/data/data-model.dbml`, `specs/truth/features/cli/**`, `ui/**`
+
+## Task Binding Contract
+
+- Every development task corresponds to an `ADD` of `truth-delta.md`; the `NOOP` of `/axb-api-plan` contributes no task.
+- Setup and Foundational tasks may come from a Decision of `research.md` alone.
+- A task is checked off only after its own verification. Truth is referenced as `specs/truth/**`.
+
+## Phase 1: Setup
+
+**Goal**: An empty program and an empty test run, with every dependency of this round.
+
+- [ ] T001 Create the crate and its dependencies
+  - Read: `specs/truth/techstack.md` -> `Terminal program (cli)`, `Data`; `research.md` -> Decisions 1, 4, 5
+  - Packages: `crossterm`, `unicode-width`, `rustix`, `signal-hook`, `serde`, `serde_json`, `tempfile`; for tests `cucumber`, `tokio`, `portable-pty`, `vt100`
+  - `Cargo.lock` is committed; `target/` stays ignored
+- [ ] T002 Create the `Makefile` with the gate `check`
+  - Read: `specs/truth/techstack.md` -> `Testing & Verification`; `research.md` -> Decision 12
+  - `make check` = format check, `clippy` with warnings as errors, `cargo test`
+- [ ] T003 Smoke test: `cargo build` and an empty `cucumber` run through `make check`
+  - Read: `specs/truth/techstack.md` -> `Testing & Verification`; `research.md` -> Decision 2
+  - No DSL semantics, no product behaviour
+
+## Phase 2: Foundational
+
+**Goal**: What every later step needs: the stand-in, the harness, and module shells.
+
+- [ ] T004 The stand-in `tellme`: `tests/support/tellme`
+  - Read: `research.md` -> Decisions 3, 6; `specs/truth/features/cli/dsl.md` -> preamble
+  - Only do: record prompt, start, end and environment of a run; print, hold, fail or run a command as the scenario says
+  - Do not: decide anything about trellis's behaviour
+- [ ] T005 The harness: `tests/bdd/harness.rs`
+  - Read: `research.md` -> Decision 3
+  - Only do: workspace, pseudo-terminal, screen, typing, waiting, processes
+  - Do not: steps of the DSL
+- [ ] T006 Module shells of the product as in `plan.md` -> `Source Structure`
+  - Read: `research.md` -> Decision 5; `specs/truth/data/data-model.dbml`
+  - Only do: argument parsing and the types for jobs and prompts
+  - Do not: product behaviour of a feature
+
+## Phase 3: Test Alignment & Implementation
+
+**Goal**: Every sentence of this round has a step definition that runs. No product behaviour.
+
+**DSL Reference**:
+
+- Shared rows: `specs/truth/features/cli/dsl.md`. Module rows: `specs/truth/features/cli/{module}/dsl.md`.
+- The column `cucumber Implementation Semantics` is the meaning of the step: `Invocation`, `Working state`, `Landing`, `Captured outputs`, `No-check` for Given and When; after `Must-check` the channels for Then.
+
+**Markers**: `[BDD-RED]` — `ADD`; when done, the sentence runs and fails only by an assertion or missing product behaviour.
+
+**Shared Must Read**: the DSL files above; `truth-delta.md` -> `/axb-dsl-refine`
+
+**Boundary**:
+
+- One sentence per task; only the test layer.
+- The tasks of one module share one file (`tests/bdd/steps_<module>.rs`; the shared rows `steps_shared.rs`), so they run one after another. There is no Parallel Hint.
+
+### `specs/truth/features/cli/dsl.md` → `tests/bdd/steps_shared.rs`
+
+- [ ] T007 [BDD-RED] `Given: a conversation is open on the workspace "{workspace}"`
+- [ ] T008 [BDD-RED] `Given: a turn is running for the prompt "{prompt}"`
+- [ ] T009 [BDD-RED] `Given: job {number} is running`
+- [ ] T010 [BDD-RED] `Given: a turn is running while job {number} is running`
+- [ ] T011 [BDD-RED] `When: the operator starts trellis`
+- [ ] T012 [BDD-RED] `When: the operator sends the prompt "{prompt}"`
+- [ ] T013 [BDD-RED] `When: the running turn ends`
+- [ ] T014 [BDD-RED] `When: job {number} ends with exit code {code}`
+- [ ] T015 [BDD-RED] `Then: the screen shows "{text}"`
+- [ ] T016 [BDD-RED] `Then: turns run for these prompts, in this order:`
+- [ ] T017 [BDD-RED] `Then: no further turn runs`
+- [ ] T018 [BDD-RED] `Then: the turn is still running`
+- [ ] T019 [BDD-RED] `Then: the reply to "{prompt}" appears after the prompt`
+- [ ] T020 [BDD-RED] `Then: the command is refused with a line that names "{text}"`
+- [ ] T021 [BDD-RED] `Then: the report gives the command of job {number}, the result "{result}" and the file with its output`
+
+### `specs/truth/features/cli/conversation/dsl.md` → `tests/bdd/steps_conversation.rs`
+
+- [ ] T022 [BDD-RED] `Given: the operator has chosen the workspace "{workspace}"`
+- [ ] T023 [BDD-RED] `Given: no workspace is chosen`
+- [ ] T024 [BDD-RED] `Given: the chosen workspace is not a folder`
+- [ ] T025 [BDD-RED] `Given: the operator has typed "{text}" without sending it`
+- [ ] T026 [BDD-RED] `Given: a reply has appeared after the operator typed "{text}"`
+- [ ] T027 [BDD-RED] `Given: the turn for "{prompt}" will fail with exit code {code}, saying "{reason}"`
+- [ ] T028 [BDD-RED] `Given: a turn has failed in the open conversation`
+- [ ] T029 [BDD-RED] `Given: the reply to "{prompt}" will hold sequences that clear the screen and rename the window`
+- [ ] T030 [BDD-RED] `Given: the turn for "{prompt}" will leave a process behind that keeps its output open`
+- [ ] T031 [BDD-RED] `When: trellis is started without a terminal`
+- [ ] T032 [BDD-RED] `When: the operator sends an empty line`
+- [ ] T033 [BDD-RED] `When: the operator pastes these lines and sends them:`
+- [ ] T034 [BDD-RED] `When: the operator adds "{text}" and sends the line`
+- [ ] T035 [BDD-RED] `When: the agent reports the progress "{text}"`
+- [ ] T036 [BDD-RED] `Then: one turn runs with exactly these lines:`
+- [ ] T037 [BDD-RED] `Then: the input line still holds "{text}"`
+- [ ] T038 [BDD-RED] `Then: the control sequences have had no effect`
+- [ ] T039 [BDD-RED] `Then: the turn ends although the process is still there`
+
+### `specs/truth/features/cli/jobs/dsl.md` → `tests/bdd/steps_jobs.rs`
+
+- [ ] T040 [BDD-RED] `Given: no trellis can be reached`
+- [ ] T041 [BDD-RED] `When: the agent puts a long command in the background`
+- [ ] T042 [BDD-RED] `When: the agent, in the folder "{folder}" with "{name}" set to "{value}", puts a command in the background that prints both`
+- [ ] T043 [BDD-RED] `When: the agent puts a program that does not exist in the background`
+- [ ] T044 [BDD-RED] `When: somebody puts a command in the background with trellis`
+- [ ] T045 [BDD-RED] `When: job {number} is ended by signal {signal}`
+- [ ] T046 [BDD-RED] `When: job {number} prints "{text}" and ends`
+- [ ] T047 [BDD-RED] `When: job {number} prints {count} lines and ends`
+- [ ] T048 [BDD-RED] `Then: the agent gets the number {number} within {seconds} second, while the job is still running`
+- [ ] T049 [BDD-RED] `Then: the output of job {number} names the folder "{folder}" and "{value}"`
+- [ ] T050 [BDD-RED] `Then: no job has been started`
+- [ ] T051 [BDD-RED] `Then: the command has not run`
+- [ ] T052 [BDD-RED] `Then: the first line of the report names job {number} and says that it is not user input`
+- [ ] T053 [BDD-RED] `Then: the report holds the output "{text}"`
+- [ ] T054 [BDD-RED] `Then: the report leaves the output out, and its file holds all {count} lines`
+
+### `specs/truth/features/cli/queue/dsl.md` → `tests/bdd/steps_queue.rs`
+
+- [ ] T055 [BDD-RED] `Given: these are waiting, in the order they came:`
+- [ ] T056 [BDD-RED] `Given: a turn is running for the report of job {number}`
+
+### `specs/truth/features/cli/lifecycle/dsl.md` → `tests/bdd/steps_lifecycle.rs`
+
+- [ ] T057 [BDD-RED] `Given: the operator has asked to leave once`
+- [ ] T058 [BDD-RED] `Given: the terminal closed while job {number} was running`
+- [ ] T059 [BDD-RED] `Given: trellis was killed while job {number} was running`
+- [ ] T060 [BDD-RED] `Given: trellis is open again after job {number} was cut off`
+- [ ] T061 [BDD-RED] `Given: trellis is open again after the terminal closed on the waiting report of job {number}`
+- [ ] T062 [BDD-RED] `Given: the terminal closed while the prompt "{prompt}" was waiting`
+- [ ] T063 [BDD-RED] `Given: the terminal closed while the prompt "{prompt}" was running`
+- [ ] T064 [BDD-RED] `Given: the kept state of the chosen workspace is damaged`
+- [ ] T065 [BDD-RED] `Given: a second trellis has been refused on the workspace of the open conversation`
+- [ ] T066 [BDD-RED] `When: the terminal closes`
+- [ ] T067 [BDD-RED] `When: the operator asks to leave`
+- [ ] T068 [BDD-RED] `When: the operator starts a second trellis on the same workspace`
+- [ ] T069 [BDD-RED] `Then: within {seconds} seconds nothing that trellis started is still running`
+- [ ] T070 [BDD-RED] `Then: the kept state lists job {number} as "{state}"`
+- [ ] T071 [BDD-RED] `Then: trellis has ended with exit code {code}`
+- [ ] T072 [BDD-RED] `Then: trellis is still open`
+- [ ] T073 [BDD-RED] `Then: job {number} has not been started again`
+- [ ] T074 [BDD-RED] `Then: the kept state is unchanged`
+
+- [ ] T075 subagent review (phase quality gate): no undefined or ambiguous step in any Test Scope; every step means what its row says
+
+## Phase 4A: ADD Feature File - cli/conversation/opening-the-conversation.feature
+
+**Goal**: `Feature: Opening the conversation` holds.
+
+**Shared Must Read**:
+
+- `specs/truth/features/cli/conversation/opening-the-conversation.feature` -> `Feature: Opening the conversation`
+- `specs/truth/features/cli/conversation/dsl.md`, `specs/truth/features/cli/dsl.md` -> the rows the feature uses
+- `truth-delta.md` -> the `ADD` of this feature; `research.md` -> Decisions 4, 6; `ui/ui-plan.md` -> `Screens & Flows`
+
+**Boundary**:
+
+- Touches `src/main.rs`, `src/app.rs`, `src/screen.rs`. No prompt is handled yet.
+
+**Test Scope**:
+
+- `specs/truth/features/cli/conversation/opening-the-conversation.feature`
+
+- [ ] T076 [BDD-GREEN] Make the Test Scope all green
+- [ ] T077 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+
+## Phase 4B: ADD Feature File - cli/conversation/sending-a-prompt.feature
+
+**Goal**: `Feature: Sending a prompt` holds.
+
+**Shared Must Read**:
+
+- `specs/truth/features/cli/conversation/sending-a-prompt.feature` -> `Feature: Sending a prompt`
+- `specs/truth/features/cli/conversation/dsl.md`, `specs/truth/features/cli/dsl.md` -> the rows the feature uses
+- `truth-delta.md` -> the `ADD` of this feature; `research.md` -> Decisions 4, 6; `ui/ui-plan.md` -> `Screens & Flows`
+
+**Boundary**:
+
+- Touches `src/input.rs`, `src/process.rs`. One prompt at a time; what waits belongs to 4F.
+
+**Test Scope**:
+
+- `specs/truth/features/cli/conversation/sending-a-prompt.feature`
+
+- [ ] T078 [BDD-GREEN] Make the Test Scope all green
+- [ ] T079 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+
+## Phase 4C: ADD Feature File - cli/conversation/showing-a-turn.feature
+
+**Goal**: `Feature: Showing a turn` holds.
+
+**Shared Must Read**:
+
+- `specs/truth/features/cli/conversation/showing-a-turn.feature` -> `Feature: Showing a turn`
+- `specs/truth/features/cli/conversation/dsl.md`, `specs/truth/features/cli/dsl.md` -> the rows the feature uses
+- `truth-delta.md` -> the `ADD` of this feature; `research.md` -> Decision 6; `ui/ui-plan.md` -> `Screens & Flows`
+
+**Boundary**:
+
+- Touches `src/text.rs`, `src/process.rs`. Nothing about jobs.
+
+**Test Scope**:
+
+- `specs/truth/features/cli/conversation/showing-a-turn.feature`
+
+- [ ] T080 [BDD-GREEN] Make the Test Scope all green
+- [ ] T081 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+
+## Phase 4D: ADD Feature File - cli/jobs/starting-a-job.feature
+
+**Goal**: `Feature: Starting a job` holds.
+
+**Shared Must Read**:
+
+- `specs/truth/features/cli/jobs/starting-a-job.feature` -> `Feature: Starting a job`
+- `specs/truth/features/cli/jobs/dsl.md`, `specs/truth/features/cli/dsl.md` -> the rows the feature uses
+- `truth-delta.md` -> the `ADD` of this feature; `research.md` -> Decisions 7, 8; `ui/ui-plan.md` -> `Screens & Flows`
+
+**Boundary**:
+
+- Touches `src/bg.rs`, `src/process.rs`. The end of a job belongs to 4E.
+
+**Test Scope**:
+
+- `specs/truth/features/cli/jobs/starting-a-job.feature`
+
+- [ ] T082 [BDD-GREEN] Make the Test Scope all green
+- [ ] T083 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+
+## Phase 4E: ADD Feature File - cli/jobs/reporting-a-job.feature
+
+**Goal**: `Feature: Reporting a job` holds.
+
+**Shared Must Read**:
+
+- `specs/truth/features/cli/jobs/reporting-a-job.feature` -> `Feature: Reporting a job`
+- `specs/truth/features/cli/jobs/dsl.md`, `specs/truth/features/cli/dsl.md` -> the rows the feature uses
+- `truth-delta.md` -> the `ADD` of this feature; `research.md` -> Decisions 8, 11; `ui/ui-plan.md` -> `Screens & Flows`
+
+**Boundary**:
+
+- Touches `src/wake.rs`, `src/app.rs`. The order among waiting prompts belongs to 4F.
+
+**Test Scope**:
+
+- `specs/truth/features/cli/jobs/reporting-a-job.feature`
+
+- [ ] T084 [BDD-GREEN] Make the Test Scope all green
+- [ ] T085 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+
+## Phase 4F: ADD Feature File - cli/queue/ordering-the-turns.feature
+
+**Goal**: `Feature: Ordering the turns` holds.
+
+**Shared Must Read**:
+
+- `specs/truth/features/cli/queue/ordering-the-turns.feature` -> `Feature: Ordering the turns`
+- `specs/truth/features/cli/queue/dsl.md`, `specs/truth/features/cli/dsl.md` -> the rows the feature uses
+- `truth-delta.md` -> the `ADD` of this feature; `research.md` -> Decision 5; `ui/ui-plan.md` -> `Screens & Flows`
+
+**Boundary**:
+
+- Touches `src/queue.rs`, `src/screen.rs`. No state on disk.
+
+**Test Scope**:
+
+- `specs/truth/features/cli/queue/ordering-the-turns.feature`
+
+- [ ] T086 [BDD-GREEN] Make the Test Scope all green
+- [ ] T087 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+
+## Phase 4G: ADD Feature File - cli/lifecycle/ending-trellis.feature
+
+**Goal**: `Feature: Ending trellis` holds.
+
+**Shared Must Read**:
+
+- `specs/truth/features/cli/lifecycle/ending-trellis.feature` -> `Feature: Ending trellis`
+- `specs/truth/features/cli/lifecycle/dsl.md`, `specs/truth/features/cli/dsl.md` -> the rows the feature uses
+- `truth-delta.md` -> the `ADD` of this feature; `research.md` -> Decisions 9, 10; `ui/ui-plan.md` -> `Screens & Flows`
+- `specs/truth/data/data-model.dbml` -> `jobs`, `prompts`
+
+**Boundary**:
+
+- Touches `src/state.rs`, `src/process.rs`. What a new start does belongs to 4H.
+
+**Test Scope**:
+
+- `specs/truth/features/cli/lifecycle/ending-trellis.feature`
+
+- [ ] T088 [BDD-GREEN] Make the Test Scope all green
+- [ ] T089 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+
+## Phase 4H: ADD Feature File - cli/lifecycle/starting-again.feature
+
+**Goal**: `Feature: Starting again` holds.
+
+**Shared Must Read**:
+
+- `specs/truth/features/cli/lifecycle/starting-again.feature` -> `Feature: Starting again`
+- `specs/truth/features/cli/lifecycle/dsl.md`, `specs/truth/features/cli/dsl.md` -> the rows the feature uses
+- `truth-delta.md` -> the `ADD` of this feature; `research.md` -> Decision 9; `ui/ui-plan.md` -> `Screens & Flows`
+- `specs/truth/data/data-model.dbml` -> `jobs`, `prompts`
+
+**Boundary**:
+
+- Touches `src/state.rs`, `src/app.rs`. No job is ever started again.
+
+**Test Scope**:
+
+- `specs/truth/features/cli/lifecycle/starting-again.feature`
+
+- [ ] T090 [BDD-GREEN] Make the Test Scope all green
+- [ ] T091 [BDD-REFACTOR] Tidy what this feature touched, with the Test Scope still green
+
+## Phase 4W: Witness Pins - what cannot be seen from outside
+
+**Goal**: Each claim below has a test that turns red when its mechanism is broken.
+
+**Shared Must Read**: `specs/truth/techstack.md` -> `Testing & Verification`; `spec.md` -> EC-010, NFR-002; `specs/truth/data/data-model.dbml` -> `jobs.number`
+
+**Boundary**: unit tests beside the code; no change of behaviour.
+
+- [ ] T092 [WITNESS] A line of a job's output cannot pose as a line of the wake prompt
+  - Dependencies: T084
+  - Read: `spec.md` -> EC-010; `research.md` -> Decision 11
+  - Test Scope: unit tests of `src/wake.rs`
+  - Falsifier: output lines are written without their `| ` prefix
+  - Target: `src/wake.rs`
+- [ ] T093 [WITNESS] The StateFolder, its files and the socket's folder are closed to other users
+  - Dependencies: T088
+  - Read: `spec.md` -> NFR-002; `research.md` -> Decisions 7, 9
+  - Test Scope: unit tests of `src/state.rs` and `src/bg.rs`
+  - Falsifier: the folder is created, or a file is opened, with the default mode
+  - Target: `src/state.rs`, `src/bg.rs`
+- [ ] T094 [WITNESS] A job's number is never used twice in a workspace
+  - Dependencies: T090
+  - Read: `specs/truth/data/data-model.dbml` -> `jobs.number`
+  - Test Scope: unit tests of `src/state.rs`
+  - Falsifier: numbering starts at 1 at every start
+  - Target: `src/state.rs`
+
+## Phase 5: Delivery
+
+- [ ] T095 Check with the real `tellme` and a real model: a prompt, a job started by the agent, its report taken as an event, `tellme -l` afterwards
+  - Read: `research.md` -> Decisions 6, 11; `spec.md` -> FR-010, FR-011, FR-026
+  - Written down in `research.md` with command, result and commit
+- [ ] T096 Describe installing and using trellis in `README.md`; bring the domain model level with truth
+  - Read: `README.md` -> *The domain model's authority*
+- [ ] T097 `make check` is green on the whole; the round's pull request is open
+
+## Pre-Delivery Inventory & Coverage Cross-Reference
+
+### 1. Pre-Delivery Orphan Coverage Sweep
+
+- `truth-delta.md`: 4 rows of the tech stack → T001 to T005; 3 rows of the data model → T006, T088, T090; 8 features → T076 to T091; 5 DSL files → T007 to T074; 1 `NOOP` → none.
+- `research.md`: Decisions 1, 4, 5 → T001; 2 → T003; 3 → T004, T005; 6 → T004 and 4A to 4C; 7, 8 → 4D, 4E; 9, 10 → 4G, 4H; 11 → 4E, T092; 12 → T002.
+- Orphaned artifacts: 0.
+
+### 2. Claim→Witness Ledger
+
+| Claim ID | Source Spec / Truth Anchor | Claimed Effect (Atomic Effect Claim) | Witness Type | Bound Task / Decision Record | Discriminating Falsifier | Status |
+|---|---|---|---|---|---|---|
+| CLM-001 | FR-001 | opens on the workspace, runs nothing | `[BDD-GREEN]` | T076 | start a turn at the opening | open |
+| CLM-002 | FR-002, SC-001 | one turn per prompt, exact text | `[BDD-GREEN]` | T078 | trim or split the text | open |
+| CLM-003 | FR-003 | reply below its prompt | `[BDD-GREEN]` | T078 | drop the reply | open |
+| CLM-004 | FR-004 | progress before the end | `[BDD-GREEN]` | T080 | show output only at the end | open |
+| CLM-005 | FR-005 | failure, reason, go on | `[BDD-GREEN]` | T080 | ignore the exit code | open |
+| CLM-006 | FR-006 | typed text survives arrivals | `[BDD-GREEN]` | T078 | clear the line at a reply | open |
+| CLM-007 | FR-007 | three refusals | `[BDD-GREEN]` | T076 | open anyway | open |
+| CLM-008 | FR-008, NFR-001 | number at once | `[BDD-GREEN]` | T082 | answer when the job ends | open |
+| CLM-009 | FR-009 | folder, environment, whole output | `[BDD-GREEN]` | T082 | run in trellis's folder | open |
+| CLM-010 | FR-010, SC-002 | report starts a turn, reply shown | `[BDD-GREEN]` | T084 | wait for a key | open |
+| CLM-011 | FR-011 | first line | `[BDD-GREEN]` | T084 | move the line down | open |
+| CLM-012 | FR-012 | content of the report | `[BDD-GREEN]` | T084 | leave the exit code out | open |
+| CLM-013 | FR-013 | notices of start and end | `[BDD-GREEN]` | T082 | no notice | open |
+| CLM-014 | FR-014 | refused without a trellis | `[BDD-GREEN]` | T082 | run the command alone | open |
+| CLM-015 | FR-015, SC-003 | no overlap | `[BDD-GREEN]` | T086 | start at once | open |
+| CLM-016 | FR-016 | prompts first | `[BDD-GREEN]` | T086 | plain order of arrival | open |
+| CLM-017 | FR-017 | one turn per report | `[BDD-GREEN]` | T086 | merge reports | open |
+| CLM-018 | FR-018 | no interruption | `[BDD-GREEN]` | T086 | end the turn at a prompt | open |
+| CLM-019 | FR-019 | what is waiting | `[BDD-GREEN]` | T086 | no counts | open |
+| CLM-020 | FR-020, SC-004 | everything ends | `[BDD-GREEN]` | T088 | leave the job | open |
+| CLM-021 | FR-021 | kept as cut off | `[BDD-GREEN]` | T088 | do not write at the end | open |
+| CLM-022 | FR-022 | shown, not run again | `[BDD-GREEN]` | T090 | start the job again | open |
+| CLM-023 | FR-023 | report after the first prompt | `[BDD-GREEN]` | T090 | deliver at the start | open |
+| CLM-024 | FR-024 | shown, not run | `[BDD-GREEN]` | T090 | put the prompt back | open |
+| CLM-025 | FR-025 | one live trellis | `[BDD-GREEN]` | T090 | no lock | open |
+| CLM-026 | FR-026 | `tellme` by its command line | `[BDD-GREEN]` | T078 | any other call fails in the stand-in | open |
+| CLM-027 | EC-001, EC-002 | empty line; paste | `[BDD-GREEN]` | T078 | send at the first line break | open |
+| CLM-028 | EC-003, EC-004 | sequences; process left behind | `[BDD-GREEN]` | T080 | print raw; wait for the end of the output | open |
+| CLM-029 | EC-005 | cannot be started | `[BDD-GREEN]` | T082 | make a job anyway | open |
+| CLM-030 | EC-006 | ended by a signal | `[BDD-GREEN]` | T084 | report exit code 0 | open |
+| CLM-031 | EC-007, EC-009 | killed; damaged state | `[BDD-GREEN]` | T090 | believe the state; start empty | open |
+| CLM-032 | EC-008 | asked twice | `[BDD-GREEN]` | T088 | leave at once | open |
+| CLM-033 | NFR-003 | stand-in only | `[BDD-GREEN]` | T076 | `tellme` of the machine on `PATH` first | open |
+| CLM-034 | EC-010 | output cannot pose as the report | `[WITNESS]` | T092 | no prefix | open |
+| CLM-035 | NFR-002 | closed to other users | `[WITNESS]` | T093 | default modes | open |
+| CLM-036 | `jobs.number` | never used twice | `[WITNESS]` | T094 | count from 1 at every start | open |
+
+Unwitnessed and unapproved claims: 0.
