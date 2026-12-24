@@ -43,6 +43,13 @@ impl Job {
         self.signal = status.signal();
     }
 
+    /// Notes why not all of the output is in its file, or that all of it is. Says whether that is news.
+    pub fn output_became(&mut self, missing: Option<String>) -> bool {
+        let news = self.incomplete != missing;
+        self.incomplete = missing;
+        news
+    }
+
     /// How the job ended, in words.
     pub fn result(&self) -> String {
         match (self.state, self.exit_code, self.signal) {

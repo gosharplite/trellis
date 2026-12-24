@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crossterm::event::{Event as Terminal, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
@@ -26,6 +26,10 @@ use crate::wake;
 
 /// How long what is running may take to end when it is asked to.
 const PATIENCE: Duration = Duration::from_secs(2);
+
+/// How long an ending trellis waits to be told what has become of the last output of its jobs. As a rule that takes
+/// milliseconds; it is long only when a job has left something behind that trellis cannot end.
+const LAST_WORDS: Duration = Duration::from_millis(500);
 
 /// As much of a command as a notice shows.
 const COMMAND: usize = 200;
@@ -125,12 +129,12 @@ pub fn run() -> Result<(), Refusal> {
         Entry::Gap,
     ]);
     app.take_up(kept);
-    for event in events {
+    while let Ok(event) = events.recv() {
         if !app.handle(event) {
             break;
         }
     }
-    app.close();
+    app.close(&events);
     Ok(())
 }
 
@@ -271,9 +275,7 @@ impl App {
             Event::JobRequested { request, caller } => caller.answer(&self.start_job(&request)),
             Event::JobOutput { number, missing } => {
                 // Kept as soon as it is known, and not at the end of the job: trellis may end before that.
-                let job = self.state.job(number);
-                if job.incomplete != missing {
-                    job.incomplete = missing;
+                if self.state.job(number).output_became(missing) {
                     self.save();
                 }
             }
@@ -588,8 +590,9 @@ impl App {
     }
 
     /// Ends what is running. The state is kept first, so that a harder end from outside loses nothing.
-    fn close(&mut self) {
+    fn close(&mut self, events: &Receiver<Event>) {
         let mut groups = Vec::new();
+        let jobs: Vec<u32> = self.running.keys().copied().collect();
         for (number, mut group) in std::mem::take(&mut self.running) {
             if let Some(status) = group.ended() {
                 self.left.note(&group);
@@ -608,5 +611,26 @@ impl App {
                 .map(|(group, _)| group),
         );
         process::end(groups, &mut self.left, PATIENCE);
+        self.last_words(jobs, events);
+    }
+
+    /// Hears what has become of the output of the jobs that were running: what they wrote last may not have found room.
+    fn last_words(&mut self, mut jobs: Vec<u32>, events: &Receiver<Event>) {
+        // Of a job that has lost output already nothing more is told.
+        jobs.retain(|number| self.state.job(*number).incomplete.is_none());
+        let end = Instant::now() + LAST_WORDS;
+        let mut changed = false;
+        while !jobs.is_empty()
+            && let Ok(event) = events.recv_timeout(end.saturating_duration_since(Instant::now()))
+        {
+            if let Event::JobOutput { number, missing } = event {
+                jobs.retain(|job| *job != number);
+                changed |= self.state.job(number).output_became(missing);
+            }
+        }
+        if changed {
+            // Nobody reads the screen any more, so nobody can be told when this fails.
+            let _ = self.folder.save(&self.state);
+        }
     }
 }

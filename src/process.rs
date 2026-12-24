@@ -15,6 +15,7 @@ use std::sync::mpsc::{
 use std::thread;
 use std::time::{Duration, Instant};
 
+use rustix::event::{PollFd, PollFlags, Timespec};
 use rustix::process::{
     Pid, Signal, WaitId, WaitIdOptions, getpgrp, getsid, kill_process_group, setsid,
     test_kill_process_group, waitid,
@@ -279,34 +280,37 @@ pub fn start_job(
         let once = size() + pipe.waiting();
         thread::sleep(Duration::from_millis(5));
         let owed = once.max(size() + pipe.waiting());
-        if !settles(&settled, || size() >= owed) {
-            let limit = LAST_COPY_LIMIT.as_secs();
-            tell(Some(format!(
-                "the last of it was not there {limit} seconds after the job had ended"
-            )));
-        }
+        // As long as nobody else can write, the copying is about to end, and its end is the better answer.
+        let all_there = || pipe.has_writers() && size() >= owed;
+        await_output(&settled, all_there, tell);
         let _ = events.send(Event::JobEnded { number });
     });
     Ok(group)
 }
 
-/// Called at the end of a job: waits until it is known what has become of its last output, and says whether that is so.
-/// When nothing answers, the end of the job is told all the same.
+/// Called at the end of a job: waits until it is known what has become of its last output. When nothing answers in time,
+/// `tell` gets that as the reason for missing output.
 ///
 /// As a rule the copying process ends right after the job, because nobody can write any more: `settled` closes. It has
-/// something in it when that process has said that output is lost. When a process that the job left behind keeps it
-/// running, the size of the log answers: `all_there` says whether that is what it is to be.
-fn settles(settled: &Receiver<()>, all_there: impl Fn() -> bool) -> bool {
+/// something in it when that process has said that output is lost. When something that the job left behind keeps the
+/// pipe open, the size of the log answers: `all_there` says whether the log is as long as it is to be.
+fn await_output(
+    settled: &Receiver<()>,
+    all_there: impl Fn() -> bool,
+    tell: impl Fn(Option<String>),
+) {
     let ended = Instant::now();
     while settled.recv_timeout(Duration::from_millis(10)) == Err(RecvTimeoutError::Timeout) {
         if ended.elapsed() >= COPYING_ENDS && all_there() {
-            return true;
+            return;
         }
         if ended.elapsed() >= LAST_COPY_LIMIT {
-            return false;
+            let limit = LAST_COPY_LIMIT.as_secs();
+            return tell(Some(format!(
+                "the last of it was not there {limit} seconds after the job had ended"
+            )));
         }
     }
-    true
 }
 
 /// Whether a character means nothing special to a shell.
@@ -361,6 +365,16 @@ impl Pipe {
             .as_ref()
             .and_then(|end| rustix::io::ioctl_fionread(end).ok())
             .unwrap_or(0)
+    }
+
+    /// Whether anybody can still write into the pipe. Unknown counts as yes.
+    fn has_writers(&self) -> bool {
+        let Some(end) = &self.end else {
+            return true;
+        };
+        let mut poll = [PollFd::new(end, PollFlags::IN)];
+        let asked = rustix::event::poll(&mut poll, Some(&Timespec::default()));
+        asked.is_err() || !poll[0].revents().contains(PollFlags::HUP)
     }
 
     /// Reads what still comes out of the pipe, to its end, and drops it.
@@ -428,9 +442,13 @@ fn copy_to_log(from: impl Into<Stdio>, log: &Path) -> Result<Child, String> {
         .map_err(|error| format!("the job's output cannot be kept: {error}"))
 }
 
+/// How a line begins with which the copying process says why output is lost. Other lines are not its own: the system can
+/// write a warning there at the start of every program.
+const LOST: &str = "lost: ";
+
 /// Hears from the process that copies a job's output what becomes of it, and passes that on to `tell`: why not all of it
-/// is in the log, or nothing when all of it is. The reason is the first words on its standard error, which it writes as
-/// soon as something is lost; or how it ended, when that was not well and it had said nothing.
+/// is in the log, or nothing when all of it is. The process says on its standard error that something is lost, as soon as
+/// it is. When it has said nothing and does not end well, how it ended is the reason, with whatever words there were.
 ///
 /// When something is lost the receiver gets a sign, and when the process has ended the receiver closes, each time after
 /// `tell` was called.
@@ -443,31 +461,36 @@ fn listen(
     tell: impl Fn(Option<String>) + Send + 'static,
 ) -> Receiver<()> {
     let (sign, settled) = channel();
-    let words = copying.stderr.take().expect("a pipe");
+    let lines = BufReader::new(copying.stderr.take().expect("a pipe")).split(b'\n');
     thread::spawn(move || {
-        let lost = |reason| {
+        let lost = |reason: String| {
             tell(Some(reason));
             let _ = sign.send(());
         };
-        let said = BufReader::new(words.take(LONGEST_LINE))
-            .split(b'\n')
-            .map_while(Result::ok)
-            .map(|line| String::from_utf8_lossy(&line).trim().to_string())
-            // The words about a panic begin with an empty line.
-            .find(|line| !line.is_empty());
-        let silent = said.is_none();
-        if let Some(reason) = said {
-            lost(reason);
+        let mut told = false;
+        let mut other = None;
+        for line in lines.map_while(Result::ok) {
+            let line = String::from_utf8_lossy(&line);
+            match line.strip_prefix(LOST) {
+                Some(reason) if !told => {
+                    told = true;
+                    lost(reason.to_string());
+                }
+                None if !line.trim().is_empty() => {
+                    other.get_or_insert_with(|| line.trim().to_string());
+                }
+                _ => {}
+            }
         }
         let status = copying.wait().expect("a child can be waited for");
-        if !status.success() {
-            if silent {
-                lost(format!("the copying of it ended early: {status}"));
-            }
-            pipe.drain();
-        } else if silent {
-            tell(None);
+        if status.success() {
+            return tell(None);
         }
+        if !told {
+            let words = other.map_or(String::new(), |words| format!(", saying: {words}"));
+            lost(format!("the copying of it ended early: {status}{words}"));
+        }
+        pipe.drain();
     });
     settled
 }
@@ -502,9 +525,21 @@ pub fn copy_output(log: &Path) -> Result<(), String> {
         signal_hook::consts::SIGXFSZ,
         Arc::new(std::sync::atomic::AtomicBool::new(false)),
     );
+    // Asked to end together with everything else, as at a logout, it still has the last words of the job to copy. It
+    // ends by itself when nobody can write any more.
+    for signal in [
+        signal_hook::consts::SIGHUP,
+        signal_hook::consts::SIGINT,
+        signal_hook::consts::SIGTERM,
+    ] {
+        let _ = signal_hook::flag::register(
+            signal,
+            Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        );
+    }
     copy_into(std::io::stdin().lock(), log, |reason| {
         // The trellis that listened may be gone. The job goes on, and so does the copying.
-        let _ = writeln!(std::io::stderr(), "{reason}");
+        let _ = writeln!(std::io::stderr(), "{LOST}{reason}");
     })
 }
 
@@ -1042,19 +1077,22 @@ mod tests {
         assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 0);
     }
 
-    /// Waits as at the end of a job, and gives the answer and the time it took. Not on this thread: a waiting without end
-    /// is to be a test that fails, not one that never ends.
+    /// Waits as at the end of a job, and gives what is told and the time it took. Not on this thread: a waiting without
+    /// end is to be a test that fails, not one that never ends.
     fn waited(
         settled: Receiver<()>,
         all_there: impl Fn() -> bool + Send + 'static,
-    ) -> (bool, Duration) {
-        let (done, answer) = channel();
+    ) -> (Vec<Option<String>>, Duration) {
+        let (tell, told) = channel();
+        let (done, end) = channel();
         let began = Instant::now();
         thread::spawn(move || {
-            let _ = done.send(settles(&settled, all_there));
+            await_output(&settled, all_there, |missing| tell.send(missing).unwrap());
+            let _ = done.send(());
         });
-        let answer = answer.recv_timeout(LAST_COPY_LIMIT + Duration::from_secs(10));
-        (answer.expect("it waits without end"), began.elapsed())
+        let end = end.recv_timeout(LAST_COPY_LIMIT + Duration::from_secs(10));
+        end.expect("it waits without end");
+        (told.try_iter().collect(), began.elapsed())
     }
 
     #[test]
@@ -1062,17 +1100,23 @@ mod tests {
         let (sign, settled) = channel();
         sign.send(()).unwrap();
         // The log will never have its size.
-        let (known, took) = waited(settled, || false);
-        assert!(known);
+        let (told, took) = waited(settled, || false);
+        assert_eq!(told, []);
         assert!(took < LAST_COPY_LIMIT, "it took {took:?}");
         drop(sign);
     }
 
     #[test]
-    fn a_job_whose_output_nothing_is_known_about_ends_after_the_limit() {
+    fn output_nothing_is_known_about_counts_as_missing_after_the_limit() {
         let (sign, settled) = channel();
-        let (known, took) = waited(settled, || false);
-        assert!(!known, "nobody can know what became of the output");
+        let (told, took) = waited(settled, || false);
+        let [Some(reason)] = &told[..] else {
+            panic!("it is not said that output is missing: {told:?}");
+        };
+        assert!(
+            reason.contains("seconds after the job had ended"),
+            "{reason}"
+        );
         assert!(took >= LAST_COPY_LIMIT, "it took only {took:?}");
         drop(sign);
     }
@@ -1082,13 +1126,29 @@ mod tests {
         // The copying has ended. Whatever the size of the log, nothing more will come.
         let (sign, settled) = channel();
         drop(sign);
-        assert!(waited(settled, || false).0);
-        // It goes on, for a process the job left behind, and the log has its size.
+        assert_eq!(waited(settled, || false).0, []);
+        // It goes on, for something the job left behind, and the log has its size. The copying had its time to end.
         let (sign, settled) = channel();
-        let (known, took) = waited(settled, || true);
-        assert!(known);
-        assert!(took < LAST_COPY_LIMIT, "it took {took:?}");
+        let (told, took) = waited(settled, || true);
+        assert_eq!(told, []);
+        assert!(
+            took >= COPYING_ENDS && took < LAST_COPY_LIMIT,
+            "it took {took:?}"
+        );
         drop(sign);
+    }
+
+    #[test]
+    fn a_pipe_knows_whether_anybody_can_still_write() {
+        let (output, mut input) = std::io::pipe().unwrap();
+        let pipe = Pipe::of(&output);
+        assert!(pipe.has_writers());
+        input.write_all(b"not read yet").unwrap();
+        assert!(pipe.has_writers());
+        drop(input);
+        assert!(!pipe.has_writers(), "with something still in it");
+        pipe.drain();
+        assert!(!pipe.has_writers(), "and when it is empty");
     }
 
     /// What is heard of a shell line in the place of the process that copies a job's output: every word that is told,
@@ -1120,7 +1180,7 @@ mod tests {
     #[test]
     fn lost_output_is_told_while_the_copying_goes_on() {
         let (input, told, settled) =
-            heard("echo 'no room' >&2; read -r x; echo 'more' >&2; exit 1");
+            heard("echo 'lost: no room' >&2; read -r x; echo 'lost: more' >&2; exit 1");
         assert_eq!(told.recv_timeout(PATIENCE), Ok(Some("no room".to_string())));
         assert_eq!(settled.recv_timeout(PATIENCE), Ok(()));
         // It has said what it has to say. That it ends badly is no news.
@@ -1142,7 +1202,7 @@ mod tests {
             ("exit 3", "exit status: 3"),
             (
                 "printf '\\n\\nit panicked\\nand more\\n' >&2; exit 101",
-                "it panicked",
+                "exit status: 101, saying: it panicked",
             ),
         ] {
             let (_input, told, settled) = heard(line);
@@ -1157,12 +1217,15 @@ mod tests {
     fn copying_that_ends_well_has_lost_nothing() {
         // Told also when nobody has doubted it: a job can have been reported before, because its last output took too
         // long.
-        let (_input, told, settled) = heard("exit 0");
-        assert_eq!(told.recv_timeout(PATIENCE), Ok(None));
-        assert_eq!(
-            settled.recv_timeout(PATIENCE),
-            Err(RecvTimeoutError::Disconnected)
-        );
+        // The system can write a warning at the start of every program. It is not about the output.
+        for line in ["exit 0", "echo 'a library was not found' >&2"] {
+            let (_input, told, settled) = heard(line);
+            assert_eq!(told.recv_timeout(PATIENCE), Ok(None), "{line}");
+            assert_eq!(
+                settled.recv_timeout(PATIENCE),
+                Err(RecvTimeoutError::Disconnected)
+            );
+        }
     }
 
     #[test]
