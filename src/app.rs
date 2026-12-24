@@ -175,7 +175,7 @@ impl App {
         let mut reports = Vec::new();
         let mut lost = Vec::new();
         // What still counts as running belongs to a trellis that was killed and could end nothing.
-        let mut perhaps_running = Vec::new();
+        let mut turn_left_running = false;
         for Pending { place, prompt, .. } in std::mem::take(&mut kept.prompts) {
             match (prompt, place) {
                 (Prompt::Report { job_number }, Place::Waiting) => reports.push(job_number),
@@ -189,9 +189,7 @@ impl App {
                 }
                 (Prompt::Operator { text }, _) => lost.push(format!("cut off: {text}")),
             }
-            if place == Place::Running {
-                perhaps_running.push("the cut-off turn".to_string());
-            }
+            turn_left_running |= place == Place::Running;
         }
         for job in kept
             .jobs
@@ -201,13 +199,16 @@ impl App {
             job.state = JobState::CutOff;
             job.trellis_killed = true;
             reports.push(job.number);
-            perhaps_running.push(format!("job {}", job.number));
         }
         self.state = kept;
         reports.retain(|number| self.state.jobs.iter().any(|job| job.number == *number));
         for number in &reports {
             let job = self.state.job(*number);
             let notice = match job.state {
+                JobState::CutOff if job.trellis_killed => format!(
+                    "job {number} was cut off when trellis was killed, and may still be running: {}",
+                    shorten(&job.command, COMMAND)
+                ),
                 JobState::CutOff => format!(
                     "job {number} was cut off when trellis ended: {}",
                     shorten(&job.command, COMMAND)
@@ -223,11 +224,10 @@ impl App {
         for line in &lost {
             self.write(&[Entry::Failure(line)]);
         }
-        if !perhaps_running.is_empty() {
-            self.write(&[Entry::Notice(&format!(
-                "trellis was killed. These may still be running: {}",
-                perhaps_running.join(", ")
-            ))]);
+        if turn_left_running {
+            self.write(&[Entry::Notice(
+                "trellis was killed: the cut-off turn may still be running",
+            )]);
         }
         if !reports.is_empty() || !lost.is_empty() {
             self.write(&[Entry::Gap]);

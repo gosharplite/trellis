@@ -47,9 +47,6 @@ async fn these_wait(b: &mut Bench, step: &Step) {
 #[given(expr = "a turn is running for the report of job {int}")]
 async fn report_turn_running(b: &mut Bench, number: u32) {
     b.job_is_running(number).await;
-    b.hold_next_run();
-    let run = b.started() + 1;
-    b.job_does(number, "exit 0");
-    b.run_is_held(run).await;
+    b.report_turn_is_held(number).await;
     b.arranged();
 }

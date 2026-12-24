@@ -246,8 +246,13 @@ impl Leftovers {
     }
 
     /// Forgets the sessions nobody is left in. The number of such a session may be given to a stranger, who then is a
-    /// process with that number; in ours that was the child, and it is gone.
+    /// process with that number; in ours that was the child, and it is gone. A stranger that got the number and has
+    /// ended too, with others left in its session, cannot be told from ours.
     fn keep_ours(&mut self, all: &[Process]) {
+        // Without a listing nothing is known. A real one is never empty.
+        if all.is_empty() {
+            return;
+        }
         self.0.retain(|session| {
             all.iter().any(|process| process.session == Some(*session))
                 && !all.iter().any(|process| process.pid == *session)
@@ -424,6 +429,13 @@ mod tests {
             end(Vec::new(), &mut left, Duration::from_secs(2));
             assert!(!is_alive(inner), "{line}");
         }
+    }
+
+    #[test]
+    fn a_listing_that_failed_makes_nothing_forgotten() {
+        let mut left = Leftovers(vec![1]);
+        left.keep_ours(&[]);
+        assert_eq!(left.0, [1]);
     }
 
     #[test]

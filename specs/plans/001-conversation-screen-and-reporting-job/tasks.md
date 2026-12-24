@@ -349,7 +349,7 @@
 - [X] T098 [BDD-RED] The new sentences `job {number} has ended and left a process behind`, `a turn is running that prints without end` and `the agent puts a program that does not exist in the background, without arguments`
 - [X] T099 [BDD-GREEN] `ending-trellis.feature` and `starting-a-job.feature` green with their new examples (FR-020, SC-004, EC-005)
 - [X] T100 Unit tests: groups made by children, what ended children left, what does not listen (`src/process.rs`); reports put back (`src/queue.rs`); long commands (`src/wake.rs`); long lines (`src/text.rs`)
-- [X] T101 Without a test of their own, tried by hand once, and no claim of `spec.md`: a start with `SIGCHLD` ignored; asking again to leave after something new has started; a window made narrower in four steps
+- [X] T101 Without a test of their own, tried by hand once, and no claim of `spec.md`: a start with `SIGCHLD` ignored; a window made narrower in four steps
 
 ## Phase 4S: What the review of the pull request found
 
@@ -362,6 +362,16 @@
 - [X] T106 The state kept before a turn and before a job starts has examples of its own: trellis is killed by the first act of each (FR-022, FR-024)
 - [X] T107 [WITNESS] A stranger with the number of an ended child is left alone (`src/process.rs`)
 - [X] T108 The end of a turn and of a job is kept before it is shown (`src/app.rs`): a kill between the two made an answered prompt look cut off, and `starting-again.feature` fail now and then
+
+## Phase 4T: What the second review of the pull request found
+
+**Goal**: The gate is green every time, and the small points that need no decision are settled; the rest is T3 in `STATUS.md`.
+
+- [X] T109 The unit tests run one at a time (`.cargo/config.toml`): starting a process holds a copy of every open file for a moment, also of another test's lock or script
+- [X] T110 [BDD-GREEN] Leaving is asked for again after a turn or a job has started since the question; this has examples now (EC-008)
+- [X] T111 [BDD-GREEN] A report whose turn was cut off by the closing of the terminal has an example (FR-024)
+- [X] T112 [BDD-GREEN] "May still be running" is shown for as long as the job is shown (EC-007)
+- [X] T113 [WITNESS] A listing of processes that failed makes nothing forgotten (`src/process.rs`)
 
 ## Phase 5: Delivery
 
@@ -407,21 +417,21 @@
 | CLM-021 | FR-021 | kept as cut off | `[BDD-GREEN]` | T088, T105 | do not write at the end; keep the turn as running | proven |
 | CLM-022 | FR-022 | shown, not run again | `[BDD-GREEN]` | T090, T106 | start the job again; keep the job only after its start | proven |
 | CLM-023 | FR-023 | report after the first prompt | `[BDD-GREEN]` | T090 | deliver at the start | proven |
-| CLM-024 | FR-024 | shown, not run | `[BDD-GREEN]` | T090, T106 | put the prompt back; keep the turn only after its start | proven |
+| CLM-024 | FR-024 | shown, not run | `[BDD-GREEN]` | T090, T106, T111 | put the prompt back; send a cut-off report again; keep the turn only after its start | proven |
 | CLM-025 | FR-025 | one live trellis | `[BDD-GREEN]` | T090 | no lock | proven |
 | CLM-026 | FR-026 | `tellme` by its command line | `[BDD-GREEN]` | T078 | any other call fails in the stand-in | proven |
 | CLM-027 | EC-001, EC-002 | empty line; paste | `[BDD-GREEN]` | T078 | send at the first line break | proven |
 | CLM-028 | EC-003, EC-004 | sequences; process left behind | `[BDD-GREEN]` | T080 | print raw; wait for the end of the output | proven |
 | CLM-029 | EC-005 | cannot be started | `[BDD-GREEN]` | T082, T099 | make a job anyway; give a single word to the shell | proven |
 | CLM-030 | EC-006 | ended by a signal | `[BDD-GREEN]` | T084 | report exit code 0 | proven |
-| CLM-031 | EC-007, EC-009 | killed: cut off, perhaps still running; damaged state | `[BDD-GREEN]` | T090, T105 | believe the state; the wording of an ordinary end; start empty | proven |
-| CLM-032 | EC-008 | asked twice | `[BDD-GREEN]` | T088 | leave at once | proven |
+| CLM-031 | EC-007, EC-009 | killed: cut off, perhaps still running; damaged state | `[BDD-GREEN]` | T090, T105, T112 | believe the state; the wording of an ordinary end; start empty | proven |
+| CLM-032 | EC-008 | asked twice, and again after a new start | `[BDD-GREEN]` | T088, T110 | leave at once; keep the first question | proven |
 | CLM-033 | NFR-003 | stand-in only | `[BDD-GREEN]` | T078 | `tellme` of the machine on `PATH` first | proven |
 | CLM-034 | EC-010 | output cannot pose as the report | `[WITNESS]` | T092 | no prefix | proven |
 | CLM-035 | NFR-002 | closed to other users | `[WITNESS]` | T093 | default modes | proven |
 | CLM-036 | `jobs.number` | never used twice | `[WITNESS]` | T094 | count from 1 at every start | proven |
 | CLM-037 | EC-011 | report comes again after a failed turn | `[BDD-GREEN]` | T104 | drop the report | proven |
 | CLM-038 | EC-012 | no terminal for turns and jobs | `[BDD-GREEN]` | T103 | only a process group of its own | proven |
-| CLM-039 | `research.md`, Decision 10 | a stranger is left alone | `[WITNESS]` | T107 | end every session with a remembered number | proven |
+| CLM-039 | `research.md`, Decision 10 | a stranger is left alone; a failed listing forgets nothing | `[WITNESS]` | T107, T113 | end every session with a remembered number; take no listing for nobody left | proven |
 
 Unwitnessed and unapproved claims: 0.

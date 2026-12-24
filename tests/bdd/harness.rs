@@ -639,6 +639,15 @@ impl Bench {
         fs::rename(self.job_file(number, "do.tmp"), self.job_file(number, "do")).unwrap();
     }
 
+    /// Ends a running job and holds the turn for its report open.
+    pub async fn report_turn_is_held(&mut self, number: u32) {
+        self.hold_next_run();
+        let run = self.started() + 1;
+        self.job_does(number, "exit 0");
+        self.run_is_held(run).await;
+        assert!(is_report(&self.prompt(run), number));
+    }
+
     pub async fn job_is_gone(&self, number: u32) {
         let pid = self.job_pid(number).await;
         wait(&format!("job {number} to be gone"), PATIENCE, || {

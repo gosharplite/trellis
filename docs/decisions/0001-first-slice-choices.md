@@ -30,12 +30,14 @@ the operator's decision.
 - **D6 — After a restart, reports wait for the operator.** Jobs that were cut off, and reports that were still
   waiting, reach the agent only after a prompt of the operator has been answered.
 - **D7 — After a restart, no prompt runs again.** The operator's waiting prompts, and whatever was running, are shown
-  and dropped. The operator types again what is still wanted.
+  and dropped. The operator types again what is still wanted. **Decided by the operator on 2026-12-24:** this holds for
+  a report too. When the terminal closes during its turn, the report is shown as cut off and not sent again ("不要再送一次").
 - **D8 — Leaving is Ctrl+D on an empty line**, asked twice while a turn or a job is running. Ctrl+C only clears the
   input line; there is no key that interrupts a turn.
 - **D9 — The state is in the workspace**, in `.trellis/`, closed to other users.
 - **D10 — A report whose turn failed comes again**, after the operator's next prompt has been answered. An agent that
-  had read it before its turn failed gets it twice.
+  had read it before its turn failed gets it more than once, and a report whose turn fails every time comes back every
+  time: there is no limit yet. A turn that was *cut off* (D7) is another case: the operator ended it.
 - **D11 — Turns and jobs have no terminal.** Each runs in a session of its own. A command that asks for a password or
   another answer on the terminal fails, and its job reports that.
 - **D12 — Two seconds to end.** When trellis ends, turns and jobs are asked to end and are killed after 2 seconds.

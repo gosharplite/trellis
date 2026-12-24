@@ -50,4 +50,4 @@
 | ADD | `specs/truth/features/cli/conversation/dsl.md` -> all 18 rows of `Given`, `When`, `Then` | The rows of this module. | Every step of the features has exactly one row. |
 | ADD | `specs/truth/features/cli/jobs/dsl.md` -> all 18 rows of `Given`, `When`, `Then` | The rows of this module. | Every step of the features has exactly one row. |
 | ADD | `specs/truth/features/cli/queue/dsl.md` -> all 2 rows of `Given`, `When`, `Then` | The rows of this module. | Every step of the features has exactly one row. |
-| ADD | `specs/truth/features/cli/lifecycle/dsl.md` -> all 26 rows of `Given`, `When`, `Then` | The rows of this module. | Every step of the features has exactly one row. |
+| ADD | `specs/truth/features/cli/lifecycle/dsl.md` -> all 30 rows of `Given`, `When`, `Then` | The rows of this module. | Every step of the features has exactly one row. |

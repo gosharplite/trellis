@@ -53,6 +53,24 @@ Feature: Ending trellis
       Then the screen shows "still running: 1 job"
       And trellis is still open
 
+  Rule: when something else has started since the question, leaving is asked for again
+
+    Example: the agent has started a job
+      Given a turn is running for the prompt "look after the garden"
+      And the operator has asked to leave once
+      And the agent has put a long command in the background since then
+      When the operator asks to leave
+      Then the screen shows "still running: 1 turn and 1 job"
+      And trellis is still open
+
+    Example: a report has started a turn
+      Given job 1 is running
+      And the operator has asked to leave once
+      And since then job 1 has ended and the turn for its report is running
+      When the operator asks to leave
+      Then the screen shows "still running: 1 turn"
+      And trellis is still open
+
   Rule: asked for the second time, trellis ends what is running and leaves
 
     Example: the second time

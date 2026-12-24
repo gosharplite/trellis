@@ -16,6 +16,20 @@ async fn asked_once(b: &mut Bench) {
     b.screen_shows("again").await;
 }
 
+#[given("the agent has put a long command in the background since then")]
+async fn job_started_since(b: &mut Bench) {
+    let output = b.agent_starts_job(1).await;
+    assert_eq!(output.code, 0, "{output:?}");
+    b.job_pid(1).await;
+    b.arranged();
+}
+
+#[given(expr = "since then job {int} has ended and the turn for its report is running")]
+async fn report_turn_since(b: &mut Bench, number: u32) {
+    b.report_turn_is_held(number).await;
+    b.arranged();
+}
+
 #[given(expr = "job {int} has ended and left a process behind")]
 async fn job_left_process(b: &mut Bench, number: u32) {
     b.ensure_conversation().await;
@@ -130,6 +144,25 @@ async fn open_after_kill_by_report(b: &mut Bench, number: u32) {
     b.job_does(number, "exit 0");
     b.run_ends(run).await;
     b.terminal_ends(Duration::from_secs(5)).await;
+    b.close_terminal().await;
+    b.start_trellis();
+    b.status_shows("ready").await;
+    b.arranged();
+}
+
+#[given(expr = "trellis has been closed again after it was killed while job {int} was running")]
+async fn closed_after_kill(b: &mut Bench, number: u32) {
+    open_after_kill(b, number).await;
+    b.close_terminal().await;
+    b.arranged();
+}
+
+#[given(
+    expr = "trellis is open again after the terminal closed during the turn for the report of job {int}"
+)]
+async fn open_after_cut_report(b: &mut Bench, number: u32) {
+    b.job_is_running(number).await;
+    b.report_turn_is_held(number).await;
     b.close_terminal().await;
     b.start_trellis();
     b.status_shows("ready").await;
@@ -255,7 +288,11 @@ async fn ended_with(b: &mut Bench, code: u32) {
 async fn still_open(b: &mut Bench) {
     tokio::time::sleep(Duration::from_millis(500)).await;
     assert_eq!(b.term().ended(), None);
-    b.status_shows("ready").await;
+    let status = b.term().status_line();
+    assert!(
+        status.contains("ready") || status.contains("turn running"),
+        "the status line is gone: {status:?}"
+    );
 }
 
 #[then(expr = "job {int} has not been started again")]

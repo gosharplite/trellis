@@ -17,17 +17,22 @@ Feature: Starting again
       When the operator starts trellis
       Then the screen shows "job 1 was cut off"
 
-  Rule: after trellis was killed, what was running is shown as perhaps still running
+  Rule: after trellis was killed, what was running is shown as perhaps still running, for as long as it is shown
 
     Example: a job
       Given trellis was killed while job 1 was running
       When the operator starts trellis
-      Then the screen shows "These may still be running: job 1"
+      Then the screen shows "job 1 was cut off when trellis was killed, and may still be running"
+
+    Example: a job, at the second start after that
+      Given trellis has been closed again after it was killed while job 1 was running
+      When the operator starts trellis
+      Then the screen shows "job 1 was cut off when trellis was killed, and may still be running"
 
     Example: a turn
       Given trellis was killed by the first act of the turn for "look after the garden"
       When the operator starts trellis
-      Then the screen shows "These may still be running: the cut-off turn"
+      Then the screen shows "trellis was killed: the cut-off turn may still be running"
 
   Rule: nothing runs by itself at the next start
 
@@ -95,6 +100,13 @@ Feature: Starting again
 
     Example: trellis was killed in the moment it started the turn
       Given trellis is open again after it was killed by the first act of the turn for the report of job 1
+      When the operator sends the prompt "hello again"
+      Then turns run for these prompts, in this order:
+        | prompt      |
+        | hello again |
+
+    Example: the terminal closed
+      Given trellis is open again after the terminal closed during the turn for the report of job 1
       When the operator sends the prompt "hello again"
       Then turns run for these prompts, in this order:
         | prompt      |

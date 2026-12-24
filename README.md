@@ -48,7 +48,7 @@ killed, turns and jobs may go on running; the next start says so. No key interru
 narrower can leave an old status line in the scrollback. `tellme` has no security layer: whoever can start a job here
 can cause a turn.
 
-**Development.** `make check` is the gate: format, lints, unit tests, and the features of `specs/truth/features/` against
+**Development.** Unit tests run one at a time ([.cargo/config.toml](.cargo/config.toml) says why). `make check` is the gate: format, lints, unit tests, and the features of `specs/truth/features/` against
 the built program in a pseudo-terminal, with a stand-in for `tellme` and no network. One part of it:
 `make bdd ARGS="--input 'specs/truth/features/cli/queue/*.feature'"`.
 
@@ -70,7 +70,7 @@ trellis/
 ├── .agents/constitution/     the AixBDD constitution, by /axb-constitution
 ├── specs/plans/NNN-<slug>/   one package per PRODUCT round, by /axb-specify; frozen after delivery
 ├── specs/truth/              the single source of truth, changed only by the owning skill
-├── Cargo.toml, Makefile      the crate and its gate, `make check`
+├── Cargo.toml, .cargo/, Makefile   the crate and its gate, `make check`
 ├── src/                      the program
 └── tests/                    the runner of the features, its steps, and the stand-in for `tellme`
 ```
