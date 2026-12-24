@@ -358,7 +358,7 @@
   - Written down in `research.md` with command, result and commit
 - [X] T096 Describe installing and using trellis in `README.md`; bring the domain model level with truth
   - Read: `README.md` -> *The domain model's authority*
-- [ ] T097 `make check` is green on the whole; the round's pull request is open
+- [X] T097 `make check` is green on the whole; the round's pull request is open
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
 

@@ -16,7 +16,7 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T2 | Round 001 — the conversation screen plus one background job that reports (the first slice of `gosharplite/tellme` issue #216); scope, acceptance criteria and open questions in [issue #1](https://github.com/gosharplite/trellis/issues/1). Done when its pull request to `main` is open with `make check` green | 🔵 next |
+| T2 | Round 001 — the conversation screen plus one background job that reports (the first slice of `gosharplite/tellme` issue #216); scope, acceptance criteria and open questions in [issue #1](https://github.com/gosharplite/trellis/issues/1). Done when its pull request to `main` is open with `make check` green: [pull request #2](https://github.com/gosharplite/trellis/pull/2) | DONE |
 
 ## Decisions Locked
 
