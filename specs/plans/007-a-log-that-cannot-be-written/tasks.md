@@ -161,7 +161,7 @@ There is no Phase 1 (Setup): the round adds no technology and no package.
   - 5 of 5 at `4ddecc1`, the same counts. What came after that commit are documents only
 - [X] T026 The scan for private names, secret shapes, home paths and e-mail addresses over the round's branch finds nothing
   - Read: `STATUS.md` -> T10
-- [ ] T027 The round's pull request is open
+- [X] T027 The round's pull request is open — pull request #15
 
 ## Pre-Delivery Inventory & Coverage Cross-Reference
 
