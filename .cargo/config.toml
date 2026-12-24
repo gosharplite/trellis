@@ -1,0 +1,4 @@
+# Unit tests run one at a time. Starting a process copies every open file of the test program for a moment, so a test
+# that starts one can hold the lock or the script of another test, which then fails now and then.
+[env]
+RUST_TEST_THREADS = "1"

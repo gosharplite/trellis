@@ -2,14 +2,14 @@
 
 # trellis — the long-lived process around tellme turns
 
-What trellis **is**, in its own words: the long-lived process that sits above `tellme`. It owns the terminal as the `ConversationScreen`, takes every `Prompt` for one `MainWorkspace` — the `Operator`'s typing and the `Report`s of background `Job`s — and starts one `Turn` at a time. This model fixes the vocabulary and the rules the `Operator` has decided. It is **canonical vocabulary until `specs/truth/` exists**; from then on it is descriptive and subordinate to truth, and is updated in the same change when the two differ. Nothing here is built yet: the model describes the design recorded in `gosharplite/tellme` issue #216. Things that are still open (the wake prompt's wording, limits, watches, timers, sub-agents) are named only as far as they are decided.
+What trellis **is**, in its own words: the long-lived process that sits above `tellme`. It owns the terminal as the `ConversationScreen`, takes every `Prompt` for one `MainWorkspace` — the `Operator`'s typing and the `Report`s of background `Job`s — and starts one `Turn` at a time. This model holds the vocabulary and the rules the `Operator` has decided. It is descriptive and subordinate to `specs/truth/`, and is updated in the same change when the two differ. The first slice of the design recorded in `gosharplite/tellme` issue #216 is built. Things that are still open (limits, watches, timers, sub-agents) are named only as far as they are decided.
 
 ## Glossary
 
 - **`Agent`** — The AI that works inside a `Turn`: the model `tellme` talks to, running tellme's agent loop with tellme's tools. It reaches trellis only by running a `TrellisCommand`.
 - **`ConversationScreen`** — The terminal trellis owns while it runs: the conversation scrolls, the `Operator` types on an input line, and the reply of every `Turn` and a notice for every `Report` appear in order.
 - **`Operator`** — The person trellis works for. They type `Prompt`s into the `ConversationScreen`, read every reply there, and are the only one who merges work into this repository.
-- **`StateFolder`** — The folder on disk where trellis writes what it holds — `Job`s and waiting `Prompt`s — so the last state can be found again after trellis is gone.
+- **`StateFolder`** — The folder `.trellis/` in the `MainWorkspace` where trellis writes what it holds — `Job`s and their output, waiting `Prompt`s and the running one — so the last state can be found again after trellis is gone.
 - **`Tellme`** — The existing agent command-line program trellis is built against. One run of it is one `Turn`: prompt in, agent loop, reply, exit. It keeps the conversation's history in the workspace folder. trellis does not change it.
 - **`TrellisCommand`** — A small `trellis …` command (the first is `trellis bg <command>`) that an `Agent` runs with tellme's command tool. It hands a request to the running `Trellis` and returns at once.
 
@@ -22,8 +22,8 @@ Where a `Job` is.
 | Value | Definition |
 | --- | --- |
 | `running` | Started by a `TrellisCommand` and not yet ended. |
-| `ended` | Finished by itself, with an exit code; its `Report` is queued or already handled. |
-| `cut-off` | Was running when its `Trellis` ended (the terminal was closed); it was ended with it and is not run again by trellis. |
+| `ended` | Finished by itself, with an exit code or by a signal; its `Report` is queued or already handled. |
+| `cut-off` | Was running when its `Trellis` ended (the terminal was closed); it was ended with it — unless the `Trellis` was killed, then it may still be running — and is not run again by trellis. The `Agent` gets its `Report` after the next start. |
 
 ### `PromptSource`
 
@@ -54,6 +54,7 @@ A command an `Agent` put in the background with a `TrellisCommand` during a `Tur
 **Invariants**
 
 - **job-returns-at-once** — Starting a `Job` never makes the `Turn` that started it wait: the `TrellisCommand` returns with the job's number while the job runs.
+- **job-has-no-terminal** — A `Job` and a `Turn` have no terminal: what asks a question there fails instead of waiting for an answer nobody can give.
 - **only-reporting-work-is-a-job** — Background work with nothing to report needs no `Job`: an `Agent` may detach it with the shell alone. A `Job` is for work whose result must come back.
 
 ### `MainWorkspace`
@@ -90,10 +91,11 @@ The `Prompt`s waiting for a `Turn` on the `MainWorkspace`, in the order trellis 
 
 - **operator-prompt-goes-ahead** — When a `Turn` ends, the next `Prompt` taken is the oldest waiting one from the `Operator`; only when none is waiting is the oldest waiting `WakePrompt` taken.
 - **one-report-one-turn** — Each `Report` gets a `Turn` of its own; waiting `Report`s are never merged into one `Turn`.
+- **failed-report-comes-again** — A `Report` whose `Turn` failed goes back to the `Queue` and waits there until a `Prompt` of the `Operator` has been answered.
 
 ### `Report`
 
-What a `Job` has to tell: in the first slice, that it ended, with its exit code and where its output is. A report is what trellis is woken for.
+What a `Job` has to tell: in the first slice, that it ended or was cut off, how, and where its output is. A report is what trellis is woken for.
 
 **Relationships**
 
@@ -101,7 +103,7 @@ What a `Job` has to tell: in the first slice, that it ended, with its exit code 
 
 **Invariants**
 
-- **report-from-own-job** — In the first slice a `Report` comes only from a `Job` that this `Trellis` holds; nothing outside it can make one.
+- **report-from-own-job** — In the first slice a `Report` comes only from a `Job` that this `Trellis`, or an earlier one on the same `MainWorkspace`, has held; nothing outside can make one.
 
 ### `Trellis`
 
@@ -120,6 +122,7 @@ The long-lived process. It is started in a shell after the `Operator`'s workspac
 - **one-turn-at-a-time** — A `Trellis` runs at most one `Turn` on its `MainWorkspace` at any moment; the next starts only after the one before has ended.
 - **owns-the-terminal** — The `Operator`'s `Prompt`s reach `Tellme` only through `Trellis`, and every reply is shown on its `ConversationScreen`; a `Trellis` is started after the workspace set-up and does not choose workspace or provider itself.
 - **ends-with-terminal** — When its terminal closes, a `Trellis` ends and every running `Job` ends with it; the `StateFolder` keeps what was running, and nothing is run again automatically.
+- **nothing-before-the-operator** — After a start, `Report`s from before it wait until a `Prompt` of the `Operator` has been answered; `Prompt`s of the `Operator` that were waiting, and whatever was running, are shown and not run.
 - **one-trellis-per-workspace** — A `MainWorkspace` is served by at most one live `Trellis`.
 
 ### `Turn`
@@ -136,11 +139,12 @@ One whole run of `Tellme` started by `Trellis` on the `MainWorkspace`: one `Prom
 
 ### `WakePrompt`
 
-The `Prompt` trellis writes for a `Report` and gives to a `Turn`. Its exact wording is not decided yet.
+The `Prompt` trellis writes for a `Report` and gives to a `Turn`: what it is, the `Job`'s number and command, how it ended, its output file, and the output itself when it is short.
 
 **Invariants**
 
 - **wake-prompt-not-user-input** — A `WakePrompt` says, in its first line, that it is the report of a named `Job` and not the `Operator`'s input, so that an `Agent` cannot take it for the `Operator`'s words or consent.
+- **output-is-marked** — Every line of a `Job`'s output in a `WakePrompt` is marked as output, so that it cannot pose as a line of trellis.
 
 ## Relationships
 
@@ -228,10 +232,12 @@ erDiagram
 
 1. A `Job` is running when the `Operator` closes the terminal; `Trellis` ends and the `Job` ends with it.
 2. The `StateFolder` keeps the `Job` as `cut-off`.
-3. The `Operator` starts `Trellis` again on the same `MainWorkspace`; the cut-off `Job` is not run again by trellis.
+3. The `Operator` starts `Trellis` again on the same `MainWorkspace`; the cut-off `Job` is shown and not run again by trellis.
+4. The `Operator` types a `Prompt`; after its reply the `Agent` gets the `Report` of the cut-off `Job`.
 
 **Invariants touched**
 
 - **ends-with-terminal** — When its terminal closes, a `Trellis` ends and every running `Job` ends with it; the `StateFolder` keeps what was running, and nothing is run again automatically.
 - **one-trellis-per-workspace** — A `MainWorkspace` is served by at most one live `Trellis`.
+- **nothing-before-the-operator** — After a start, `Report`s from before it wait until a `Prompt` of the `Operator` has been answered; `Prompt`s of the `Operator` that were waiting, and whatever was running, are shown and not run.
 

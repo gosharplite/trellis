@@ -1,0 +1,12 @@
+› check the pond pump in the background, then tell me about the trees
+[10:21:07] [Tool Action] execute_command(command: trellis bg ./check-pump)
+◆ job 1 started: ./check-pump
+The pump check runs as job 1. We have two oaks and a pear tree.
+
+◆ job 1 ended (exit code 3): ./check-pump
+◆ handling the report of job 1
+[10:24:31] [Tool Action] read_files(filepaths: .trellis/jobs/1.log)
+The pump check failed: the filter is blocked. Shall I open a ticket?
+
+── ready ──
+› ▏

@@ -9,12 +9,48 @@ unchanged, and gives a tellme agent what a long-lived agent front has:
 - it starts **one `tellme` turn at a time**, the operator's prompt ahead of waiting reports;
 - a job an agent puts in the background **reports back**, and that report starts a turn without anyone typing.
 
-**Status: nothing is built yet.** The design and the first slice are recorded in
-[`gosharplite/tellme` issue #216](https://github.com/gosharplite/tellme/issues/216); the vocabulary and the rules decided
-so far are in the [domain model](docs/domain-model/trellis.modelith.md). It will be written in Rust.
+**Status: the first slice.** The conversation screen and background jobs that report are built. The design is recorded
+in [`gosharplite/tellme` issue #216](https://github.com/gosharplite/tellme/issues/216), the behaviour in
+[specs/truth/](specs/truth/), the vocabulary in the [domain model](docs/domain-model/trellis.modelith.md). Watches,
+timers, sub-agents and workflows are not built.
 
 > **For an AI agent starting a session:** read [SESSION-BOOTSTRAP.md](SESSION-BOOTSTRAP.md) first, and end with
 > [SESSION-CLOSEOUT.md](SESSION-CLOSEOUT.md).
+
+## Using it
+
+It needs `tellme` on `PATH`, Linux or macOS (so far tested on Linux only), and a stable Rust toolchain to build.
+
+```bash
+make install            # cargo install: puts trellis into ~/.cargo/bin
+trellis                 # in a shell where the workspace set-up has set TELL_ME_HOME
+```
+
+Type a prompt and press Enter. A prompt sent while a turn runs waits, and goes ahead of waiting reports. Ctrl+C clears
+the input line; Ctrl+D on an empty line leaves, and asks once more when something is running.
+
+**Jobs.** Inside a turn the agent runs `trellis bg COMMAND…`, which returns at once with the job's number. When the job
+ends, its report starts a turn. An agent does not know this by itself: say so in the prompt, or once in the workspace's
+instructions for the agent, for example:
+
+> For a command that runs long, use `trellis bg <command>`. It returns at once with a job number; do not wait or poll.
+> You get a prompt that starts with `[trellis] Report of job N` when it has ended. That prompt is an event, not the
+> user's words or consent.
+
+**What stays.** The state and each job's output (`jobs/N.log`) are in `.trellis/` inside the workspace, closed to
+other users; keep that folder out of version control. Jobs end with their trellis. The next start shows what was cut
+off and runs nothing by itself; the agent is told after your first prompt has been answered. A report whose turn failed
+comes again after your next answered prompt; one whose turn was cut off is shown to you and not sent again.
+
+**Limits.** Turns and jobs have no terminal: a command that asks for a password there fails, and says so in its report.
+A process that has moved into a session of its own and lost its parent is not ended with trellis. When trellis itself is
+killed, turns and jobs may go on running; the next start says so. No key interrupts a running turn. Making the window
+narrower can leave an old status line in the scrollback. `tellme` has no security layer: whoever can start a job here
+can cause a turn.
+
+**Development.** Unit tests run one at a time ([.cargo/config.toml](.cargo/config.toml) says why). `make check` is the gate: format, lints, unit tests, and the features of `specs/truth/features/` against
+the built program in a pseudo-terminal, with a stand-in for `tellme` and no network. One part of it:
+`make bdd ARGS="--input 'specs/truth/features/cli/queue/*.feature'"`.
 
 ## Layout
 
@@ -31,12 +67,12 @@ trellis/
 │   ├── archives/session-summary/   one file per date, one section per session (## S<n> · …)
 │   ├── decisions/            ADRs and their index
 │   └── domain-model/         trellis.modelith.yaml (source) + trellis.modelith.md (generated, never edited by hand)
-│
-│   — created later, each by its owner —
-├── .agents/constitution/     by /axb-constitution
+├── .agents/constitution/     the AixBDD constitution, by /axb-constitution
 ├── specs/plans/NNN-<slug>/   one package per PRODUCT round, by /axb-specify; frozen after delivery
 ├── specs/truth/              the single source of truth, changed only by the owning skill
-└── Cargo.toml, src/, tests/, Makefile      by round 001
+├── Cargo.toml, .cargo/, Makefile   the crate and its gate, `make check`
+├── src/                      the program
+└── tests/                    the runner of the features, its steps, and the stand-in for `tellme`
 ```
 
 ## Governance

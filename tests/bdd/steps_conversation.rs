@@ -1,0 +1,192 @@
+//! The sentences of `specs/truth/features/cli/conversation/dsl.md`.
+
+use std::time::Duration;
+
+use cucumber::gherkin::Step;
+use cucumber::{given, then, when};
+
+use crate::harness::{Bench, alive, wait};
+use crate::steps_shared::{QUIET, column};
+
+#[given(expr = "the operator has chosen the workspace {string}")]
+async fn workspace_chosen(b: &mut Bench, workspace: String) {
+    b.choose_workspace(&workspace, true);
+}
+
+#[given("no workspace is chosen")]
+async fn no_workspace(b: &mut Bench) {
+    b.env.remove("TELL_ME_HOME");
+}
+
+#[given("the chosen workspace is not a folder")]
+async fn workspace_missing(b: &mut Bench) {
+    b.choose_workspace("missing", false);
+}
+
+#[given(expr = "the operator has typed {string} without sending it")]
+async fn typed(b: &mut Bench, text: String) {
+    b.term().type_keys(&text);
+    b.input_holds(&text).await;
+}
+
+#[given(expr = "a reply has appeared after the operator typed {string}")]
+async fn reply_while_typing(b: &mut Bench, text: String) {
+    b.ensure_conversation().await;
+    b.hold_turn("which trees do we have?").await;
+    b.term().type_keys(&text);
+    b.input_holds(&text).await;
+    let run = b.release();
+    b.run_ends(run).await;
+    b.screen_shows("reply to: which trees do we have?").await;
+    b.status_shows("ready").await;
+    b.arranged();
+}
+
+#[given(expr = "the turn for {string} will fail with exit code {int}, saying {string}")]
+async fn turn_will_fail(b: &mut Bench, _prompt: String, code: i32, reason: String) {
+    b.ensure_conversation().await;
+    b.next_run_does(&format!("echo '{reason}' >&2; exit {code}"));
+    b.arranged();
+}
+
+#[given("a turn has failed in the open conversation")]
+async fn turn_has_failed(b: &mut Bench) {
+    b.ensure_conversation().await;
+    b.next_run_does("echo 'out of order' >&2; exit 3");
+    b.send("hello").await;
+    b.run_ends(b.before + 1).await;
+    b.status_shows("ready").await;
+    b.arranged();
+}
+
+#[given(
+    expr = "the reply to {string} will hold sequences that clear the screen and rename the window"
+)]
+async fn reply_with_sequences(b: &mut Bench, _prompt: String) {
+    b.ensure_conversation().await;
+    b.next_run_does(r"printf 'before the sequence\n\033[2J\033[3J\033[H\033]0;taken\007after the sequence\n'; exit 0");
+    b.arranged();
+}
+
+#[given(expr = "the turn for {string} will leave a process behind that keeps its output open")]
+async fn process_left_behind(b: &mut Bench, _prompt: String) {
+    b.ensure_conversation().await;
+    b.next_run_does("setsid sleep 60 & echo $! >\"$run/left\"; exit 0");
+    b.arranged();
+}
+
+#[when("trellis is started without a terminal")]
+async fn started_without_terminal(b: &mut Bench) {
+    b.run_outside(&[]).await;
+}
+
+#[when("the operator sends an empty line")]
+async fn sends_empty_line(b: &mut Bench) {
+    b.term().type_keys("\r");
+}
+
+#[when("the operator pastes these lines and sends them:")]
+async fn pastes(b: &mut Bench, step: &Step) {
+    let lines = column(step);
+    assert!(
+        b.term().bracketed_paste(),
+        "trellis has not asked the terminal to mark a paste"
+    );
+    // A terminal sends the line breaks of a paste as carriage returns.
+    b.term()
+        .type_keys(&format!("\x1b[200~{}\x1b[201~", lines.join("\r")));
+    let (term, end) = (b.term(), lines.last().unwrap());
+    wait(
+        "the pasted text on the input line",
+        Duration::from_secs(10),
+        || {
+            term.cursor_line()
+                .0
+                .trim_end()
+                .ends_with(end.as_str())
+                .then_some(())
+        },
+    )
+    .await;
+    b.term().type_keys("\r");
+    b.input_holds("").await;
+}
+
+#[when(expr = "the operator adds {string} and sends the line")]
+async fn adds_and_sends(b: &mut Bench, text: String) {
+    b.term().type_keys(&format!("{text}\r"));
+    b.input_holds("").await;
+}
+
+#[when(expr = "the agent reports the progress {string}")]
+async fn agent_reports(b: &mut Bench, text: String) {
+    b.agent_runs(&format!("echo '{text}' >&3")).await;
+}
+
+#[then("one turn runs with exactly these lines:")]
+async fn one_turn_with_lines(b: &mut Bench, step: &Step) {
+    b.run_ends(b.before + 1).await;
+    tokio::time::sleep(QUIET).await;
+    assert_eq!(b.started(), b.before + 1, "more than one turn has run");
+    assert_eq!(b.prompt(b.before + 1), column(step).join("\n"));
+}
+
+#[then(expr = "the input line still holds {string}")]
+async fn input_still_holds(b: &mut Bench, text: String) {
+    // Not before the turn is over: its end must not touch the line either.
+    b.status_shows("ready").await;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(
+        b.term().cursor_line().0.contains(&text),
+        "the input line is {:?}",
+        b.term().cursor_line()
+    );
+    assert!(
+        b.term().cursor_line_is_last(),
+        "something is below the input line"
+    );
+    b.input_holds(&text).await;
+}
+
+#[then("the control sequences have had no effect")]
+async fn sequences_without_effect(b: &mut Bench) {
+    b.status_shows("ready").await;
+    let text = b.term().text();
+    let place = |part: &str| {
+        text.find(part)
+            .unwrap_or_else(|| panic!("{part:?} is not on the screen:\n{text}"))
+    };
+    let places = [
+        "trellis · ",
+        "› show it",
+        "before the sequence",
+        "after the sequence",
+    ]
+    .map(place);
+    assert!(
+        places.is_sorted(),
+        "the order is wrong:
+{text}"
+    );
+    let titles = b.term().titles();
+    assert!(
+        !titles.iter().any(|title| title.contains("taken")),
+        "the window was renamed: {titles:?}"
+    );
+}
+
+#[then("the turn ends although the process is still there")]
+async fn turn_ends_without_the_process(b: &mut Bench) {
+    let run = b.before + 1;
+    b.run_ends(run).await;
+    let term = b.term();
+    wait("the turn to end", Duration::from_secs(5), || {
+        term.status_line().contains("ready").then_some(())
+    })
+    .await;
+    let pid = std::fs::read_to_string(b.run_file(run, "left")).unwrap();
+    assert!(
+        alive(pid.trim().parse().unwrap()),
+        "the process left behind is gone"
+    );
+}

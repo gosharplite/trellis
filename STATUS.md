@@ -1,12 +1,13 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-24 (S4) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-24 (S5) · **Branch**: `main`, with round 001 in its pull request · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-24.md](docs/archives/session-summary/2026-12-24.md)
 
 ## Focus
 
-The repository is bootstrapped and has its AixBDD constitution; **nothing of trellis is built**. Next is round 001.
+Round 001 built the first slice of trellis: the conversation screen and background jobs that report. Its pull request
+to `main` waits for the operator. Its choices are [ADR 0001](docs/decisions/0001-first-slice-choices.md) (*Accepted*).
 
 ## Queue
 
@@ -15,7 +16,8 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T2 | Round 001 — the conversation screen plus one background job that reports (the first slice of `gosharplite/tellme` issue #216); scope, acceptance criteria and open questions in [issue #1](https://github.com/gosharplite/trellis/issues/1). Done when its pull request to `main` is open with `make check` green | 🔵 next |
+| T2 | Round 001 — the conversation screen plus one background job that reports (the first slice of `gosharplite/tellme` issue #216); scope, acceptance criteria and open questions in [issue #1](https://github.com/gosharplite/trellis/issues/1). Done when its pull request to `main` is open with `make check` green: [pull request #2](https://github.com/gosharplite/trellis/pull/2) | DONE |
+| T3 | A later round — what the [first](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6491594608) and the [second review](https://github.com/gosharplite/trellis/pull/2#pullrequestreview-6492288418) of round 001 left. First review, by its item numbers: give the prompt to `tellme` on standard input, suggested first (4) · a job can wipe its own log (3) · a terminal that stops reading loses text and blocks trellis (6) · end what a killed trellis left running (5) · `ESC b` and `ESC f` type a letter, an unreadable log is reported as `output: none`, an ignored `SIGHUP` hides the end of the terminal (8). Second review: a limit for a report whose turn always fails (3); from [its addition](https://github.com/gosharplite/trellis/pull/2#issuecomment-8023962376), a prompt answered just before the closing can look cut off (2), and saving before showing needs a reliable test (4) | OPEN |
 
 ## Decisions Locked
 
@@ -41,6 +43,7 @@ One line per decision; the reasoning is in the plan or issue named.
 | D16 | The first slice is the conversation screen plus one background job that reports | before S1 | issue #216 |
 | D17 | A Claude session gets the `axb-*` skills as an index at session start and reads a skill in full when it is used; a tellme agent gets them from its workspace template | S2 | summary S2 |
 | D18 | The constitution is `.agents/constitution/`: the root file, `shared.md` and six artifact files; `openapi.md` is left out until a round needs a web API | S3 | `CONSTITUTION.md`, III |
+| D19 | The choices of the first slice, among them: after a restart no prompt runs again, and a report whose turn was cut off is shown and not sent again | S5 | [ADR 0001](docs/decisions/0001-first-slice-choices.md) |
 
 ## Environment & Tooling
 
@@ -49,6 +52,7 @@ One line per decision; the reasoning is in the plan or issue named.
 | Language toolchain | Rust stable — `rustc` 1.100.1, `cargo` 1.100.1, with `clippy` and `rustfmt` | measured — the Linux workstation (Ubuntu 24.04, x86_64), 2026-12-24 |
 | Toolchain on the Mac | not installed | measured, 2026-12-24 |
 | `tellme` | runs a turn without its interactive interface and continues the workspace's history; the reply alone is on standard output | measured — two real runs, 2026-12-24; recorded in issue #216 |
+| Code gate | `make check`: format, `clippy`, unit tests, the features against the built program; about 30 s after the first build | measured — the Linux workstation, 2026-12-24 |
 | `modelith` | v0.4.1 | measured — the Linux workstation, 2026-12-24 |
 | `uv` | 0.12.5 | measured — the Linux workstation, 2026-12-24 |
 | Skills | the `axb-*` skills of `aixbdd-en` | sourced from the `tellme` repository's README |
@@ -57,10 +61,10 @@ One line per decision; the reasoning is in the plan or issue named.
 
 | # | Unknown | Why it matters | Blocks |
 |:---|:---|:---|:---|
-| U1 | How a screen is specified and tested, when the executable specs assert only standard output, standard error, exit code and files | The queue rules need seams beside the screen (the `trellis` commands, the state folder, a stand-in `tellme`, perhaps a mode without a terminal) | T2 — research |
+| U1 | ~~How a screen is specified and tested, when the executable specs assert only standard output, standard error, exit code and files~~ — **settled in round 001**: the built program runs in a pseudo-terminal, a terminal emulator reads the screen, and a stand-in plays `tellme` (`research.md`, Decision 3) | The queue rules need seams beside the screen | — |
 | U2 | ~~How a Claude session loads the `axb-*` skills (they are user-invoked only)~~ — **settled 2026-12-24**: on the Linux workstation a session-start hook, kept outside this repository, gives a Claude session in this repository an index of the skills; it reads a skill in full when the operator names it or a round's next step calls for it. A tellme agent gets the skills from its workspace template. Seen in a new session on 2026-12-24 (S3): the index arrived with 28 skills | Both kinds of agent must be able to run a round | — |
-| U3 | Which Gherkin runner runs the specs in Rust, and how it selects by module, feature and scenario from `specs/truth/features/cli/` | A mandatory question of the research step; it shapes the test crate | T2 — research |
-| U4 | The wake prompt's wording, and whether the model reliably treats it as an event | The operator's consent must not be inferred from a report | T2 |
+| U3 | ~~Which Gherkin runner runs the specs in Rust, and how it selects by module, feature and scenario from `specs/truth/features/cli/`~~ — **settled in round 001**: the crate `cucumber`; `make bdd ARGS="--input <glob>"` or `--name <regex>` | It shapes the test crate | — |
+| U4 | Whether models reliably treat the wake prompt as an event. The wording is fixed in round 001; one model was asked once, with a job that printed a consent, and did not take it for the operator's | The operator's consent must not be inferred from a report | — |
 | U5 | Limits: how many reports may wait, a job that floods, how long a watch may live | Open in issue #216 | later rounds |
 | U6 | Work that reports many times (a watch), timers, sub-agents, workflows | Named as features, not designed | later rounds |
 | U7 | Safety: `tellme` has no security layer, so whoever can cause a report can cause a turn | To be settled before any outside source is connected | later rounds |
@@ -69,10 +73,12 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S4 (2026-12-24).** Branch `main`. The constitution is accepted and nothing blocks **T2**. The next step is round
-001, which the operator starts with `/axb-specify`; read this repository's issue #1 first, then `gosharplite/tellme`
-issue #216. The check that T2 is the active task:
+**From S5 (2026-12-24).** Round 001 is delivered on the branch `001-conversation-screen-and-reporting-job` as
+[pull request #2](https://github.com/gosharplite/trellis/pull/2); its three reviews are worked in. The
+operator has accepted [ADR 0001](docs/decisions/0001-first-slice-choices.md); merging is theirs too. No task is active until
+the operator names the next one; what the review left for a later round is **T3**. The check that no
+task is active:
 
 ```bash
-awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: " T2 "
+awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: nothing
 ```
