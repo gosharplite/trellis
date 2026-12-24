@@ -50,6 +50,8 @@
 - The failure of the item could be seen on the Mac only in one of its forms. `> /dev/stderr` empties the file on Linux; on macOS the same line does not, so there the three scenarios of that kind pass before and after. A job that cuts its standard output to nothing loses its earlier output on both systems, and that one was seen to fail on the Mac before the repair.
 - "Standard output", "standard error" and "by its name" are named in the requirements. They are the subject of the item, not a choice of implementation.
 
+- **Added after the review of pull request #12** (PM step): FR-007 and FR-008, and the corrected assumption about a log that cannot be written. The review on Linux showed two things the round had made worse than before: a trellis whose program file was replaced could start no job any more, and a log that could not be written was no longer visible in the job's exit code. The operator chose to repair both in this round.
+
 ## Ready Judgment
 
 - [x] Ready to proceed to downstream planning

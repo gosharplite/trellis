@@ -32,6 +32,7 @@ As the operator, I want everything a Job writes to be in its log and in its Repo
 
 - **FR-001**: The system MUST keep everything a Job writes to its standard output and its standard error in the Job's log, in the order it was written, whatever the Job does with those two: opening them again by name, or cutting them. [Verification Intent: observable → acceptance scenarios 1, 2 and 3]
 - **FR-002**: A Job's Report MUST be made from all the output the Job had written when it ended. [Verification Intent: observable → acceptance scenarios 1 and 3: the Report holds exactly the lines of the log]
+- **FR-007**: When not all of a Job's output could be written to its log, the Job MUST NOT be held up or ended by that, and its Report MUST say that the output is incomplete, before the output it repeats. [Verification Intent: unobservable through the scenarios at a reasonable cost — it needs a log that cannot be written → unit pins: a file that cannot be written does not stop the reading and is marked; a report says when not all of the output is in its file]
 
 ---
 
@@ -86,6 +87,7 @@ As the operator, I want what a Job writes while trellis ends it to be in its log
 #### Functional Requirements
 
 - **FR-006**: `trellis bg` MUST still return in under 1 second. [Verification Intent: observable → the scenario *a job that runs long* of round 001, unchanged]
+- **FR-008**: A Job MUST be startable also after the file of the program was replaced by a new one while trellis runs, as it was before this round. [Verification Intent: observable → the scenario *a new version is installed while the conversation is open*; on Linux only can it fail]
 
 #### Non-Functional Requirements
 
@@ -109,5 +111,5 @@ As the operator, I want what a Job writes while trellis ends it to be in its log
 - A Job's standard output and standard error are no longer the file itself. A program that asks what its output is gets another answer than before; it was not a terminal before and is none now.
 - One more process runs for every Job, for as long as anything can write the Job's output. It is not among what "ends with trellis": it ends by itself.
 - A process that a Job left behind and that keeps the output open keeps that copying process alive too, as it kept the file open before.
-- When the log cannot be written — a full disk — the Job is not held up by it, and what could not be written is lost, as it was before.
+- When the log cannot be written — a full disk — what could not be written is lost, as it was before. What is no longer as before: the Job itself does not get the error, so its exit code does not show it. The Report says it instead (FR-007). When the log stops being writable only after the Report was made — a process the Job left behind goes on writing — nobody is told.
 - This is the last of the three items of issue #9.
