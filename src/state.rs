@@ -160,7 +160,9 @@ impl Folder {
 
     /// Takes back the file of a job that could not be started.
     pub fn remove_log(&self, number: u32) {
-        let _ = fs::remove_file(self.log_path(number));
+        let log = self.log_path(number);
+        let _ = fs::remove_file(crate::process::incomplete_mark(&log));
+        let _ = fs::remove_file(log);
     }
 
     /// An empty file for the output of a job.

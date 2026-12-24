@@ -80,3 +80,41 @@ Feature: Reporting a job
     Example: the report of a job
       Given a turn is running for the report of job 1
       Then the command line of the running turn does not hold "Report of job 1"
+
+  Rule: a job cannot wipe its own output
+
+    Scenario Outline: a job that writes <kind>
+      Given job 1 is running
+      When job 1 prints two lines, writes "oops" with "<how>", prints a last line and ends
+      Then the report holds exactly these lines of output, and so does its file:
+        | line        |
+        | first line  |
+        | second line |
+        | oops        |
+        | last line   |
+
+      Examples:
+        | kind                                      | how                            |
+        | to its standard error by its name         | > /dev/stderr                  |
+        | to its standard output by its name        | > /dev/stdout                  |
+        | to its standard error with another program | \| tee /dev/stderr >/dev/null |
+
+    Example: a job that cuts its standard output to nothing
+      Given job 1 is running
+      When job 1 prints two lines, cuts its standard output to nothing, prints a last line and ends
+      Then the report holds exactly these lines of output, and so does its file:
+        | line        |
+        | first line  |
+        | second line |
+        | last line   |
+
+  Rule: the output of a job reaches its file also after trellis was killed
+
+    Example: a job that goes on writing
+      Given job 1 is running
+      When trellis is killed, and after that job 1 prints "written after the kill", waits a second, prints "and a second later" and ends
+      Then the output file of job 1 holds exactly these lines:
+        | line                   |
+        | written after the kill |
+        | and a second later     |
+      And nothing is left that copies the output of job 1

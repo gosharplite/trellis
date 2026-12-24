@@ -87,3 +87,14 @@ Feature: Ending trellis
       When trellis is told to end
       Then trellis ends within 5 seconds
       And within 5 seconds nothing that trellis started is still running
+
+  Rule: what a job writes while it is being ended is in its file
+
+    Example: a job with last words
+      Given job 1 is running and will print "told to end" when it is asked to end
+      When the terminal closes
+      Then the output file of job 1 holds exactly these lines:
+        | line        |
+        | waiting     |
+        | told to end |
+      And within 5 seconds nothing that trellis started is still running

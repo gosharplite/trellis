@@ -77,6 +77,11 @@ fn run(arguments: Vec<OsString>) -> Result<(), Refusal> {
             }
             bg::request(command)
         }
+        // Not for a person: trellis starts itself like this, once for every job.
+        Some(process::COPY) => match &arguments[1..] {
+            [log] => Ok(process::copy_output(std::path::Path::new(log))?),
+            _ => Err(Refusal::usage("copy-output needs one file")),
+        },
         Some(other) => Err(Refusal::usage(&format!("unknown argument {other:?}"))),
     }
 }

@@ -89,6 +89,25 @@ async fn turn_prints_without_end(b: &mut Bench) {
     b.arranged();
 }
 
+#[given(expr = "job {int} is running and will print {string} when it is asked to end")]
+async fn job_with_last_words(b: &mut Bench, number: u32, words: String) {
+    b.job_is_running(number).await;
+    // The stand-in goes on in its script: it waits there, and says its words when the signal comes. It waits without
+    // a process of its own: the shell would write a line of its own about a `sleep` that the signal ended too.
+    b.job_does(
+        number,
+        &format!("trap \"echo '{words}'; exit 0\" TERM; echo waiting; while :; do :; done"),
+    );
+    let file = b.workspace().join(format!(".trellis/jobs/{number}.log"));
+    wait(
+        "the job to wait for its end",
+        Duration::from_secs(10),
+        || (fs::read_to_string(&file).ok()? == "waiting\n").then_some(()),
+    )
+    .await;
+    b.arranged();
+}
+
 #[given(expr = "the terminal closed while job {int} was running")]
 async fn closed_with_job(b: &mut Bench, number: u32) {
     b.job_is_running(number).await;

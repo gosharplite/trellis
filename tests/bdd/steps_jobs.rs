@@ -3,11 +3,12 @@
 use std::fs;
 use std::time::Duration;
 
+use cucumber::gherkin::Step;
 use cucumber::{given, then, when};
 use rustix::process::{Pid, Signal, kill_process};
 
 use crate::harness::{Bench, Last, Output, alive, is_report, wait};
-use crate::steps_shared::field;
+use crate::steps_shared::{column, field};
 
 fn last_output(b: &Bench) -> Output {
     match &b.last {
@@ -89,6 +90,54 @@ async fn job_asks(b: &mut Bench, number: u32, code: i32) {
 async fn job_prints(b: &mut Bench, number: u32, text: String) {
     b.job_does(number, &format!("echo '{text}'"));
     b.job_is_gone(number).await;
+}
+
+#[when(
+    expr = "job {int} prints two lines, writes {string} with {string}, prints a last line and ends"
+)]
+async fn job_writes_by_name(b: &mut Bench, number: u32, text: String, how: String) {
+    b.job_does(
+        number,
+        &format!("echo 'first line'; echo 'second line'; echo '{text}' {how}; echo 'last line'"),
+    );
+    b.job_is_gone(number).await;
+}
+
+#[when(
+    expr = "job {int} prints two lines, cuts its standard output to nothing, prints a last line and ends"
+)]
+async fn job_empties_output(b: &mut Bench, number: u32) {
+    b.job_does(
+        number,
+        "echo 'first line'; echo 'second line'; \"$STANDIN_HELPER\" standin empty-output; echo 'last line'",
+    );
+    b.job_is_gone(number).await;
+}
+
+#[when(
+    expr = "trellis is killed, and after that job {int} prints {string}, waits a second, prints {string} and ends"
+)]
+async fn killed_then_job_writes(b: &mut Bench, number: u32, first: String, second: String) {
+    let trellis = Pid::from_raw(b.term().pid).unwrap();
+    kill_process(trellis, Signal::KILL).unwrap();
+    b.close_terminal().await;
+    b.job_does(number, &format!("echo '{first}'; sleep 1; echo '{second}'"));
+    b.job_is_gone(number).await;
+}
+
+#[given("the file of the program was replaced by a new one while the conversation is open")]
+async fn program_replaced(b: &mut Bench) {
+    let program = b.own_program();
+    fs::create_dir_all(program.parent().unwrap()).unwrap();
+    fs::copy(crate::harness::TRELLIS, &program).unwrap();
+    b.program = Some(program.clone());
+    b.ensure_conversation().await;
+    // As a program is installed: a new file is put beside the old one and renamed over it.
+    let new = program.with_extension("new");
+    fs::copy(crate::harness::TRELLIS, &new).unwrap();
+    fs::rename(&new, &program).unwrap();
+    b.hold_turn("check the pump").await;
+    b.arranged();
 }
 
 #[when(expr = "job {int} prints {int} lines and ends")]
@@ -174,6 +223,46 @@ async fn report_holds(b: &mut Bench, text: String) {
         report.lines().any(|line| line == format!("| {text}")),
         "{report}"
     );
+}
+
+#[then("the report holds exactly these lines of output, and so does its file:")]
+async fn report_holds_exactly(b: &mut Bench, step: &Step) {
+    let wanted = column(step);
+    let report = only_report(b).await;
+    let output: Vec<&str> = report
+        .lines()
+        .filter_map(|line| line.strip_prefix("| "))
+        .collect();
+    assert_eq!(output, wanted, "{report}");
+    let file = fs::read(field(&report, "output file")).unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&file),
+        wanted
+            .iter()
+            .map(|line| format!("{line}\n"))
+            .collect::<String>()
+    );
+}
+
+#[then(expr = "nothing is left that copies the output of job {int}")]
+async fn no_copier_left(b: &mut Bench, number: u32) {
+    let file = b.workspace().join(format!(".trellis/jobs/{number}.log"));
+    let copiers = || {
+        let listing = std::process::Command::new("ps")
+            .args(["-ww", "-A", "-o", "args="])
+            .output()
+            .expect("ps");
+        String::from_utf8_lossy(&listing.stdout)
+            .lines()
+            .filter(|line| line.contains("copy-output") && line.contains(&*file.to_string_lossy()))
+            .count()
+    };
+    wait(
+        "the process that copies the job's output to be gone",
+        Duration::from_secs(5),
+        || (copiers() == 0).then_some(()),
+    )
+    .await;
 }
 
 #[then(expr = "the report leaves the output out, and its file holds all {int} lines")]

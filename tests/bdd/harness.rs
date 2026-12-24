@@ -25,8 +25,8 @@ const HELPER: &str = "standin";
 
 /// The stand-ins are shell scripts, and two things they need are not the same in the shells of Linux and of macOS: a
 /// process in a session of its own, and the time in microseconds. The test program does both for them, as
-/// `$STANDIN_HELPER standin detach <program> [<argument>…]` and `$STANDIN_HELPER standin now`. Called in any other
-/// way it returns, and the features run.
+/// `$STANDIN_HELPER standin detach <program> [<argument>…]`, `$STANDIN_HELPER standin now` and
+/// `$STANDIN_HELPER standin empty-output`. Called in any other way it returns, and the features run.
 ///
 /// `detach` becomes the program instead of starting it, so that the process number its caller wrote down stays the
 /// right one. It can therefore not be used by a shell that has job control on (`set -m`): there it would lead its
@@ -51,6 +51,12 @@ pub fn helper() {
                 .expect("a time after 1970");
             println!("{}", now.as_micros());
             std::process::exit(0);
+        }
+        Some("empty-output") => {
+            // What `> /dev/stdout` does to a file on Linux, done the same way on every system: the file that is the
+            // standard output is cut to nothing. A pipe cannot be cut, and says so.
+            let cut = rustix::fs::ftruncate(std::io::stdout(), 0);
+            std::process::exit(i32::from(cut.is_err()));
         }
         other => panic!("the stand-ins' helper does not know {other:?}"),
     }
@@ -134,7 +140,7 @@ pub struct Term {
 }
 
 impl Term {
-    fn open(env: &BTreeMap<String, String>, folder: &Path) -> Self {
+    fn open(program: &Path, env: &BTreeMap<String, String>, folder: &Path) -> Self {
         let size = PtySize {
             rows: ROWS,
             cols: COLS,
@@ -144,7 +150,7 @@ impl Term {
         let pair = native_pty_system()
             .openpty(size)
             .expect("a pseudo-terminal");
-        let mut command = CommandBuilder::new(TRELLIS);
+        let mut command = CommandBuilder::new(program);
         command.env_clear();
         command.env("TERM", "xterm-256color");
         command.cwd(folder);
@@ -384,6 +390,8 @@ pub struct Bench {
     pub held: Option<usize>,
     pub took: Duration,
     pub kept: Vec<u8>,
+    /// The file trellis is started from, when it is not the built one itself: a copy that a scenario can replace.
+    pub program: Option<PathBuf>,
     /// The text the scenario pasted, when it is too long to be written into a feature.
     pub pasted: String,
     commands: BTreeMap<usize, usize>,
@@ -449,6 +457,7 @@ impl Bench {
             held: None,
             took: Duration::ZERO,
             kept: Vec::new(),
+            program: None,
             pasted: String::new(),
             commands: BTreeMap::new(),
         }
@@ -491,7 +500,11 @@ impl Bench {
 
     pub fn start_trellis(&mut self) {
         let folder = self.root.path().to_path_buf();
-        self.terms.push(Term::open(&self.env, &folder));
+        let program = self
+            .program
+            .clone()
+            .unwrap_or_else(|| PathBuf::from(TRELLIS));
+        self.terms.push(Term::open(&program, &self.env, &folder));
         self.last = Some(Last::Terminal);
     }
 
@@ -828,6 +841,11 @@ impl Bench {
             }
         }
         pids
+    }
+
+    /// A place in the scenario's own folder for a copy of the built program.
+    pub fn own_program(&self) -> PathBuf {
+        self.root.path().join("installed/trellis")
     }
 
     /// Marks the end of the arrangement: later runs are "further turns".

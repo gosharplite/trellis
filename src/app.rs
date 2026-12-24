@@ -463,10 +463,10 @@ impl App {
 
     fn start_job(&mut self, request: &Request) -> Answer {
         let number = self.state.next_job();
-        let log = self
-            .folder
+        self.folder
             .create_log(number)
             .map_err(|error| format!("no output file for the job: {error}"))?;
+        let log = self.folder.log_path(number);
         let command = process::command_line(&request.command);
         // Kept before it runs: whatever happens to trellis, a job that has run is known.
         self.state.jobs.push(Job {
@@ -478,7 +478,7 @@ impl App {
             trellis_killed: false,
         });
         self.save();
-        match process::start_job(number, request, log, &self.events) {
+        match process::start_job(number, request, &log, &self.events) {
             Ok(group) => self.running.insert(number, group),
             Err(error) => {
                 self.state.jobs.pop();

@@ -49,3 +49,10 @@ Feature: Starting a job
       Given a turn is running whose progress the terminal does not read
       When the agent puts a long command in the background
       Then the agent gets the number 1 within 1 second, while the job is still running
+
+  Rule: a job can be started also after the program was replaced
+
+    Example: a new version is installed while the conversation is open
+      Given the file of the program was replaced by a new one while the conversation is open
+      When the agent puts a long command in the background
+      Then the agent gets the number 1 within 1 second, while the job is still running
