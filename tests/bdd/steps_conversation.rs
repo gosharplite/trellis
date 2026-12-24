@@ -71,7 +71,7 @@ async fn reply_with_sequences(b: &mut Bench, _prompt: String) {
 #[given(expr = "the turn for {string} will leave a process behind that keeps its output open")]
 async fn process_left_behind(b: &mut Bench, _prompt: String) {
     b.ensure_conversation().await;
-    b.next_run_does("setsid sleep 60 & echo $! >\"$run/left\"; exit 0");
+    b.next_run_does("\"$STANDIN_HELPER\" standin detach sleep 60 & echo $! >\"$run/left\"; exit 0");
     b.arranged();
 }
 

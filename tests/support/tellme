@@ -24,11 +24,22 @@ while ! mkdir "$d/runs/$n" 2>/dev/null; do n=$((n + 1)); done
 run=$d/runs/$n
 printf '%s' "$prompt" >"$run/prompt"
 echo $$ >"$run/pid"
-trap 'echo "end $n" >>"$d/log"' EXIT
+# The record is written by a program of its own. An old bash (3.2, the one macOS has) keeps a reply it could not
+# write, because trellis is gone, and would put it into whatever it writes next.
+trap 'env printf "end %s\n" "$n" >>"$d/log"' EXIT
 trap 'exit 143' TERM HUP INT
 mv "$d/hold" "$run/held" 2>/dev/null
 mv "$d/next" "$run/script" 2>/dev/null
 echo "start $n" >>"$d/log"
+
+# The time in microseconds. A bash older than 5 does not know it; the test program does.
+now() {
+    if [ -n "${EPOCHREALTIME:-}" ]; then
+        echo "${EPOCHREALTIME/[.,]/}"
+    else
+        "$STANDIN_HELPER" standin now
+    fi
+}
 
 exec 3>&2
 if [ -e "$run/held" ]; then
@@ -36,10 +47,10 @@ if [ -e "$run/held" ]; then
     while [ ! -e "$run/release" ]; do
         [ -d "$d" ] || exit 1
         if [ -e "$run/cmd-$k" ]; then
-            began=${EPOCHREALTIME/[.,]/}
+            began=$(now)
             (. "$run/cmd-$k") >"$run/out-$k" 2>"$run/err-$k"
             code=$?
-            echo $((${EPOCHREALTIME/[.,]/} - began)) >"$run/took-$k"
+            echo $(($(now) - began)) >"$run/took-$k"
             echo $code >"$run/code-$k.tmp" && mv "$run/code-$k.tmp" "$run/code-$k"
             k=$((k + 1))
         else

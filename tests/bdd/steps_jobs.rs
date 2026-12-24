@@ -45,7 +45,7 @@ async fn agent_starts_in_folder(b: &mut Bench, folder: String, name: String, val
     let place = b.workspace().join(&folder);
     fs::create_dir_all(&place).unwrap();
     let script = format!(
-        "cd '{}'; {name}='{value}' trellis bg 'pwd; echo \"${name}\"'",
+        "cd '{}'; {name}='{value}' trellis bg 'pwd -P; echo \"${name}\"'",
         place.display()
     );
     let output = b.agent_runs(&script).await;
