@@ -1,4 +1,5 @@
 #!/bin/sh
-# A `tellme` for the unit tests of `src/process.rs`: ends at once and leaves behind what writes without end.
-/usr/bin/yes &
+# A `tellme` for the unit tests of `src/process.rs`: ends at once and leaves behind what writes without end. Its
+# lines are long, so that what a pipe holds of them is a few hundred lines and not tens of thousands.
+/usr/bin/yes 'a line of what a turn left behind writes on and on, long enough that a full pipe holds only a few hundred of them a line of what a turn left behind writes on and on, long enough that a full pipe holds' &
 exit 0
