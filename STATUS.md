@@ -1,6 +1,6 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-25 (S17) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-25 (S18) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-25.md](docs/archives/session-summary/2026-12-25.md)
 
@@ -89,7 +89,7 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**From S17 (2026-12-25).** Round 007 is merged and nothing is running. After it the operator questioned the foundation:
+**From S18 (2026-12-25).** Round 007 is merged and nothing is running. After it the operator questioned the foundation:
 `tellme` has a user interface and an agent loop in one, and trellis has a user interface too. [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) (*Proposed*) holds the
 discussion, what was found in the code of `tellme`, and a proposal: one engine, two fronts. **Four answers of the operator
 come first**: what trellis is to do on an ordinary day, how firm Rust is, whether `tellme` may be changed so that trellis
