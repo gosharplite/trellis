@@ -1,6 +1,6 @@
 # trellis — Status
 
-> **Last updated**: 2026-12-25 (S18) · **Branch**: `main` · **Active plan**: none — the setup plan
+> **Last updated**: 2026-12-25 (S19) · **Branch**: `main` · **Active plan**: none — the setup plan
 > [docs/plans/2026-12-24-setup-and-onboarding.md](docs/plans/2026-12-24-setup-and-onboarding.md) is completed ·
 > **Today's summary**: [docs/archives/session-summary/2026-12-25.md](docs/archives/session-summary/2026-12-25.md)
 
@@ -58,7 +58,7 @@ One line per decision; the reasoning is in the plan or issue named.
 | D17 | A Claude session gets the `axb-*` skills as an index at session start and reads a skill in full when it is used; a tellme agent gets them from its workspace template | S2 | summary S2 |
 | D18 | The constitution is `.agents/constitution/`: the root file, `shared.md` and six artifact files; `openapi.md` is left out until a round needs a web API | S3 | `CONSTITUTION.md`, III |
 | D19 | The choices of the first slice, among them: after a restart no prompt runs again, and a report whose turn was cut off is shown and not sent again | S5 | [ADR 0001](docs/decisions/0001-first-slice-choices.md) |
-| D20 | trellis rests: it is kept, and no round is started until the operator misses, in real work, an agent that goes on by itself | after S18 | [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) |
+| D20 | trellis rests: it is kept, and no round is started until the operator misses, in real work, an agent that goes on by itself | S19 | [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) |
 
 ## Environment & Tooling
 
@@ -91,7 +91,7 @@ One line per decision; the reasoning is in the plan or issue named.
 
 ## Handoff
 
-**After S18 (2026-12-25).** trellis rests (D20). Nothing is running, and **no next step is suggested**: do not propose a round,
+**From S19 (2026-12-25).** trellis rests (D20). Nothing is running, and **no next step is suggested**: do not propose a round,
 a repair or a review here. [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) says why, and what brings trellis back: that the operator misses, in real work and more than
 once, an agent that goes on by itself while nobody is typing. Then the questions in that ADR come first, in a new one. The
 direction in it, one engine and two fronts, is not decided. [Issue #14](https://github.com/gosharplite/trellis/issues/14)
