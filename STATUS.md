@@ -95,7 +95,7 @@ One line per decision; the reasoning is in the plan or issue named.
 a repair or a review here. [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) says why, and what brings trellis back: that the operator misses, in real work and more than
 once, an agent that goes on by itself while nobody is typing. Then the questions in that ADR come first, in a new one. The
 direction in it, one engine and two fronts, is not decided. [Issue #14](https://github.com/gosharplite/trellis/issues/14)
-is open and rests with task **T9**. The check that no task is active:
+is closed as not planned, not repaired; finding F9 rests with task **T9**. The check that no task is active:
 
 ```bash
 awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: nothing
