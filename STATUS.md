@@ -17,8 +17,9 @@ process of its own that copies it into the log, so that a job cannot wipe its lo
 With these three, [issue #9](https://github.com/gosharplite/trellis/issues/9) is closed. Round 007 makes a job's report say that
 output is missing when it is, only when it is, and in time ([pull request #15](https://github.com/gosharplite/trellis/pull/15)); with it [issue #13](https://github.com/gosharplite/trellis/issues/13) is closed. No round is running.
 
-**What trellis is built on is in question.** The operator finds the foundation wrong and the polish too much, and trellis
-worth it. [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md), *Proposed*, records the discussion; nothing in it is decided.
+**trellis rests** since 2026-12-25 (D20, [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md)). Nearly all it does, `tellme` can do with its own shell tool; what is left, an
+agent that wakes up by itself, has not been needed yet. The program stays, works, and is not developed further until that
+need is met in real work.
 
 Since S7 the Rust toolchain is on the Mac too, since S8 `uv`. Since round 002 every scenario passes on both
 machines; the two checks that failed now and then on the Mac (findings F2 and F3) were repaired in round 003.
@@ -30,7 +31,7 @@ and is the only row that carries the blue marker.
 
 | Task | What | Status |
 |:---|:---|:---|
-| T9 | Later rounds — each is a finding in [MESSAGES.md](MESSAGES.md). All of it waits, the agent suggests, until [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) is decided. Seen by the operator in ordinary use: the lines that end a turn are shown inside its reply (F9, [issue #14](https://github.com/gosharplite/trellis/issues/14)). From the reviews of rounds 004 and 005, not urgent: on Linux the scenario of a slow terminal passes also without its repair (F5) · a unit test fails now and then when the test program is run by itself (F4) | OPEN |
+| T9 | Later rounds — each is a finding in [MESSAGES.md](MESSAGES.md). All of it rests with trellis (D20). Seen by the operator in ordinary use: the lines that end a turn are shown inside its reply (F9, [issue #14](https://github.com/gosharplite/trellis/issues/14)). From the reviews of rounds 004 and 005, not urgent: on Linux the scenario of a slow terminal passes also without its repair (F5) · a unit test fails now and then when the test program is run by itself (F4) | OPEN |
 
 ## Decisions Locked
 
@@ -57,6 +58,7 @@ One line per decision; the reasoning is in the plan or issue named.
 | D17 | A Claude session gets the `axb-*` skills as an index at session start and reads a skill in full when it is used; a tellme agent gets them from its workspace template | S2 | summary S2 |
 | D18 | The constitution is `.agents/constitution/`: the root file, `shared.md` and six artifact files; `openapi.md` is left out until a round needs a web API | S3 | `CONSTITUTION.md`, III |
 | D19 | The choices of the first slice, among them: after a restart no prompt runs again, and a report whose turn was cut off is shown and not sent again | S5 | [ADR 0001](docs/decisions/0001-first-slice-choices.md) |
+| D20 | trellis rests: it is kept, and no round is started until the operator misses, in real work, an agent that goes on by itself | after S18 | [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) |
 
 ## Environment & Tooling
 
@@ -85,18 +87,15 @@ One line per decision; the reasoning is in the plan or issue named.
 | U7 | Safety: `tellme` has no security layer, so whoever can cause a report can cause a turn | To be settled before any outside source is connected | later rounds |
 | U8 | A bare `tellme` run by hand on a workspace a trellis is serving bypasses the queue | Left as a rule of use in issue #216 | — |
 | U9 | The licence | The repository is public and has none; the operator has decided nothing | — |
-| U10 | What trellis is built on: `tellme` as it is, or its engine used directly; Rust or Go; whether `tellme` may be changed for it. And first of all, what trellis is to do on an ordinary day ([ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md)) | It would change D7 and D15 and settles or removes findings such as F9 | the next round |
+| U10 | What trellis is built on: `tellme` as it is, or its engine used directly; Rust or Go; whether `tellme` may be changed for it. And first of all, what trellis is to do on an ordinary day ([ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md)) | It would change D7 and D15 and settles or removes findings such as F9 | taking trellis up again |
 
 ## Handoff
 
-**From S18 (2026-12-25).** Round 007 is merged and nothing is running. After it the operator questioned the foundation:
-`tellme` has a user interface and an agent loop in one, and trellis has a user interface too. [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) (*Proposed*) holds the
-discussion, what was found in the code of `tellme`, and a proposal: one engine, two fronts. **Four answers of the operator
-come first**: what trellis is to do on an ordinary day, how firm Rust is, whether `tellme` may be changed so that trellis
-can use its engine, and how much the look of `tellme` is missed in trellis. For issue #14 alone the ADR recommends one pipe
-for both outputs of a turn; that is not decided either. A trial to be thrown away is proposed and not begun. Until then no repair round is suggested; task **T9**
-and [issue #14](https://github.com/gosharplite/trellis/issues/14) wait. The private-names pattern file is on the Linux
-workstation only. The check that no task is active:
+**After S18 (2026-12-25).** trellis rests (D20). Nothing is running, and **no next step is suggested**: do not propose a round,
+a repair or a review here. [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) says why, and what brings trellis back: that the operator misses, in real work and more than
+once, an agent that goes on by itself while nobody is typing. Then the questions in that ADR come first, in a new one. The
+direction in it, one engine and two fronts, is not decided. [Issue #14](https://github.com/gosharplite/trellis/issues/14)
+is open and rests with task **T9**. The check that no task is active:
 
 ```bash
 awk '/^[> ]*[`]{3}/{f=!f;next} !f' STATUS.md | grep -E "^\|.*\| *🔵" | cut -d'|' -f2     # expect: nothing

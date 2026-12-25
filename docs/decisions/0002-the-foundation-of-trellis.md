@@ -1,9 +1,9 @@
 # ADR 0002 — What trellis is built on
 
-- **Status**: Proposed — a record of a discussion; nothing in it is decided except what is quoted from the operator
+- **Status**: Accepted — for D1, trellis rests. What it would be built on when it is taken up again is not decided
 - **Date**: 2026-12-25
 - **Deciders**: the operator; drafted by an agent
-- **Supersedes**: — (accepted, it would change D7 and D15 of *Decisions Locked* in [STATUS.md](../../STATUS.md), and D3 of [ADR 0001](0001-first-slice-choices.md))
+- **Supersedes**: — (the direction described below would change D7 and D15 of *Decisions Locked* in [STATUS.md](../../STATUS.md), and D3 of [ADR 0001](0001-first-slice-choices.md))
 - **Related**: [issue #14](https://github.com/gosharplite/trellis/issues/14) · `gosharplite/tellme` issue #216
 
 ## Context
@@ -43,7 +43,26 @@ Read in `tellme` at `8ea9cb3`; nothing was run.
 
 ## Decision
 
-None yet. **Proposed: one engine, two fronts.** The agent loop with its models, tools and history is the engine. `tellme`
+**D1 — trellis rests.** Agreed by the operator on 2026-12-25. The program stays as it is and is not deleted; no round is
+started, and issue #14 and the open findings are not worked on.
+
+*Why.* The discussion went on to turn the relation round: the operator asked for trellis "as a bash tool for tellme to use",
+and then: "But tellme can use existing bash tool to do what trellis will do, correct?" It can, nearly all of it: start a
+command in the background, look at its log, wait for it, give another workspace a task. The operator: "Maybe trellis is not
+really needed, since tellme has all the bash world."
+
+*What bash inside `tellme` cannot do* is the one thing left for trellis: it works only while `tellme` runs. When a turn is
+over nobody is there to notice the end of a job and start a turn, or to keep the operator's prompts and such reports in
+order. No real situation has been named in which that was needed.
+
+*What brings trellis back:* the operator misses, in real work and more than once, that the agent goes on by itself while
+nobody is typing. Then that need says what to build, and the questions below are answered first, in a new ADR.
+
+*Not tried:* the shell lines this rests on were not run through the command tool of `tellme`.
+
+### What was proposed before that, and is not decided
+
+**One engine, two fronts.** The agent loop with its models, tools and history is the engine. `tellme`
 stays one front, one prompt and exit, and behaves as today. trellis is the other: long-lived, with the screen, the jobs and
 their reports. It calls the engine and never reads `tellme`'s screen.
 
@@ -100,7 +119,7 @@ trellis keeps a status line and an input line below.
 4. **How much is `tellme`'s own look missed in trellis?** Much speaks for the engine used directly; little, and one pipe is
    enough for now.
 
-## Proposed next steps
+## Next steps that were proposed, and rest too
 
 1. **A trial to be thrown away**, in neither repository: a small Go program that uses the engine to hold a conversation,
    stop a turn halfway and take the report of one background job. It answers whether A is as simple as it looks.
@@ -109,7 +128,14 @@ trellis keeps a status line and an input line below.
 3. **Afterwards, a repair needs a fault met in real use**, or one that loses data in ordinary use. Small repairs would not go
    through a whole AixBDD round; that needs a change of the rules in [README.md](../../README.md).
 
-## Consequences, if A is accepted
+## Consequences of D1
+
+- Long commands are the agent's own business again, by the shell. An instruction for a workspace of `tellme` was offered; the
+  operator chose to have the record only.
+- What the rounds left is kept: the program, its scenarios, which say how the resident part is to behave whatever it is built
+  with, and these records.
+
+## Consequences, if A is taken up one day
 
 - Issue #14 is settled by the design, if one pipe has not settled it before. The code that reads and times
   `tellme`'s output goes away.
