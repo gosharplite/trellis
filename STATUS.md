@@ -91,9 +91,10 @@ One line per decision; the reasoning is in the plan or issue named.
 
 **From S17 (2026-12-25).** Round 007 is merged and nothing is running. After it the operator questioned the foundation:
 `tellme` has a user interface and an agent loop in one, and trellis has a user interface too. [ADR 0002](docs/decisions/0002-the-foundation-of-trellis.md) (*Proposed*) holds the
-discussion, what was found in the code of `tellme`, and a proposal: one engine, two fronts. **Three answers of the operator
-come first**: what trellis is to do on an ordinary day, how firm Rust is, and whether `tellme` may be changed so that trellis
-can use its engine. A trial to be thrown away is proposed and not begun. Until then no repair round is suggested; task **T9**
+discussion, what was found in the code of `tellme`, and a proposal: one engine, two fronts. **Four answers of the operator
+come first**: what trellis is to do on an ordinary day, how firm Rust is, whether `tellme` may be changed so that trellis
+can use its engine, and how much the look of `tellme` is missed in trellis. For issue #14 alone the ADR recommends one pipe
+for both outputs of a turn; that is not decided either. A trial to be thrown away is proposed and not begun. Until then no repair round is suggested; task **T9**
 and [issue #14](https://github.com/gosharplite/trellis/issues/14) wait. The private-names pattern file is on the Linux
 workstation only. The check that no task is active:
 

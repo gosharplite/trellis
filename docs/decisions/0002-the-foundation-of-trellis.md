@@ -55,6 +55,32 @@ How trellis reaches the engine is open:
 | For | One language, one process, nothing to translate | The Rust program is kept |
 | Against | About 3,400 lines of Rust, unit tests included, are replaced; the scenarios, which describe behaviour, can be carried over | A protocol to design and keep, and two programs that have to match: a new wall where the wall is the problem |
 
+## If trellis goes on showing what `tellme` prints
+
+Discussed later the same day, starting from issue #14. This is about today's trellis; it settles the order on the screen and
+none of the four needs above. Nothing of it was tried.
+
+**Why the order is lost.** `tellme` writes in the right order, the answer on standard output and everything else on standard
+error. trellis gives it two pipes and reads each with a thread of its own. Each pipe keeps its order; nothing says what came
+first between the two. In a terminal both go to the same place, so nobody sees this there. The operator asked: "Why not go
+straight to trellis?", and then: "Why can't trellis use a real terminal output to show tellme?"
+
+It can. The difficulty of a real terminal is that two programs then draw on one screen: `tellme` rewrites its own line, and
+trellis keeps a status line and an input line below.
+
+| | Right order | `tellme`'s own look | Typing while a turn runs | Effort |
+|:---|:---|:---|:---|:---|
+| **One pipe for both** | Yes | No; progress and answer look the same | Yes | Small; trellis gets smaller |
+| **trellis steps aside** and `tellme` writes to the operator's terminal | Yes | Yes | Not visibly, and no notice of a job either | Small |
+| **trellis is a small terminal itself**, as `tmux` is | Yes | Yes | Yes | Large: colours, cursor, scrolling, window size |
+
+- Two pipes were chosen in round 001. The program uses the difference for one thing: progress is shown dim, the answer is
+  not. That is all one pipe gives up.
+- **The agent recommends one pipe** for issue #14: the fault was met in real use, the repair takes code away, and it stands
+  in the way of no later decision. The operator has not decided.
+- The third way gives the best picture and puts one user interface into another, which is the conflict this record is about.
+  With the engine used directly, trellis draws everything itself and that work would be lost.
+
 ## Alternatives considered
 
 - **Leave it as it is** and keep trellis small, a front for prompts and background jobs. The cheapest, and enough if jobs
@@ -71,17 +97,21 @@ How trellis reaches the engine is open:
 2. **How firm is Rust?** It was the operator's choice, against the agent's recommendation of Go.
 3. **May `tellme` be changed** so that its engine can be used by trellis, with its own behaviour untouched? D7 says it stays
    unchanged ("讓 tellme 單純的做現在的功能，不需變動").
+4. **How much is `tellme`'s own look missed in trellis?** Much speaks for the engine used directly; little, and one pipe is
+   enough for now.
 
 ## Proposed next steps
 
 1. **A trial to be thrown away**, in neither repository: a small Go program that uses the engine to hold a conversation,
    stop a turn halfway and take the report of one background job. It answers whether A is as simple as it looks.
-2. **No more repair rounds until this is decided.** Issue #14 and findings F4 and F5 wait.
+2. **No more repair rounds until this is decided**, with one exception if the operator wants it: one pipe for issue #14, a very
+   small round. Findings F4 and F5 wait.
 3. **Afterwards, a repair needs a fault met in real use**, or one that loses data in ordinary use. Small repairs would not go
    through a whole AixBDD round; that needs a change of the rules in [README.md](../../README.md).
 
 ## Consequences, if A is accepted
 
-- Issue #14 is settled by the design. The code that reads and times `tellme`'s output goes away.
+- Issue #14 is settled by the design, if one pipe has not settled it before. The code that reads and times
+  `tellme`'s output goes away.
 - What rounds 006 and 007 made for the output of jobs is still needed, because trellis starts the jobs itself.
 - Not known: how much of the scenarios can be used unchanged, and what the change to `tellme` costs.
